@@ -1,6 +1,6 @@
 # Pflichtenheft Turniersoftware LPD – Version 2 (Highscore)
 
-Stand 15.11.2026 (aktualisiert: P2-17, P1-22) · Quelle: alle Abstimmungen zwischen Thomas Tyka und Claude vom 06.–12.11.2026 (Projektnotiz „Stand-Turniersoftware“, Änderungsliste, Funktionsbeschreibung Highscore-Clip, Vorschauen).
+Stand 01.12.2026 (aktualisiert: Entscheidungen 01.12.2026 E-22–E-31; Stufen S-01–S-04, P1-14–P1-16, P4-01, P4-05, P4-40–P4-42 vom 28.11.2026; vorher P2-17, P1-22) · Quelle: alle Abstimmungen zwischen Thomas Tyka und Claude vom 06.–12.11.2026 (Projektnotiz „Stand-Turniersoftware“, Änderungsliste, Funktionsbeschreibung Highscore-Clip, Vorschauen).
 Repository: `ThomasTyka/lpd-turniersoftware` (Backend mit SignalR, Frontend React/TypeScript, Betrieb per Docker).
 
 > **So wird dieses Dokument benutzt**
@@ -50,6 +50,34 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 
 ---
 
+## Stufen (Entscheidung 28.11.2026)
+
+Die neue Boardanlage verzögert sich. v2 wird deshalb in zwei Stufen gebaut.
+
+| ID | Regel |
+|---|---|
+| S-01 | **Stufe 1 = alte Boardanlage ohne Board-Monitore.** Alle Anzeigen am Board laufen auf dem Tablet. Gebaut werden: Turnierleitung, Tablet-Ansicht, Leinwand. |
+| S-02 | **Stufe 2 = neue Boardanlage** mit 2 × 27" hochkant pro Board. Kommt, sobald die Anlage fertig ist. Vorher werden die Board-Monitor-Punkte neu abgestimmt (siehe „Offene Punkte vor Stufe 2“). |
+| S-03 | In Stufe 1 wird nichts gebaut, was Stufe 2 verbaut. Die Board-Monitor-Ansicht der v1 bleibt technisch erhalten (E-04). |
+| S-04 | Event-Einstellung „Board-Monitore ja/nein“ (P1-21) ist in Stufe 1 fest auf **nein**. |
+
+### Zuordnung der Pakete zu Stufe 1 / Stufe 2
+
+| Paket | Stufe 1 | Stufe 2 |
+|---|---|---|
+| P1 Fundament | komplett (P1-01 … P1-16, Monitor-Teile von P1-12/P1-13 nur vorbereitet) | Vorladen auf den Sticks (P1-13) |
+| P1b Event & Import | komplett | – |
+| P1c Aufbau & Geräte | P1-31 Tablet-Kopplung, P1-32 Geräteübersicht (nur Tablets), P1-33 Ersatz-Tablet | P1-30 Sticks + Drehung, Ersatz-Stick |
+| P2 Spielbetrieb | Tablet komplett (P2-01 … P2-17), Clips 100+/180 **auf dem Tablet** (P2-17, P2-20, P2-21 sinngemäß), Rekord-Einblendung auf Tablets + Leinwand (P2-22) | P2-30, P2-31 Board-Monitor, „Nochmal zeigen“ am Monitor (P2-16) |
+| P3 Turnierleitung | komplett, Laufzeile nur auf Tablets (P3-10) | Laufzeile auf Board-Monitoren |
+| P4 Leinwand | komplett, neu mit P4-40 … P4-42 | Welcome-Loop hochkant für Board-Monitore (P4-30) |
+| P5 K.O. | komplett ohne P5-10 | P5-10 Board-Monitor im K.O. |
+| P6 Abschluss | Siegersheet Leinwand (P6-01, P6-02, P6-03, P6-05 Leinwand-Fassungen), Kunden-PDF (P6-10 … P6-14) | Siegersheet auf Board-Monitoren (P6-04) |
+
+**Reihenfolge der Umsetzung:** P1 → P1b → P1c → P2 → P3 → P4 → P5 → P6. Nach jedem Paket Vorschau + Abnahmeliste, Commit erst nach Freigabe.
+
+---
+
 ## Paket 1 – Fundament (Betrieb, Daten, Ausfallsicherheit)
 
 | ID | Anforderung | Abnahme |
@@ -61,12 +89,15 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 | P1-05 | **Event bereitstellen** (zu Hause): ein Klick exportiert das komplette Event (Einstellungen, Spieler, Teams, Logos, Welcome-Video) als eine Datei in den Google-Drive-Ordner „LPD Events“ (Drive für Desktop gleicht ab). | Datei erscheint im Ordner. |
 | P1-06 | **Update + Events laden** am Laptop: Event aus dem Ordner laden, Anzeige „Stand: Datum, Uhrzeit“. Erneutes Laden bei Änderungen (Nachmeldungen am Vorabend) überschreibt nach Rückfrage. Jeder Laptop (auch Sandys/Ersatz) kann jedes Event spielen. | Event auf zweitem Laptop geladen und spielbar. |
 | P1-07 | Nach dem Event: Ergebnisse + Kunden-PDF in den Drive-Ordner; Upload sobald der Laptop online ist (vorher lokal in Warteschlange). | Offline beendet → später online → Dateien im Ordner. |
-| P1-08 | **Backup** alle paar Minuten automatisch auf fest steckenden USB-Stick. „Backup laden“ am Ersatzlaptop stellt alles inkl. Boardzuordnungen wieder her. Backup-Stand in der Kopfzeile der Turnierleitung. | Laptop A aus, Laptop B + Stick → Spiel läuft weiter. |
+| P1-08 | **Backup** alle paar Minuten automatisch auf fest steckenden USB-Stick. „Backup laden“ am Ersatzlaptop stellt alles inkl. Boardzuordnungen wieder her. Backup-Stand in der Kopfzeile der Turnierleitung. Es ist **nie mehr als ein Laptop gleichzeitig eingeschaltet**; der Ersatzlaptop bleibt aus, bis er gebraucht wird (E-27). | Laptop A aus, Laptop B + Stick → Spiel läuft weiter. |
 | P1-09 | Automatisches **Neuverbinden ohne Zeitlimit** für alle Clients (heute gibt der Board-Monitor nach ca. 45 s ohne WLAN auf). Gleiche Boardnummer bleibt erhalten. | WLAN 5 min trennen → Geräte verbinden sich selbst wieder. |
 | P1-10 | **Netzausfall am Tablet:** weiterspielen, Würfe zwischenspeichern („Offline – 4 Würfe warten“), danach nachsenden; Monitore/Leinwand holen auf. | Tablet offline 3 Würfe → online → alles korrekt übernommen. |
 | P1-11 | Ohne aktives Event zeigen Geräte „Kein Event aktiv – bitte Turnierleitung“ bzw. „Warte auf Turnierleitung …“ und verbinden sich automatisch. | Laptop ohne aktives Event → Hinweis auf allen Geräten. |
 | P1-12 | Branding (Logo, Farben) wird **live** übernommen; heute lädt der Board-Monitor es nur beim Start. | Logo im Event ändern → alle Monitore zeigen es ohne Neuladen. |
 | P1-13 | Barlow Condensed, Videos (Clips, Siegersheets, Welcome) und Logos lokal ausliefern; Vorladen auf den Sticks beim Start. | Netzwerk ohne Internet → alles erscheint korrekt. |
+| P1-14 | **Neu 28.11.2026:** v1 und v2 liegen getrennt auf dem Laptop: eigener Ordner, eigene Docker-Daten, beide auf Port 8080 und IP 192.168.0.10. Es läuft immer nur eine Version. | Daten der v1 bleiben nach Start der v2 unverändert. |
+| P1-15 | **Neu 28.11.2026:** Zwei Desktop-Symbole **„LPD alt starten“** und **„LPD neu starten“**: stoppt die jeweils andere Version und startet die gewählte. Turnierleitung zeigt groß „v1“ bzw. „v2“. Tablets brauchen keine Änderung. | Umschalten per Doppelklick in < 1 min, Tablets verbinden sich selbst neu. |
+| P1-16 | **Neu 28.11.2026:** Einrichtung zuerst auf dem Büro-Testaufbau, am Event-Laptop erst **nach dem Event am 03.12.2026**. Beim ersten Event mit v2 ist v1 als Rückfallebene eingerichtet. | Test im Büro bestanden. |
 
 ## Paket 1b – Event vorbereiten & Import (Workflow 1)
 
@@ -74,7 +105,7 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 |---|---|---|
 | P1-20 | Event anlegen: Eventname, Kunde, Datum, Ort/Halle, Kundenlogo, Kundenfarbe (Vorschlag automatisch aus dem Logo), optional Notiz fürs Team. Kein Ansprechpartner. | Felder vorhanden. |
 | P1-21 | Einstellungen: Spielart (v2: Highscore; 501 nur vorbereitet), **Runden als freie Zahl**, gewertete Spiele (z. B. beste 3), Finalplätze, Team-Wertung (Summe aller Würfe des Teams – nur vorbereitet), Board-Monitore ja/nein, Haltezeit Siegerehrung (Standard 60 s), Leinwand-Startwerte (hell/dunkel, Tempo, Schrittweite), Sound (Standard aus). **Alles im Turnier änderbar**, Finalplätze bis Finalstart. | Werte im laufenden Event änderbar. |
-| P1-22 | Spieler-Import Excel/CSV (Komma oder Semikolon), Spalten frei zuordnen, Teams mitimportieren, keine doppelten Namen. Zusammenfassung „Datei: 73 Zeilen → 73 importiert, 0 übersprungen“, übersprungene Zeilen mit Grund. Gesamtzahl Spieler/Teams immer sichtbar. Nachrücker jederzeit eintragbar. Doppelte Namen in der Datei: der erste wird übernommen, weitere übersprungen und in der Zusammenfassung mit Grund aufgeführt. Teams-Spalte wird mit eingelesen und gespeichert; alles Weitere zu Teams kommt später (Teams nicht in v2). | Kundenliste mit 73 Zeilen → Zusammenfassung stimmt. |
+| P1-22 | Spieler-Import Excel/CSV (Komma oder Semikolon), Spalten frei zuordnen, Teams mitimportieren, keine doppelten Namen. Zusammenfassung „Datei: 73 Zeilen → 73 importiert, 0 übersprungen“, übersprungene Zeilen mit Grund. Gesamtzahl Spieler/Teams immer sichtbar. Nachrücker jederzeit eintragbar. Doppelte Namen in der Datei: der erste wird übernommen, weitere übersprungen und in der Zusammenfassung mit Grund aufgeführt; einen zweiten gleichen Namen legt Thomas bei Bedarf von Hand an (z. B. „Peter Müller2“, E-26). Teams-Spalte wird mit eingelesen und gespeichert; alles Weitere zu Teams kommt später (Teams nicht in v2). | Kundenliste mit 73 Zeilen → Zusammenfassung stimmt. |
 | P1-23 | Boards: nur Anzahl (Board 1 … n), vor Ort änderbar. Stick→Board-Zuordnung **jedes Event neu** (kein „vom letzten Event übernehmen“). | – |
 
 ## Paket 1c – Aufbau vor Ort & Geräte (Workflow 2)
@@ -97,12 +128,12 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 | P2-01 | **Eine** Tablet-Ansicht für alle Events (mit und ohne Board-Monitore). Oben Anzeige inkl. Animationen, unten Eingabe. | – |
 | P2-02 | Logos: Kundenlogo und LPD-Logo immer sichtbar. Auswahl/Korrektur/Siegerehrung: Kopfzeile Kundenlogo · Eventname · LPD-Logo. Im Spiel: Logos links/rechts in der Zeile „BOARD 1 · Runde 3/5“. | – |
 | P2-03 | **Neuer Eingabebereich:** oben eine Zeile **KORRIGIEREN** (links, ca. 150 px, neutral grau/silber umrandet) · **Punkte-Anzeige** (Mitte) · **EINTRAGEN** (rechts, ca. 250 × 92 px, Gold-Verlauf, dunkle Schrift, ✓-Symbol). Darunter Ziffernfeld **4 × 3**: `7 8 9 ⌫ / 4 5 6 C / 1 2 3 0`. Tastenhöhe wie bisher (nie verkleinern). **Keine Schnellwahl-Zeile** (0/26/41/… entfällt). | Vergleich mit Vorschau „Tablet-Eintragen-Neu“ / „-Farben“ (Variante A). |
-| P2-04 | Gewonnener Platz geht in die Spielerliste: Richtwerte 6 Spieler ≈ 77 px Zeile / 43 px Name, 10 Spieler ≈ 56 px / 31 px. Ab 8 Spielern kompakt: Board/Runde + Name des aktiven Spielers (gold) in einer Zeile, Punkte-Box flacher. **Keine zwei Spalten.** | 10 Spieler mit langen Namen gut lesbar. |
+| P2-04 | Gewonnener Platz geht in die Spielerliste: Richtwerte 6 Spieler ≈ 77 px Zeile / 43 px Name, 10 Spieler ≈ 56 px / 31 px. Ab 8 Spielern kompakt: Board/Runde + Name des aktiven Spielers (gold) in einer Zeile, Punkte-Box flacher. **Keine zwei Spalten.** Die Liste steht in **Wurfreihenfolge**, die Reihenfolge bleibt während des ganzen Spiels gleich (keine Sortierung nach Punkten; gilt auch für den Board-Monitor, E-24). | 10 Spieler mit langen Namen gut lesbar. |
 | P2-05 | Ziffernfeld blockiert **nie** (auch nicht während Hochzählen/Clip). | Schnell hintereinander eingeben → nichts geht verloren. |
 | P2-06 | Neues Spiel: oben Wurfreihenfolge (nummeriert, max. 10, je Spieler ✕ zum Entfernen), darunter Volltextsuche (ab 2 Buchstaben, Vor-/Nachname/Team), darunter Teilnehmerliste. Antippen = hinzufügen, Reihenfolge des Antippens = Wurfreihenfolge. Keine Pfeile. Ausgegraut: schon gewählt oder in laufendem Spiel an anderem Board. Neue Spieler legt nur die Turnierleitung an. | – |
 | P2-07 | Button **„Gleiche Spieler“** (wenn vorheriges Spiel am Board): übernimmt alle Spieler des letzten Spiels in **zufälliger neuer Reihenfolge**, startet aber nicht. Danach rausnehmen/dazunehmen, dann „Spiel starten“. | – |
 | P2-08 | Eingabe: pro Aufnahme die Summe der 3 Darts → EINTRAGEN → „+Wurf“, Punkte zählen hoch (ca. 0,8 s), kurz stehen, nächster Spieler automatisch. Ab 100 erst Clip (P2-20). | – |
-| P2-09 | **Korrigieren:** Verlauf aller Eingaben, neueste oben, Kopfleiste „Runde · Spieler · Wurf“, Hinweis „Neuester Wurf oben“; neuester mit „letzter“, geänderte mit „geändert“ markiert. Eintrag antippen → neue Zahl → Übernehmen. Ohne Clip; wer dran ist, ändert sich nicht. **Kein „Würfe tauschen“.** | – |
+| P2-09 | **Korrigieren:** Verlauf aller Eingaben, neueste oben, Kopfleiste „Runde · Spieler · Wurf“, Hinweis „Neuester Wurf oben“; neuester mit „letzter“, geänderte mit „geändert“ markiert. Eintrag antippen → neue Zahl → Übernehmen. Ohne Clip; wer dran ist, ändert sich nicht. **Kein „Würfe tauschen“:** War die Wurfreihenfolge vertauscht, werden die betroffenen Einträge nacheinander im Verlauf geändert (E-23). Korrigiert wird ausschließlich über diesen Verlauf, kein eigener Knopf für den letzten Wurf (E-22). | – |
 | P2-10 | Spieler geht weg: wird mit 0 durchgedrückt, ohne Markierung/Animation. | – |
 | P2-11 | **Spiel abbrechen** (nur während des Spiels): langer Druck (ca. 1,5 s) aufs LPD-Logo, Logo füllt sich rot, dann „Weiterspielen / Spiel abbrechen“. Abbruch **löscht das Spiel komplett** (keine Rangliste, Spieler sofort frei, Auswahl leer; „Gleiche Spieler“ übernimmt die Spieler des gelöschten Spiels). Monitor → Welcome-Loop. Auf der Siegerehrung kein Abbruch. | – |
 | P2-12 | Nach dem letzten Wurf: **Siegerehrung** auf Tablet und Monitor. Sieger direkt unter „Siegerehrung“ (bei wenigen Spielern weiter oben). Aufbau von unten nach oben (letzter Platz zuerst), kurzer Delay, Sieger gold und fetter. | – |
@@ -119,7 +150,7 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 | P2-30 | Spielansicht nach Entwurf „LPD Live-Monitor“ (Variante B): Eventname einzeilig Chrom (= Laufzeilen-Platz, P3), Kundenlogo auf heller Fläche 400 × 128 (Option „Logo füllt Fläche“), Board-Nummer, aktiver Spieler, große Punkte-Box mit umlaufendem Licht und „+Wurf“, Liste in Wurfreihenfolge, max. 10 Spieler ohne Scrollen. | Vergleich mit Vorschau. |
 | P2-31 | Ruhezustand / zwischen Spielen: **Welcome-Video-Loop** (P4-30). Nach „Spiel beenden“ bleibt die Siegerehrung stehen bis zum nächsten Spielstart, spätestens nach Haltezeit (Standard 60 s) → Welcome-Loop. | – |
 | P2-20 | **Highscore-Clips** ersetzen das Konfetti (heute `useThrowConfetti` in `frontend/src/LiveGameView.tsx`, Lottie `confetti.json`). Clip **100–179** und eigener Clip **180**. Video als `<video muted playsInline>`, Ende über `ended` + Sicherung nach 4 s, beim Start vorladen, bei Fehler ohne Clip weiter. Hochzählen (`useCountUp`) und Pokal (`useGameFinishedTrophy`) warten auf das Clip-Ende; während des Clips eintreffende SignalR-Stände in Warteschlange, danach in Reihenfolge. Nie zwei Dinge gleichzeitig, laufender Clip wird nie abgebrochen. Korrektur löst keinen Clip aus. Leinwand zeigt keinen Clip. | Testfälle siehe Funktionsbeschreibung (99 kein Clip, 100/180 Clip, Eingabe/Korrektur während Clip, Siegwurf, zwei Boards gleichzeitig, Datei fehlt, erster Wurf nach Neustart, Dauerbetrieb Stick). |
-| P2-21 | Clip-Inhalt: Video enthält nur Hintergrund + Schriftzug + Effekte (1080 × 1920). Die Software blendet darüber ein: drei LPD-Flights (oben, von Anfang an), Eventname 2-zeilig Chrom (klein), **Spielername**, **Punktzahl** groß gold (bei 180: „MAXIMUM!“ statt Punktzahl, Name + MAXIMUM! erst nach dem Einschlag), Kundenlogo klein auf heller Fläche. Gewichtung: Punkte/MAXIMUM! > Name > Eventname > Logo. Weiche Überblendung zurück (~0,3 s). | Clip-Dateien: `LPD-Clip-100plus-v8-nur-Effekte-1080x1920.mp4` (2 s), `LPD-Clip-180-v2-nur-Effekte-1080x1920.mp4` (3 s) – von Thomas ins Repo. |
+| P2-21 | Clip-Inhalt: Video enthält nur Hintergrund + Schriftzug + Effekte (1080 × 1920). Die Software blendet darüber ein: drei LPD-Flights (oben, von Anfang an), Eventname 2-zeilig Chrom (klein), **Spielername**, **Punktzahl** groß gold (bei 180: „MAXIMUM!“ statt Punktzahl, Name + MAXIMUM! erst nach dem Einschlag), Kundenlogo klein auf heller Fläche. Gewichtung: Punkte/MAXIMUM! > Name > Eventname > Logo. Weiche Überblendung zurück (~0,3 s). | Clip-Dateien: `LPD-Clip-100plus-v8-nur-Effekte-1080x1920.mp4` (2 s), `LPD-Clip-180-v2-nur-Effekte-1080x1920.mp4` (3 s) – von Thomas ins Repo. Die beiden Clips werden noch auf **eine einheitliche Länge** gebracht (E-30); Längen werden nach Lieferung nachgetragen. |
 | P2-22 | **Rekord-Einblendung** im Eventnamen (alle Monitore, alle Tablets, Leinwand): „Neuer höchster Wurf“ / „Neues höchstes Ergebnis“ / „180!“ → Name + Punkte → Lobwort (Mega!, Stark!, Lecker Darts! …), ca. 3–4 s, 3 Wiederholungen, dann Eventname. Regeln: höchster Wurf ab 90; höchstes Ergebnis erst nach Boardanzahl × 2 Spielen; nur echte Rekorde (übertreffen); jede 180. Am werfenden Board erst Clip, dann Rekord. Tablet: Rekord-Leiste ersetzt kurz die oberste Zeile (aktiver Spieler bleibt in der Liste sichtbar). Rangfolge gegenüber Technik/Durchsage siehe P3-10. | – |
 
 ---
@@ -142,11 +173,14 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 
 | ID | Anforderung | Abnahme |
 |---|---|---|
-| P4-01 | Leinwand per Mini-PC (HDMI) oder Laptop-Ausgang, 1920 × 1080; dunkel mit Umschalter Hell (Beamer); Finalplätze pro Event; Finallinie. | – |
-| P4-02 | **Rangliste zweispaltig** (Design „Variante C“, für 65"-TV quer): links Plätze 1–12, rechts 13–24; pro Zeile nur **Platz · Name · Gesamt · beste 3 (gold) · klein grau „X Spiele“**. Kräftige Spaltenköpfe mit Goldlinie, Titel „RANGLISTE VORRUNDE“ mit LPD-Logo (hell) links, Kundenlogo rechts. Keine Dauer-Lichteffekte. | Vergleich mit Board „Rangliste-65-C“ in der K.O.-Vorschau. |
-| P4-03 | Schrittweises Scrollen durch beide Spalten (Schrittweite z. B. 4 → links 5–16, rechts 17–28); Tempo 2–15 s und Schrittweite einstellbar, jederzeit schneller/langsamer/Pause; am Ende Stopp, Neustart bei Platz 1. | – |
+| P4-01 | **Geändert 28.11.2026:** Leinwand ist ein **43"-TV quer** (1920 × 1080). Ersatz bei großen Events oder großen Räumen: **Beamer**. *(Bisher: Leinwand per Mini-PC (HDMI) oder Laptop-Ausgang, 1920 × 1080; dunkel mit Umschalter Hell (Beamer); Finalplätze pro Event; Finallinie.)* | – |
+| P4-02 | **Geändert 01.12.2026 (E-28): Rangliste einspaltig.** Pro Zeile: **Platz · Name · Summe der gewerteten Spiele** (z. B. beste 3; diese Summe bestimmt den Platz) · **die gewerteten Spiele farbig (gold) hinterlegt, danach die nächstbesten Spiele** – insgesamt höchstens **10 Spiele, absteigend**; alle weiteren Spiele werden nicht angezeigt · klein grau **„X Spiele“** (Anzahl aller gespielten Spiele). **Kräftige Zeilen-Trennlinien** (E-25). Keine festen Top 3 – alle Plätze laufen gleich durch. Kräftige Spaltenköpfe mit Goldlinie, Titel „RANGLISTE VORRUNDE“ mit LPD-Logo (hell) links, Kundenlogo rechts. Keine Dauer-Lichteffekte. | Vorschau am 43" (TV und Beamer). *(Bisher: zweispaltig für 65" quer, Plätze 1–12 / 13–24, pro Zeile nur Gesamt + beste 3.)* |
+| P4-03 | Schrittweises Scrollen (Schrittweite z. B. 4 Zeilen); Tempo 2–15 s und Schrittweite einstellbar, jederzeit schneller/langsamer/Pause; am Ende Stopp, Neustart bei Platz 1. | – |
 | P4-04 | Spotlight-Animation nur bei **Aufstieg in die Finalplätze**; Rekord-Einblendung (P2-22). | – |
-| P4-05 | Falls statt 65" quer ein 43" hochkant gekauft wird: einspaltige Variante mit ca. 14–16 Zeilen (Layout dann mit Thomas abstimmen). | – |
+| P4-05 | **Entfällt 28.11.2026** (durch P4-41 abgedeckt). *(Bisher: Falls statt 65" quer ein 43" hochkant gekauft wird: einspaltige Variante mit ca. 14–16 Zeilen.)* | – |
+| P4-40 | **Neu 28.11.2026:** Einstellung **„Ausgabe: TV / Beamer“** in der Turnierleitung, jederzeit umschaltbar. Gilt für **alle** Leinwand-Ansichten (Welcome, Rangliste, Turnierbaum, Spiele, Siegersheet). TV: dunkel. Beamer: hell, kräftigere Kontraste, größere Schrift, weniger Zeilen. Ersetzt den bisherigen Schalter hell/dunkel. | Umschalten → alle Ansichten passen sich ohne Neuladen an. |
+| P4-41 | **Neu 28.11.2026, geändert 01.12.2026 (E-28):** Rangliste nur **einspaltig**; die zweispaltige Variante entfällt. | – |
+| P4-42 | **Neu 28.11.2026:** Zeilenzahl, Schriftgröße und Scroll-Schrittweite richten sich nach der Ausgabe (TV/Beamer) und dem Platz für die 10 Spiel-Spalten, Richtwert TV 12–14 Zeilen. | Rangliste aus ca. 5 m lesbar. |
 | P4-30 | **Welcome-Video** (Leinwand quer + Board-Monitore hochkant) wird von der Software aus den Event-Daten **erzeugt** (Eventname, Datum, Kundenlogo, Kundenfarbe, Regeln: Spielart, Runden × Darts, so oft du möchtest, beste X zählen, K.O.-Modus, Finalplätze; Seite 1 Willkommen, Seite 2 „Dein Weg ins Finale“) beim Bereitstellen (P1-05); vor Ort per Knopf neu erzeugbar (Richtwert 1–2 min). Wiedergabe als Video-Loop. Vorbild: Thomas' Welcome-Video. **Hinweis:** Gestaltung im Detail noch mit Thomas abstimmen (Vorschau vor Umsetzung). | Video passt zu den Event-Einstellungen. |
 | P4-31 | Leinwand-Ansicht „Welcome“ zu Beginn des Events. | – |
 
@@ -188,6 +222,15 @@ Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
 | P6-14 | Uhrzeit und Board jeder Aufnahme werden gespeichert (nötig für 180er-Liste und Bericht). | – |
 
 ---
+
+## Offene Punkte vor Stufe 2 (Board-Monitore)
+
+- P2-30/P2-31 und P5-10 sind für **einen 22"-Monitor** beschrieben. Neu: **2 × 27" hochkant** pro Board (`?rotate=cw` / `?rotate=ccw`), links „Jetzt spielt“ + Eventname, rechts Tabelle bis 10 Spieler; ohne Spiel links LPD-Logo „warte auf nächstes Spiel“, rechts Welcome/Regeln. Clips (P2-21) und Siegersheet (P6-01) für zwei Monitore neu abstimmen.
+- Ein Stick pro Monitor → Kopplung „Board 3 links / rechts“ (P1-30) neu beschreiben.
+- Die Board-Monitor-Ansicht wird für zwei Monitore **neu gestaltet**; die Schrift muss aus ca. **10 m** lesbar sein (E-29).
+- **Offen:** Logos am Board-Monitor – nur Kundenlogo (wie bisher P2-30) oder Kunden- **und** LPD-Logo in einem festen Platzhalter? Wird beim Neu-Design geklärt (E-31).
+
+**Offene Frage:** Siegersheet am **Beamer**: Die Videos sind dunkel (Bühne, Bokeh). Am Beamer in hellen Räumen wirken sie schwach. Vorschlag: gleiches Video, aber hellere Fassung für „Ausgabe: Beamer“ – Entscheidung nach Vorschau.
 
 ## Nicht in v2 (spätere Pakete – nichts davon bauen, aber nicht verbauen)
 - **501**: eigener Ablauf, eigene Board-Monitor-Ansicht – wird separat abgestimmt.
@@ -234,5 +277,27 @@ Antworten von Thomas auf die Fragen aus der Bestandsaufnahme (`docs/v2-ist-stand
 | E-16 | Ablage `CLAUDE.md` | Im **Hauptordner** des Repos. |
 | E-17 | Tablet-Fehler: Würfe verloren / doppelt | **Höchste Priorität in Paket 1.** Jeder Wurf bekommt eine **eindeutige Kennung** (Server erkennt Wiederholungen), das Tablet **rückt offline korrekt zum nächsten Spieler weiter**, abgelehnte Würfe werden **nie stillschweigend verworfen** (sichtbarer Hinweis). (P1) |
 | E-18 | Neuverbinden und erster Abruf | Nach erfolgreichem Neuverbinden **holt jedes Gerät den aktuellen Stand neu**; der **erste Abruf beim Start wird wiederholt, bis er klappt**. (P1) |
+| E-19 | Korrekturen am Tablet offline | **Gesperrt**, solange keine Verbindung besteht oder noch Würfe warten (Hinweis „Korrektur erst wieder mit Verbindung“). Gilt auch für Abbrechen, Gleichstand entscheiden und die Knöpfe nach Spielende. (P1) |
+| E-20 | Zeitpunkt und Board pro Wurf | Werden **ab Paket 1 mitgespeichert** (Tabelle der empfangenen Würfe), Anzeige erst mit P6-14. (P1) |
+| E-21 | Abgelehnte Würfe melden | In Paket 1 **nur am Tablet**; Meldung in der Turnierleitung später mit P3-02. (P1) |
+
+## Entscheidungen 01.12.2026
+
+Abgleich der Prüfliste aus `docs/UEBERGABE.md` mit dem Pflichtenheft; Antworten von Thomas.
+
+| ID | Thema | Entscheidung |
+|---|---|---|
+| E-22 | Korrektur des letzten Wurfs | Kein eigener Knopf; der Verlauf (P2-09) reicht. (P2) |
+| E-23 | Vertauschte Wurfreihenfolge | Betroffene Einträge nacheinander im Verlauf ändern, kein „Würfe tauschen“ (P2-09). (P2) |
+| E-24 | Reihenfolge der Spielerliste | Tablet und Board-Monitor zeigen die Spieler in **Wurfreihenfolge**; sie bleibt im Spiel immer gleich (P2-04, P2-30). (P2) |
+| E-25 | Leinwand-Rangliste: Linien und Top 3 | **Kräftigere Zeilen-Trennlinien.** Keine festen Top 3. (P4) |
+| E-26 | Doppelte Namen | Zweiten gleichen Namen legt Thomas von Hand an, z. B. „Peter Müller2“ (P1-22). (P1b) |
+| E-27 | Laptops | Nie zwei Laptops gleichzeitig eingeschaltet; der Ersatzlaptop bleibt aus, bis er gebraucht wird (P1-08). (P1) |
+| E-28 | Rangliste auf der Leinwand | **Nur einspaltig** (keine zweispaltige Variante mehr). Platz nach der **Summe der gewerteten Spiele** (z. B. beste 3). Angezeigt werden die gewerteten Spiele farbig, danach die nächstbesten bis **höchstens 10 Spiele** (absteigend), alle weiteren fallen weg; klein die Anzahl aller gespielten Spiele (P4-02, P4-41). (P4) |
+| E-29 | Lesbarkeit Board-Monitor | Schrift aus ca. 10 m lesbar; Ansicht wird für 2 Monitore neu gestaltet (Stufe 2). |
+| E-30 | Länge der Clips | Clips 100+ und 180 bekommen eine **einheitliche Länge** (P2-21). (P2) |
+| E-31 | Logos am Board-Monitor | Offen – wird beim Neu-Design für Stufe 2 geklärt. |
+| – | Rekord-Text | P2-22 bleibt wie beschrieben („Neuer höchster Wurf“ für den höchsten Wurf). |
+| – | Kunden-PDF | Rangliste im PDF (P6-13) bleibt bei den besten 3 Spielen + Anzahl Spiele. |
 
 Sicherung v1 (G-02): Tag `v1.0` und Branch `v1` auf Commit `9a6be3e`; gearbeitet wird auf Branch `v2`. Branch `v1` wird von Thomas auf GitHub geschützt.

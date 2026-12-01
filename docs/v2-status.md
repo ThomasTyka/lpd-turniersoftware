@@ -1,9 +1,20 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
+
+**Stufe:** Punkte, die nur oder teilweise zu Stufe 2 (Board-Monitore) gehören, sind in der Bemerkung mit „Stufe 2“ markiert (siehe Pflichtenheft, Abschnitt „Stufen“).
+
+## Stufen
+
+| ID | Status | Bestand v1 / Bemerkung |
+|---|---|---|
+| S-01 | Regel | Stufe 1 ohne Board-Monitore, alle Anzeigen am Board auf dem Tablet. |
+| S-02 | Regel | Stufe 2 mit 2 × 27" hochkant pro Board; Board-Monitor-Punkte vorher neu abstimmen. |
+| S-03 | Regel | Nichts verbauen; Board-Monitor-Ansicht der v1 bleibt erhalten (E-04). |
+| S-04 | offen | „Board-Monitore ja/nein“ (P1-21) in Stufe 1 fest auf nein. |
 
 ## 0. Grundregeln
 
@@ -43,11 +54,14 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P1-06 | offen | – |
 | P1-07 | offen | – (E-12) |
 | P1-08 | offen | – (E-11, Laufwerk `L:`) |
-| P1-09 | offen | Neuverbinden nur ≈ 45 s; Boardnummer bleibt (Geräte-ID lokal gespeichert). E-18. |
-| P1-10 | offen | Warteschlange vorhanden, aber Würfe gehen verloren / können doppelt zählen. **E-17, höchste Priorität.** |
+| P1-09 | offen | Neuverbinden nur ≈ 45 s; Boardnummer bleibt (Geräte-ID lokal gespeichert). E-18. Umsetzung liegt ungeprüft auf Branch `v2-wip-e17-e18` (nicht freigegeben, Abnahme offen). |
+| P1-10 | offen | Warteschlange vorhanden, aber Würfe gehen verloren / können doppelt zählen. **E-17, höchste Priorität.** Umsetzung liegt ungeprüft auf Branch `v2-wip-e17-e18` (nicht freigegeben, Abnahme offen). |
 | P1-11 | offen | „Kein aktives Event – wartet…“ für `?tablet=current` / `?boardmonitor=current`, Abfrage alle 10 s. |
 | P1-12 | offen | Live nur auf der Leinwand (`brandingUpdated`); Monitor/Tablet nur beim Start. |
-| P1-13 | offen | Logos/Lottie lokal; Barlow, Videos, Vorladen fehlen. |
+| P1-13 | offen | Logos/Lottie lokal; Barlow, Videos, Vorladen fehlen. Vorladen auf den Sticks: Stufe 2. |
+| P1-14 | offen | Neu 28.11.: v1/v2 getrennt (Ordner, Docker-Daten), beide Port 8080, immer nur eine aktiv. |
+| P1-15 | offen | Neu 28.11.: Desktop-Symbole „LPD alt starten“ / „LPD neu starten“, Anzeige „v1“/„v2“ in der Turnierleitung. |
+| P1-16 | offen | Neu 28.11.: erst Büro-Testaufbau, Event-Laptop erst nach dem 03.12.2026. |
 
 ## Paket 1b – Event vorbereiten & Import
 
@@ -62,9 +76,9 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P1-30 | offen | „Warte auf Zuweisung“ mit 4-stelligem Code + Zuweisung vorhanden; Drehung nur per `?rotate=`. |
+| P1-30 | offen | **Stufe 2.** „Warte auf Zuweisung“ mit 4-stelligem Code + Zuweisung vorhanden; Drehung nur per `?rotate=`. Vor Stufe 2 neu beschreiben (2 Sticks pro Board, links/rechts). |
 | P1-31 | offen | Heute PIN 4719 + Zuweisung/QR; PIN entfällt (E-05). Übernahme serverseitig vorhanden. |
-| P1-32 | offen | Online/offline-Liste; Verbindungsqualität und Protokoll fehlen. |
+| P1-32 | offen | Online/offline-Liste; Verbindungsqualität und Protokoll fehlen. Stufe 1: nur Tablets. |
 | P1-33 | offen | Übernahme möglich, Stand kommt vom Server. |
 
 ## Paket 2 – Spielbetrieb Tablet + Board-Monitor
@@ -86,13 +100,13 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P2-13 | offen | Heute „Neues Spiel / Spiel wiederholen / Startmenü“. |
 | P2-14 | offen | Spiel zählt sofort mit letztem Wurf; Tablet kann beendete Spiele ändern. Automatisches Beenden: E-06. |
 | P2-15 | offen | Kein Limit vorhanden (erfüllt, Prüfung bei Paketabschluss). |
-| P2-16 | offen | – |
+| P2-16 | offen | Am Board-Monitor: Stufe 2. |
 | P2-17 | offen | – |
 | P2-20 | offen | Konfetti (`useThrowConfetti`), `useCountUp`, `useGameFinishedTrophy` vorhanden. |
 | P2-21 | offen | – |
 | P2-22 | offen | Nur 180-Einblendung auf der Leinwand. |
-| P2-30 | offen | Großer aktiver Spieler + Liste in Wurfreihenfolge (andere Optik). |
-| P2-31 | offen | Ruhebild Logo + QR; Haltezeit ab „Spiel beenden“ (E-07). |
+| P2-30 | offen | **Stufe 2.** Großer aktiver Spieler + Liste in Wurfreihenfolge (andere Optik). Vor Stufe 2 für 2 × 27" neu beschreiben. |
+| P2-31 | offen | **Stufe 2.** Ruhebild Logo + QR; Haltezeit ab „Spiel beenden“ (E-07). |
 
 ## Paket 3 – Turnierleitung während des Events
 
@@ -102,7 +116,7 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P3-02 | offen | Dashboard mit Kennzahlen und Board-Übersicht. |
 | P3-03 | offen | Keine Handy-Benachrichtigungen (erfüllt, Prüfung bei Paketabschluss). |
 | P3-04 | offen | Turnierleitung kann korrigieren; Tablet derzeit auch. |
-| P3-10 | offen | – |
+| P3-10 | offen | Stufe 1: nur auf Tablets; Board-Monitore: Stufe 2. |
 | P3-11 | offen | – |
 | P3-12 | offen | – |
 
@@ -110,12 +124,15 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P4-01 | offen | Leinwand dunkel; kein Hell-Modus, keine Finallinie. |
-| P4-02 | offen | Einspaltige Rangliste mit Spiel-Spalten. |
+| P4-01 | offen | Geändert 28.11.: 43"-TV quer, Ersatz Beamer. v1: Leinwand dunkel, kein Hell-Modus, keine Finallinie. |
+| P4-02 | offen | Geändert 01.12. (E-28): einspaltig, Platz nach Summe der gewerteten Spiele, gewertete farbig + nächstbeste bis max. 10 Spiele, klein „X Spiele“, kräftige Trennlinien. v1: einspaltige Rangliste mit Spiel-Spalten (kommt dem neuen Stand nahe). |
 | P4-03 | offen | Seitenweises Blättern, Pause, Tempo per Tastatur. |
 | P4-04 | offen | Zeilen-Animation bei Platzwechsel; kein Spotlight. |
-| P4-05 | offen | – |
-| P4-30 | offen | – |
+| P4-05 | abweichend | Entfällt laut Entscheidung 28.11.2026, durch P4-41 abgedeckt. |
+| P4-40 | offen | Neu 28.11.: „Ausgabe: TV / Beamer“ für alle Leinwand-Ansichten, ersetzt hell/dunkel. |
+| P4-41 | offen | Neu 28.11., geändert 01.12. (E-28): nur einspaltig, zweispaltig entfällt. |
+| P4-42 | offen | Neu 28.11.: Zeilen/Schrift/Schrittweite je nach Ausgabe (TV 12–14 Zeilen). |
+| P4-30 | offen | Hochkant-Fassung für Board-Monitore: Stufe 2. |
 | P4-31 | offen | – |
 
 ## Paket 5 – K.O.-Runden / Finale
@@ -131,7 +148,7 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P5-07 | offen | – |
 | P5-08 | offen | – |
 | P5-09 | offen | Gleichstand per Hand; künftig Shootout auch in Gruppen (E-09). |
-| P5-10 | offen | – |
+| P5-10 | offen | **Stufe 2.** |
 | P5-11 | offen | Fixierte Szene; Baum/Podest als eigene URLs. |
 | P5-12 | offen | Szene „Boards“ mit Kacheln. |
 | P5-13 | offen | – |
@@ -143,7 +160,7 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P6-01 | offen | Einfaches Podest (`?siegerehrung=`). |
 | P6-02 | offen | – |
 | P6-03 | offen | Heute nur Sieger des Spiels um Platz 3. |
-| P6-04 | offen | – |
+| P6-04 | offen | **Stufe 2.** |
 | P6-05 | offen | – |
 | P6-10 | offen | – |
 | P6-11 | offen | – |
@@ -173,6 +190,19 @@ Stand 15.11.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | E-16 | – | erledigt | `CLAUDE.md` im Hauptordner (mit erstem Doku-Commit) |
 | E-17 | P1 | offen | **Höchste Priorität:** Wurf-Kennung, offline weiterrücken, nichts stillschweigend verwerfen |
 | E-18 | P1 | offen | Nach Neuverbinden neu laden; ersten Abruf wiederholen |
+| E-19 | P1 | offen | Korrekturen u. a. offline gesperrt |
+| E-20 | P1 | offen | Zeitpunkt + Board pro Wurf speichern |
+| E-21 | P1 | offen | Abgelehnte Würfe nur am Tablet melden |
+| E-22 | P2 | Regel | Kein eigener Knopf für den letzten Wurf, Korrektur über den Verlauf |
+| E-23 | P2 | offen | Vertauschte Reihenfolge: Einträge nacheinander im Verlauf ändern |
+| E-24 | P2 | offen | Spielerliste in fester Wurfreihenfolge (Tablet + Monitor) |
+| E-25 | P4 | offen | Kräftigere Zeilen-Trennlinien, keine festen Top 3 |
+| E-26 | P1b | Regel | Zweiten gleichen Namen von Hand anlegen |
+| E-27 | P1 | Regel | Nie zwei Laptops gleichzeitig an |
+| E-28 | P4 | offen | Rangliste nur einspaltig, gewertete + nächstbeste bis max. 10 Spiele |
+| E-29 | Stufe 2 | offen | Board-Monitor aus 10 m lesbar, Neu-Design für 2 Monitore |
+| E-30 | P2 | offen | Clips auf einheitliche Länge (Lieferung durch Thomas) |
+| E-31 | Stufe 2 | offen | Logos am Board-Monitor – offen |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

@@ -3,6 +3,12 @@
 Freigegebene Vorlagen und Muster (Referenz, nicht von der Software ausgeliefert).
 Dateien, die die Software zur Laufzeit braucht (Clips, Siegersheet-Videos, Welcome-Video, Schrift), liegen unter `frontend/public/media/` bzw. `frontend/public/fonts/` und werden per **Git LFS** versioniert (E-14).
 
+Vorhanden:
+
+| Datei | Zweck |
+|---|---|
+| `LPD-Tablet-Spiel-final.html` / `.png` | **Verbindliche Vorlage** Tablet im Spiel (P2-01 bis P2-05), 6 und 10 Spieler, Stand 01.12.2026. Ohne Schnellwahl-Zeile, EINTRAGEN gold, KORRIGIEREN grau/silber. Schrift in der Vorschau nur Ersatz (Barlow Condensed lokal einbinden). |
+
 Erwartet (Bereitstellung durch Thomas):
 
 | Datei | Zweck | Ablage |

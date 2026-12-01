@@ -11,13 +11,13 @@ Turniersoftware für Dart-Events von Let's Play Darts: Turnierleitung (Laptop), 
 - `docs/UEBERGABE.md` – Übergabe aus den Claude-Projekt-Chats (Stand 01.12.2026).
 - `docs/v2-pflichtenheft.md` – **maßgeblich** für alles, was in v2 gebaut wird (IDs P1-01 …).
 - `docs/v2-status.md` – Status jedes Pflichtenheft-Punkts (offen / erledigt / abweichend + Begründung). Nach jedem Arbeitsschritt aktualisieren.
-- `docs/v2-ist-stand.md` – Bestandsaufnahme (in Paket 1 erstellen).
+- `docs/v2-ist-stand.md` – Bestandsaufnahme (erstellt 15.11.2026, P1-01).
 - `docs/assets/` – freigegebene Videos, Logos, PDF-Muster, Render-Skripte.
 
 ## Arbeitsregeln (nicht verhandelbar)
 1. **Erst zeigen, dann committen.** Vor jeder Änderung Plan bzw. Diff zeigen. Committen, pushen oder ausliefern nur nach ausdrücklicher Freigabe durch Thomas – auch bei kleinen Änderungen.
 2. Nur auf Branch **`v2`** arbeiten. `v1` (Tag/Branch) nie verändern.
-3. **Paketweise** arbeiten (Reihenfolge im Pflichtenheft). Kein Vorgreifen auf spätere Pakete, keine „Nebenbei“-Features.
+3. **Paketweise** arbeiten. Claude darf Reihenfolge und Zuschnitt der Pakete festlegen (Entscheidung 28.11.2026); der Plan wird vorher gezeigt und von Thomas freigegeben. Keine „Nebenbei“-Features.
 4. Unklar? **Fragen statt raten.** Abweichungen vom Pflichtenheft nur nach Rücksprache; Entscheidung im Pflichtenheft nachtragen.
 5. Am Ende jedes Pakets: jeden Punkt des Pakets gegen den Code prüfen, `docs/v2-status.md` aktualisieren, Abnahme-Checkliste für Thomas ausgeben.
 6. **Offline:** keine CDN-Links, keine Online-Schriften, keine externen Dienste zur Laufzeit. Barlow Condensed, Videos und Logos lokal.

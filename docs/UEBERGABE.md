@@ -2,6 +2,8 @@
 
 Diese Datei ist für Claude Code gedacht. Sie fasst zusammen, was in den Claude-Chats besprochen und entschieden wurde. Claude Code kennt diese Chats nicht. Verbindlich sind diese Datei, `CLAUDE.md`, `docs/v2-pflichtenheft.md` und `docs/v2-status.md`.
 
+**Ablageort (Entscheidung 01.12.2026):** Gültige Fassung aller Unterlagen ist `docs/` auf Branch `v2` im GitHub-Repo `ThomasTyka/lpd-turniersoftware`. Kopien im Claude-Projekt, auf dem Büro-PC oder in Google Drive sind nur Abzüge.
+
 ## Arbeitsregeln (Kurzfassung, Details in CLAUDE.md)
 
 - Gearbeitet wird nur auf Branch `v2`.

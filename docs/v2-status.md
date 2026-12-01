@@ -54,8 +54,8 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P1-06 | offen | – |
 | P1-07 | offen | – (E-12) |
 | P1-08 | offen | – (E-11, Laufwerk `L:`) |
-| P1-09 | offen | Neuverbinden nur ≈ 45 s; Boardnummer bleibt (Geräte-ID lokal gespeichert). E-18. Umsetzung liegt ungeprüft auf Branch `v2-wip-e17-e18` (nicht freigegeben, Abnahme offen). |
-| P1-10 | offen | Warteschlange vorhanden, aber Würfe gehen verloren / können doppelt zählen. **E-17, höchste Priorität.** Umsetzung liegt ungeprüft auf Branch `v2-wip-e17-e18` (nicht freigegeben, Abnahme offen). |
+| P1-09 | erledigt | Mit E-18 umgesetzt: Neuverbinden ohne Zeitlimit für alle Geräte (`frontend/src/realtime.ts`), Boardnummer bleibt. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
+| P1-10 | erledigt | Mit E-17 umgesetzt: Warteschlange mit Wurf-Kennung, offline korrekt weiterrücken, Hinweis „Offline – N Würfe warten“, abgelehnte Würfe mit „Erneut senden / Verwerfen“. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
 | P1-11 | offen | „Kein aktives Event – wartet…“ für `?tablet=current` / `?boardmonitor=current`, Abfrage alle 10 s. |
 | P1-12 | offen | Live nur auf der Leinwand (`brandingUpdated`); Monitor/Tablet nur beim Start. |
 | P1-13 | offen | Logos/Lottie lokal; Barlow, Videos, Vorladen fehlen. Vorladen auf den Sticks: Stufe 2. |
@@ -166,7 +166,7 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P6-11 | offen | – |
 | P6-12 | offen | – |
 | P6-13 | offen | – |
-| P6-14 | offen | Keine Uhrzeit pro Aufnahme gespeichert. |
+| P6-14 | offen | Seit E-20 werden Zeitpunkt und Board je Tablet-Wurf gespeichert (`TurnSubmissions`); Würfe aus der Turnierleitung noch ohne. Anzeige fehlt. |
 
 ## Entscheidungen 15.11.2026 (E-xx)
 
@@ -188,11 +188,11 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | E-14 | P1 | offen | Videos per Git LFS unter `frontend/public/media/` |
 | E-15 | P1 | offen | Design-Grundlage (Farben, Barlow, Variablen) |
 | E-16 | – | erledigt | `CLAUDE.md` im Hauptordner (mit erstem Doku-Commit) |
-| E-17 | P1 | offen | **Höchste Priorität:** Wurf-Kennung, offline weiterrücken, nichts stillschweigend verwerfen |
-| E-18 | P1 | offen | Nach Neuverbinden neu laden; ersten Abruf wiederholen |
-| E-19 | P1 | offen | Korrekturen u. a. offline gesperrt |
-| E-20 | P1 | offen | Zeitpunkt + Board pro Wurf speichern |
-| E-21 | P1 | offen | Abgelehnte Würfe nur am Tablet melden |
+| E-17 | P1 | erledigt | Wurf-Kennung (`TabletTurnHandler`, Tabelle `TurnSubmissions`), feste Ablehnungs-Codes, offline weiterrücken, nichts stillschweigend verwerfen; Backend-Tests `LetsPlayDarts.Tests`. Abgenommen 01.12.2026. |
+| E-18 | P1 | erledigt | Neuverbinden ohne Zeitlimit, Neuladen nach jeder Verbindung, erster Abruf mit Wiederholung – Tablet, Board-Monitor, Leinwand, K.O.-Baum, Podest, Greenscreen, `?monitor=`, Kopplung, Turnierleitung. Abgenommen 01.12.2026. |
+| E-19 | P1 | erledigt | Korrekturen, Abbrechen, Gleichstand-Auswahl und Knöpfe nach Spielende gesperrt, solange offline oder Würfe warten. Abgenommen 01.12.2026. |
+| E-20 | P1 | erledigt | Zeitpunkt + Board pro Tablet-Wurf in `TurnSubmissions`. Abgenommen 01.12.2026. |
+| E-21 | P1 | erledigt | Abgelehnte Würfe als rote Leiste nur am Tablet. Abgenommen 01.12.2026. |
 | E-22 | P2 | Regel | Kein eigener Knopf für den letzten Wurf, Korrektur über den Verlauf |
 | E-23 | P2 | offen | Vertauschte Reihenfolge: Einträge nacheinander im Verlauf ändern |
 | E-24 | P2 | offen | Spielerliste in fester Wurfreihenfolge (Tablet + Monitor) |

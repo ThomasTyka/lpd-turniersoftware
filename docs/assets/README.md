@@ -8,6 +8,7 @@ Vorhanden:
 | Datei | Zweck |
 |---|---|
 | `LPD-Tablet-Spiel-final.html` / `.png` | **Verbindliche Vorlage** Tablet im Spiel (P2-01 bis P2-05), 6 und 10 Spieler, Stand 01.12.2026. Ohne Schnellwahl-Zeile, EINTRAGEN gold, KORRIGIEREN grau/silber. Schrift in der Vorschau nur Ersatz (Barlow Condensed lokal einbinden). |
+| `LPD-Tablet-Ablauf-final.html` / `.png` | **Verbindliche Vorlage** Tablet: Neues Spiel (P2-06, P2-07), Korrigieren (P2-09), Siegerehrung (P2-12, P2-13), Spiel abbrechen (P2-11). Stand 01.12.2026, freigegeben 02.12.2026. Keine grünen Knöpfe; Abbruch löscht das Spiel komplett. |
 
 Erwartet (Bereitstellung durch Thomas):
 

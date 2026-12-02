@@ -79,7 +79,7 @@ export function useNumpad(max = 180) {
 
 const KEYS = ['7', '8', '9', '⌫', '4', '5', '6', 'C', '1', '2', '3', '0']
 
-export function Numpad({ onPress, height }: { onPress: (key: string) => void; height: number }) {
+export function Numpad({ onPress, height, fontSize }: { onPress: (key: string) => void; height: number; fontSize?: number }) {
   return (
     <div className="t-keys" style={{ height }}>
       {KEYS.map((key) => (
@@ -87,6 +87,7 @@ export function Numpad({ onPress, height }: { onPress: (key: string) => void; he
           key={key}
           type="button"
           className={`t-key${key === '⌫' || key === 'C' ? ' red' : ''}`}
+          style={fontSize ? { fontSize } : undefined}
           aria-label={key === '⌫' ? 'Löschen' : key === 'C' ? 'Eingabe leeren' : key}
           // pointerdown statt click: reagiert sofort, auch bei schnellem Tippen (P2-05)
           onPointerDown={(e) => {
@@ -112,7 +113,7 @@ function BackspaceIcon() {
 
 export function CheckIcon() {
   return (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#14110a" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 12.5l5 5L20 6.5" />
     </svg>
   )

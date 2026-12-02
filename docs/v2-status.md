@@ -1,6 +1,6 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 02.12.2026 (Paket 2 Tablet umgesetzt, wartet auf Abnahme) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
@@ -85,21 +85,21 @@ Stand 02.12.2026 (Paket 2 Tablet umgesetzt, wartet auf Abnahme) · Wird nach jed
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P2-01 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Eine Tablet-Ansicht für alle Events, Bühne 800 × 1280 (`frontend/src/tablet/`). |
-| P2-02 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Kundenlogo links auf heller Fläche, LPD-Logo rechts; ab 8 Spielern kompakte Kopfzeile. |
-| P2-03 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. KORRIGIEREN · Punkte · EINTRAGEN, Ziffernfeld 7 8 9 ⌫ / 4 5 6 C / 1 2 3 0; „Rest“, Schnellwahl und „Letzten Wurf löschen“ entfernt. |
-| P2-04 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. 6 Spieler Zeile 77 / Name 43 px, 10 Spieler Zeile 56 / Name 31 px, kein Scrollen. |
-| P2-05 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Pokal-Overlay entfernt; Ziffernfeld blockiert nie (auch nicht beim Hochzählen). |
-| P2-06 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Wurfreihenfolge 2 × 5 mit ✕, Suche ab 2 Buchstaben, Belegte ausgegraut („spielt an Board X“), Modus/Runden am Tablet entfernt. Suchfeld „Name suchen …“ (Teams nicht in v2, Regel 8). |
-| P2-07 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. „Gleiche Spieler · neu gemischt“ füllt nur die Wurfreihenfolge, gestartet wird mit SPIEL STARTEN. |
-| P2-08 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. „+Wurf“ und Hochzählen 0,8 s, dann nächster Spieler. Clip ab 100 kommt mit P2-20 (Videodateien fehlen noch). |
-| P2-09 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Verlauf aller Würfe, neueste oben, „letzter“/„geändert“. |
-| P2-10 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Eingabe 0 bis 180. |
-| P2-11 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Abbruch nur durch 1,5 s Druck aufs LPD-Logo + Abfrage; Spiel wird gelöscht. |
-| P2-12 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Siegerehrung baut sich von unten auf, Sieger gold. Bei K.O.-Gleichstand Wahl des Siegers. |
-| P2-13 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Nur NOCHMAL KORRIGIEREN / SPIEL BEENDEN. K.O.-Spiele wie bisher (Thomas 02.12.). |
-| P2-14 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Rangliste zählt erst ab „Spiel beenden“ (`ClosedAt`); danach Korrektur nur in der Turnierleitung. Automatisch beenden: E-06. |
-| P2-15 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Kein Zeitlimit; geprüft. |
+| P2-01 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Eine Tablet-Ansicht für alle Events, Bühne 800 × 1280 (`frontend/src/tablet/`). |
+| P2-02 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Kundenlogo links auf heller Fläche, LPD-Logo rechts; ab 8 Spielern kompakte Kopfzeile. |
+| P2-03 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). KORRIGIEREN · Punkte · EINTRAGEN, Ziffernfeld 7 8 9 ⌫ / 4 5 6 C / 1 2 3 0; „Rest“, Schnellwahl und „Letzten Wurf löschen“ entfernt. **Geändert 02.12. (Entscheidung Thomas):** Ziffernfeld 300 px (Tasten ca. 93 px), Ziffern 48 px; oberer Bereich 831 px; Eingabezeile bleibt 92 px. Korrektur-Seite unverändert (330 px). |
+| P2-04 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). ~~6 Spieler Zeile 77 / Name 43 px, 10 Spieler Zeile 56 / Name 31 px~~ → **geändert 02.12. (Entscheidung Thomas):** 6 Spieler Zeile 91 / Name 50 px, 10 Spieler Zeile 65 / Name 36 px, kein Scrollen. Rand der Punkte-Box zählt jetzt in ihre Höhe, damit bei 10 Spielern unten nichts abgeschnitten wird. |
+| P2-05 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Pokal-Overlay entfernt; Ziffernfeld blockiert nie (auch nicht beim Hochzählen). |
+| P2-06 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Wurfreihenfolge 2 × 5 mit ✕, Suche ab 2 Buchstaben, Belegte ausgegraut („spielt an Board X“), Modus/Runden am Tablet entfernt. Suchfeld „Name suchen …“ (Teams nicht in v2, Regel 8). |
+| P2-07 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). „Gleiche Spieler · neu gemischt“ füllt nur die Wurfreihenfolge, gestartet wird mit SPIEL STARTEN. |
+| P2-08 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). „+Wurf“ und Hochzählen 0,8 s, dann nächster Spieler. Clip ab 100 kommt mit P2-20 (Videodateien fehlen noch). **Korrigiert 02.12.:** Hochzählen nur nach eigenem Wurf (alter → neuer Stand des Werfers); beim Spielerwechsel blenden Name und Punkte in 0,3 s ein, ohne Zählen; nach einer Korrektur keine Zählanimation. Dazu kräftigere Farben am Tablet (aktiver Spieler voll gold, EINTRAGEN leer dunkel mit Goldrand, Punkte-Box mit 4-px-Goldrand und Leuchten). |
+| P2-09 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Verlauf aller Würfe, neueste oben, „letzter“/„geändert“. |
+| P2-10 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Eingabe 0 bis 180. |
+| P2-11 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Abbruch nur durch 1,5 s Druck aufs LPD-Logo + Abfrage; Spiel wird gelöscht. |
+| P2-12 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Siegerehrung baut sich von unten auf, Sieger gold. Bei K.O.-Gleichstand Wahl des Siegers. |
+| P2-13 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Nur NOCHMAL KORRIGIEREN / SPIEL BEENDEN. K.O.-Spiele wie bisher (Thomas 02.12.). |
+| P2-14 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Rangliste zählt erst ab „Spiel beenden“ (`ClosedAt`); danach Korrektur nur in der Turnierleitung. Automatisch beenden: E-06. |
+| P2-15 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Kein Zeitlimit; geprüft. |
 | P2-16 | offen | Am Board-Monitor: Stufe 2. Kommt mit den Clips. |
 | P2-17 | offen | Kommt später – Videodateien für 100+ und 180 fehlen noch (Thomas 02.12.). Platz im Code: `useThrowReveal` in `GameScreen.tsx`. |
 | P2-20 | offen | Konfetti (`useThrowConfetti`), `useCountUp`, `useGameFinishedTrophy` vorhanden. |
@@ -173,11 +173,11 @@ Stand 02.12.2026 (Paket 2 Tablet umgesetzt, wartet auf Abnahme) · Wird nach jed
 | ID | Paket | Status | Bemerkung |
 |---|---|---|---|
 | E-01 | P1 | offen | X01/Teams ausblenden per Schalter |
-| E-02 | P2 | in Arbeit | Umgesetzt 02.12.: Einstellungen/Turnier anlegen am Tablet entfernt, Endpunkte Turnier anlegen und Quali-Einstellungen nur mit Anmeldung. |
+| E-02 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: Einstellungen/Turnier anlegen am Tablet entfernt, Endpunkte Turnier anlegen und Quali-Einstellungen nur mit Anmeldung. |
 | E-03 | P1 | offen | Genau ein Turnier pro Event |
 | E-04 | – | Regel | Board-Namen, Greenscreen, `?monitor=` behalten |
 | E-05 | P1c | offen | PIN entfällt |
-| E-06 | P2 | in Arbeit | Umgesetzt 02.12.: automatisch beenden bei neuem Spiel am Board oder nach 5 min; Hinweiszeile im Dashboard mit „Erledigt“. |
+| E-06 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: automatisch beenden bei neuem Spiel am Board oder nach 5 min; Hinweiszeile im Dashboard mit „Erledigt“. |
 | E-07 | P2 | offen | Haltezeit ab Beenden |
 | E-08 | P5 | Regel | Platzierung im Baum wie bisher |
 | E-09 | P5 | offen | Shootout auch in Gruppen |
@@ -194,8 +194,8 @@ Stand 02.12.2026 (Paket 2 Tablet umgesetzt, wartet auf Abnahme) · Wird nach jed
 | E-20 | P1 | erledigt | Zeitpunkt + Board pro Tablet-Wurf in `TurnSubmissions`. Abgenommen 01.12.2026. |
 | E-21 | P1 | erledigt | Abgelehnte Würfe als rote Leiste nur am Tablet. Abgenommen 01.12.2026. |
 | E-22 | P2 | Regel | Kein eigener Knopf für den letzten Wurf, Korrektur über den Verlauf (umgesetzt 02.12.). |
-| E-23 | P2 | in Arbeit | Umgesetzt 02.12.: Einträge nacheinander im Verlauf ändern, Kennzeichen „geändert“. |
-| E-24 | P2 | in Arbeit | Tablet umgesetzt 02.12. (feste Wurfreihenfolge); Board-Monitor: Stufe 2. |
+| E-23 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: Einträge nacheinander im Verlauf ändern, Kennzeichen „geändert“. |
+| E-24 | P2 | in Arbeit | Tablet umgesetzt 02.12. (feste Wurfreihenfolge), Tablet-Teil abgenommen 02.12.2026; Board-Monitor: Stufe 2 (deshalb noch nicht ganz erledigt). |
 | E-25 | P4 | offen | Kräftigere Zeilen-Trennlinien, keine festen Top 3 |
 | E-26 | P1b | Regel | Zweiten gleichen Namen von Hand anlegen |
 | E-27 | P1 | Regel | Nie zwei Laptops gleichzeitig an |
@@ -211,5 +211,5 @@ Stand 02.12.2026 (Paket 2 Tablet umgesetzt, wartet auf Abnahme) · Wird nach jed
 
 | ID | Paket | Status | Fehler |
 |---|---|---|---|
-| F-01 | P5 | in Arbeit | Endet ein K.O.-Spiel durch eine Eingabe am Tablet, wird der K.O.-Baum nicht weitergeschaltet (Tablet-Endpunkt `turns` ruft die K.O.-/Gruppen-Auswertung nicht auf, nur die Eingabe über die Turnierleitung).  **Behoben 02.12.** (vorgezogen nach Paket 2): Tablet-Wurf und Tablet-Korrektur schalten K.O.-Baum und Gruppe weiter (`ApplyBracketProgressAsync`), Tests in `TabletPaket2Tests.cs`. |
+| F-01 | P5 | erledigt | Endet ein K.O.-Spiel durch eine Eingabe am Tablet, wird der K.O.-Baum nicht weitergeschaltet (Tablet-Endpunkt `turns` ruft die K.O.-/Gruppen-Auswertung nicht auf, nur die Eingabe über die Turnierleitung).  **Behoben 02.12.** (vorgezogen nach Paket 2): Tablet-Wurf und Tablet-Korrektur schalten K.O.-Baum und Gruppe weiter (`ApplyBracketProgressAsync`), Tests in `TabletPaket2Tests.cs`. |
 | F-02 | P2 | abweichend | Prüfung „Spieler spielt schon an einem anderen Board“ (`players/busy`, `FindPlayerAlreadyInProgressAsync`) berücksichtigt laufende Spiele aller Events statt nur des aktiven Events.  **Geprüft 02.12.:** kein echter Fehler, Spieler-IDs sind pro Event eindeutig. Neue Belegungsabfrage für das Tablet trotzdem auf das Event begrenzt. |

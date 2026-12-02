@@ -110,14 +110,17 @@
   font-style: italic;
 }
 
-/* Punkte-Box: gold umrandet, 8° geneigt (D-02) */
+/* Punkte-Box: gold umrandet und leuchtend, 8° geneigt (D-02).
+   Rand zählt in die Höhe (border-box), damit die Zeilenmaße der
+   Spielerliste genau aufgehen und nichts unten abgeschnitten wird. */
 .t-box {
   flex: none;
   position: relative;
+  box-sizing: border-box;
   border-radius: 14px;
   transform: skewX(-8deg);
-  border: 3px solid var(--lpd-gold-edge);
-  box-shadow: 0 0 14px rgba(241, 185, 24, 0.3);
+  border: 4px solid #f4c52d;
+  box-shadow: 0 0 24px rgba(244, 197, 45, 0.55);
   background: linear-gradient(105deg, #1a1d21, #0d1013 42%, #15181c);
   display: flex;
   align-items: center;
@@ -129,6 +132,20 @@
   color: var(--lpd-gold-light);
   transform: skewX(8deg);
   font-variant-numeric: tabular-nums;
+}
+
+.t-box > .t-box-value {
+  color: #ffd23a;
+}
+
+/* Spielerwechsel: Name und Punkte blenden kurz ein, ohne Zählen (P2-08) */
+.t-swap {
+  animation: t-swap 300ms ease-out;
+}
+
+@keyframes t-swap {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .t-plus {
@@ -163,6 +180,8 @@
   gap: 14px;
   padding: 0 16px;
   border-bottom: 1px solid var(--lpd-line-soft);
+  /* Trennlinie zählt in die Zeilenhöhe – 6 Spieler genau 91 px, 10 Spieler 65 px (P2-04) */
+  box-sizing: border-box;
   flex: none;
 }
 
@@ -170,8 +189,9 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
+/* Aktiver Spieler voll gold hinterlegt, dunkle Schrift */
 .t-row.dran {
-  background: var(--lpd-gold-row);
+  background: linear-gradient(180deg, #f4c52d 0%, #d9a514 100%);
 }
 
 .t-row .t-n {
@@ -180,7 +200,7 @@
 }
 
 .t-row.dran .t-n {
-  color: var(--lpd-gold);
+  color: #14110a;
 }
 
 .t-row .t-nm {
@@ -194,7 +214,7 @@
 
 .t-row.dran .t-nm,
 .t-row.dran .t-pts {
-  color: var(--lpd-gold-light);
+  color: #14110a;
   font-weight: 800;
 }
 
@@ -259,6 +279,16 @@
 
 .t-btn-gold:active:not(:disabled) {
   filter: brightness(0.92);
+}
+
+/* EINTRAGEN ohne Eingabe: schwarz wie das Punkte-Feld, mit Goldrand,
+   nicht abgedunkelt. Mit Eingabe gilt der volle Gold-Verlauf von .t-btn-gold. */
+.t-btn-gold.t-btn-enter:disabled {
+  opacity: 1;
+  background: var(--lpd-field);
+  border: 3px solid #f4c52d;
+  box-shadow: none;
+  color: #f4c52d;
 }
 
 .t-btn-red {

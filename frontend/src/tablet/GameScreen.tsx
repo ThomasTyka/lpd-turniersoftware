@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { EventBranding, Game, GameEntry } from '../api'
 import { CheckIcon, CustomerLogo, LpdLogo, Numpad, useNumpad } from './TabletParts'
 
@@ -9,61 +9,78 @@ export function valueOf(game: Game, entry: GameEntry): number {
   return game.mode === 'X01' ? (entry.remaining ?? 0) : entry.total
 }
 
+interface Reveal {
+  key: string
+  playerId: string
+  delta: number
+  /** Punkte des Werfers vor und nach dem Wurf – nur dazwischen wird gezählt. */
+  from: number
+  to: number
+}
+
 /**
- * Zahl zählt in ca. 0,8 s von `from` auf `to` hoch (P2-08). Ein neuer
- * Zielwert startet vom gerade angezeigten Wert aus.
+ * Zählt nur während eines „+Wurf“ von `reveal.from` auf `reveal.to` hoch
+ * (ca. 0,8 s, P2-08). Ohne eigenen Wurf – Spielerwechsel, Korrektur – gibt
+ * es kein Zählen: dann `null`, und die Box zeigt den Stand direkt.
  */
-function useCountUp(to: number, durationMs = 800): number {
-  const [shown, setShown] = useState(to)
-  const shownRef = useRef(to)
+function useRevealCount(reveal: Reveal | null, durationMs = 800): number | null {
+  // Wert gehört immer zu genau einem „+Wurf“ (key) – ein Wert aus dem
+  // vorigen Wurf wird nie angezeigt, auch nicht für einen Frame.
+  const [shown, setShown] = useState<{ key: string; value: number } | null>(null)
   useEffect(() => {
-    shownRef.current = shown
-  })
-  useEffect(() => {
-    const from = shownRef.current
-    if (from === to) return
+    if (!reveal) return
+    const { key, from, to } = reveal
     const start = performance.now()
     let raf = 0
     const step = (now: number) => {
       const p = Math.min((now - start) / durationMs, 1)
       const eased = 1 - (1 - p) * (1 - p)
-      setShown(Math.round(from + (to - from) * eased))
+      setShown({ key, value: Math.round(from + (to - from) * eased) })
       if (p < 1) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [to, durationMs])
-  return shown
-}
-
-interface Reveal {
-  key: string
-  playerId: string
-  delta: number
+  }, [reveal, durationMs])
+  if (!reveal) return null
+  return shown?.key === reveal.key ? shown.value : reveal.from
 }
 
 /**
  * Nach jedem Wurf: kurz der Werfer mit „+Wurf“ und hochzählenden Punkten,
  * dann automatisch der nächste Spieler (P2-08). Korrekturen (gleiche Zahl
- * an Aufnahmen) lösen nichts aus. Hier sitzt später auch der Clip ab 100
- * (P2-20, P2-17) – er kommt, wenn die Videodateien da sind.
+ * an Aufnahmen) lösen nichts aus und beenden ein laufendes „+Wurf“ nicht.
+ * Hier sitzt später auch der Clip ab 100 (P2-20, P2-17) – er kommt, wenn
+ * die Videodateien da sind.
+ *
+ * Der Vergleich mit dem vorigen Stand läuft schon beim Rendern (nicht erst
+ * im Effekt): Sonst stünde für einen Frame der nächste Spieler in der Box,
+ * bevor der Werfer zurückkommt – das sähe wie ein doppelter Wechsel aus.
  */
 function useThrowReveal(game: Game): Reveal | null {
-  const prevRef = useRef<Game | null>(null)
+  const [prev, setPrev] = useState(game)
   const [reveal, setReveal] = useState<Reveal | null>(null)
 
-  useEffect(() => {
-    const prev = prevRef.current
-    prevRef.current = game
-    if (!prev || prev.id !== game.id) return
-    const thrower = game.entries.find((e) => {
-      const before = prev.entries.find((p) => p.playerId === e.playerId)
-      return before && e.roundScores.length > before.roundScores.length
-    })
-    if (!thrower) return
-    const delta = thrower.roundScores[thrower.roundScores.length - 1]
-    setReveal({ key: `${thrower.playerId}-${thrower.roundScores.length}`, playerId: thrower.playerId, delta })
-  }, [game])
+  if (prev !== game) {
+    setPrev(game)
+    if (prev.id !== game.id) {
+      setReveal(null)
+    } else {
+      const thrower = game.entries.find((e) => {
+        const before = prev.entries.find((p) => p.playerId === e.playerId)
+        return before && e.roundScores.length > before.roundScores.length
+      })
+      const before = thrower && prev.entries.find((p) => p.playerId === thrower.playerId)
+      if (thrower && before) {
+        setReveal({
+          key: `${thrower.playerId}-${thrower.roundScores.length}`,
+          playerId: thrower.playerId,
+          delta: thrower.roundScores[thrower.roundScores.length - 1],
+          from: valueOf(prev, before),
+          to: valueOf(game, thrower),
+        })
+      }
+    }
+  }
 
   useEffect(() => {
     if (!reveal) return
@@ -74,11 +91,19 @@ function useThrowReveal(game: Game): Reveal | null {
   return reveal
 }
 
-/** Zeilenmaße der Spielerliste (P2-04): 6 Spieler 77/43 px, 10 Spieler 56/31 px, nie zwei Spalten. */
+/** Höhe des oberen Bereichs (Kopf, Punkte-Box, Spielerliste) – Entscheidung 02.12.2026: 831 px statt 744 px. */
+const TOP_HEIGHT = 831
+
+/**
+ * Zeilenmaße der Spielerliste (P2-04, Entscheidung 02.12.2026): 6 Spieler
+ * 91/50 px, 10 Spieler 65/36 px, Zwischenwerte entsprechend, nie zwei Spalten.
+ * Abgezogen werden Innenabstand, Kopfzeile(n), Punkte-Box samt Rand und
+ * Abstand (Rand zählt mit, siehe .t-box) und die Linie über der Liste.
+ */
 function rowMetrics(count: number, compact: boolean) {
-  const listHeight = compact ? 744 - 28 - 56 - 94 - 2 : 744 - 36 - 48 - 52 - 144 - 2
-  const row = Math.min(77, listHeight / Math.max(count, 1))
-  return { row, name: Math.round(row * 0.56), num: Math.round(row * 0.44) }
+  const listHeight = compact ? TOP_HEIGHT - 28 - 56 - 94 - 2 : TOP_HEIGHT - 36 - 48 - 52 - 144 - 2
+  const row = Math.min(91, listHeight / Math.max(count, 1))
+  return { row, name: Math.round(row * 0.55), num: Math.round(row * 0.44) }
 }
 
 export function GameScreen({
@@ -105,7 +130,10 @@ export function GameScreen({
   const current = game.entries.find((e) => e.playerId === game.currentTurnPlayerId) ?? null
   const reveal = useThrowReveal(game)
   const shownEntry = (reveal && game.entries.find((e) => e.playerId === reveal.playerId)) || current
-  const shownValue = useCountUp(shownEntry ? valueOf(game, shownEntry) : 0)
+  const counting = useRevealCount(reveal)
+  const shownValue = counting ?? (shownEntry ? valueOf(game, shownEntry) : 0)
+  // Wechselt der angezeigte Spieler, blenden Name und Zahl neu ein (0,3 s, kein Zählen).
+  const swapKey = shownEntry?.playerId ?? 'none'
   const maxInput = game.mode === 'X01' ? Math.min(180, current?.remaining ?? 180) : 180
   const pad = useNumpad(maxInput)
 
@@ -166,7 +194,7 @@ export function GameScreen({
 
   return (
     <>
-      <section style={{ height: 744, flex: 'none', boxSizing: 'border-box', padding: compact ? '14px 24px' : '18px 24px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <section style={{ height: TOP_HEIGHT, flex: 'none', boxSizing: 'border-box', padding: compact ? '14px 24px' : '18px 24px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {compact ? (
           <div style={{ height: 56, flex: 'none', display: 'grid', gridTemplateColumns: '110px auto minmax(0,1fr) 96px', gap: 12, alignItems: 'center' }}>
             <CustomerLogo eventId={eventId} branding={branding} />
@@ -175,7 +203,9 @@ export function GameScreen({
               <span style={{ color: '#c9cfd5' }}>{roundLabel}</span>
             </div>
             <div data-testid="active-player" style={{ fontSize: 38, fontWeight: 800, color: '#f4c52d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center' }}>
-              {shownEntry?.playerName}
+              <span key={swapKey} className="t-swap">
+                {shownEntry?.playerName}
+              </span>
             </div>
             {lpd}
           </div>
@@ -190,13 +220,17 @@ export function GameScreen({
               {lpd}
             </div>
             <div data-testid="active-player" style={{ height: 52, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 800, color: '#ffe07a', whiteSpace: 'nowrap', overflow: 'hidden' }}>
-              {shownEntry?.playerName}
+              <span key={swapKey} className="t-swap">
+                {shownEntry?.playerName}
+              </span>
             </div>
           </>
         )}
 
         <div className="t-box" data-testid="score-box" style={compact ? { height: 84, margin: '2px 90px 8px' } : { height: 130, margin: '4px 60px 10px' }}>
-          <span style={{ fontSize: compact ? 66 : 104 }}>{shownValue}</span>
+          <span key={swapKey} className="t-box-value t-swap" data-testid="score-box-value" style={{ fontSize: compact ? 66 : 104 }}>
+            {shownValue}
+          </span>
           {reveal && (
             <span key={reveal.key} className="t-plus" style={{ fontSize: compact ? 34 : 44 }}>
               +{reveal.delta}
@@ -253,12 +287,13 @@ export function GameScreen({
               {pad.value === '' ? '–' : pad.value}
             </span>
           </div>
-          <button type="button" className="t-btn t-btn-gold" aria-label="Wurf eintragen" style={{ width: 250, fontSize: 38, letterSpacing: '.03em' }} disabled={pad.value === '' || !current} onClick={submit}>
+          <button type="button" className="t-btn t-btn-gold t-btn-enter" aria-label="Wurf eintragen" style={{ width: 250, fontSize: 38, letterSpacing: '.03em' }} disabled={pad.value === '' || !current} onClick={submit}>
             <CheckIcon />
             EINTRAGEN
           </button>
         </div>
-        <Numpad onPress={pad.press} height={387} />
+        {/* Entscheidung 02.12.2026 (P2-03): 300 px hoch (Tasten ca. 93 px), Ziffern 48 px */}
+        <Numpad onPress={pad.press} height={300} fontSize={48} />
       </section>
 
       {askAbort && (

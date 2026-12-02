@@ -1,0 +1,17 @@
+{
+  "name": "LPD Turnier",
+  "short_name": "LPD Turnier",
+  "description": "Let's Play Darts – Tablet am Board",
+  "id": "/?tablet=current",
+  "start_url": "/?tablet=current",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#050608",
+  "theme_color": "#050608",
+  "lang": "de",
+  "icons": [
+    { "src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

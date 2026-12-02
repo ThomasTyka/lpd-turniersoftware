@@ -5,7 +5,7 @@ import { LiveBoardView, brandingColors } from './LiveGameView'
 import { QrCode, useServerOrigin } from './QrCode'
 import { retryUntilSuccess } from './realtime'
 import { TabletScoreEntry } from './TabletScoreEntry'
-import { DANGER, DEFAULT_PRIMARY } from './theme'
+import { DANGER } from './theme'
 
 // Not scoped by eventId - a physical device (TV-stick or Tablet) keeps the
 // exact same clientDeviceId across every event it's ever used for, not just
@@ -145,34 +145,11 @@ export function DevicePairing({
     }
   }, [eventId, clientDeviceId, type, pairing, shortCode])
 
-  // No browser lets a page force fullscreen without a click - the only way
-  // to skip that click on every single open is installing this exact page
-  // (with its board/event already in the URL) as a home-screen app. A
-  // static manifest.json can't do that since it can only ever point at one
-  // fixed start_url, not "whichever board this device was on when it was
-  // installed" - so the manifest is built here instead, capturing the
-  // current URL, and swapped in as a blob: link right before the browser's
-  // "Add to Home Screen" would read it.
-  useEffect(() => {
-    const manifest = {
-      name: 'LetsPlayDarts',
-      short_name: 'LetsPlayDarts',
-      start_url: window.location.pathname + window.location.search,
-      display: 'fullscreen',
-      background_color: '#050608',
-      theme_color: DEFAULT_PRIMARY,
-      icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
-    }
-    const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }))
-    let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
-    if (!link) {
-      link = document.createElement('link')
-      link.rel = 'manifest'
-      document.head.appendChild(link)
-    }
-    link.href = blobUrl
-    return () => URL.revokeObjectURL(blobUrl)
-  }, [])
+  // Vollbild ohne Adresszeile kommt über die App auf dem Startbildschirm
+  // (P1-34): feste frontend/public/manifest.json mit Start ?tablet=current.
+  // Der frühere, hier zur Laufzeit gebaute blob:-Manifest ist entfernt
+  // (E-34) – er hat zu keiner App ohne Adresszeile geführt, und seit
+  // ?tablet=current braucht die App keine boardgenaue Startadresse mehr.
 
   // If this pairing has a time window, checks every 30s whether it's still
   // valid server-side. Once it expires, the device falls back to the

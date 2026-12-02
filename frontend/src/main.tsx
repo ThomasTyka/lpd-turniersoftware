@@ -9,6 +9,7 @@ import { DevicePairing } from './DevicePairing.tsx'
 import { LeinwandView } from './LeinwandView.tsx'
 import { BracketLeinwandView } from './BracketLeinwandView.tsx'
 import { SiegerehrungView } from './SiegerehrungView.tsx'
+import { keepTabletFullscreen } from './tablet/fullscreen.ts'
 
 const params = new URLSearchParams(window.location.search)
 const monitorGameId = params.get('monitor')
@@ -218,6 +219,10 @@ function Root() {
   if (siegerehrungEventId) return <SiegerehrungView eventId={siegerehrungEventId} requestedTournamentId={tournamentIdParam ?? undefined} />
   return <App />
 }
+
+// P1-34: nur die Tablet-Ansicht (?tablet=…) hält sich selbst im Vollbild –
+// Turnierleitung, Leinwand und Board-Monitor bleiben unberührt.
+if (tabletEventId) keepTabletFullscreen()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

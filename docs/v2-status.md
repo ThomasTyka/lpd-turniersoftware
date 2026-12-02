@@ -80,6 +80,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | P1-31 | offen | Heute PIN 4719 + Zuweisung/QR; PIN entfällt (E-05). Übernahme serverseitig vorhanden. |
 | P1-32 | offen | Online/offline-Liste; Verbindungsqualität und Protokoll fehlen. Stufe 1: nur Tablets. |
 | P1-33 | offen | Übernahme möglich, Stand kommt vom Server. |
+| P1-34 | erledigt | **Abgenommen 02.12.2026 (Thomas, Test mit einem Tablet).** Neu 02.12. (Entscheidung Thomas): App-Datei `frontend/public/manifest.json` (Vollbild, hochkant, Start `?tablet=current`), Symbol 192/512 px; selbstgebauter blob-Manifest aus v1 in `DevicePairing.tsx` entfernt (E-34). Seite als Deutsch gekennzeichnet, kein „Seite übersetzen?“. Statusleiste: Tablet-Ansicht schaltet bei jedem Tipp wieder ins Vollbild (`frontend/src/tablet/fullscreen.ts`). Test 02.12.: App installiert (Installieren-Symbol in der Adresszeile), Adresszeile und nach Tipp auch Statusleiste weg, Systemleisten nur beim Wischen; nach Tablet-Neustart Spielstand und Vollbild wieder da. Chrome-Vollbild-Meldung vorerst hingenommen, Ansicht bleibt fest hochkant (Thomas). Server-Neustart: Tablet verbindet sich von selbst neu, Stand und Vollbild bleiben. Einrichtung der übrigen Tablets (Chrome-Flag, App installieren, optional App anheften) steht noch aus. |
 
 ## Paket 2 – Spielbetrieb Tablet + Board-Monitor
 

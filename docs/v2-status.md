@@ -62,6 +62,8 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | P1-14 | offen | Neu 28.11.: v1/v2 getrennt (Ordner, Docker-Daten), beide Port 8080, immer nur eine aktiv. |
 | P1-15 | offen | Neu 28.11.: Desktop-Symbole „LPD alt starten“ / „LPD neu starten“, Anzeige „v1“/„v2“ in der Turnierleitung. |
 | P1-16 | offen | Neu 28.11.: erst Büro-Testaufbau, Event-Laptop erst nach dem 03.12.2026. |
+| P1-17 | offen | Neu 02.12.: Updates nur über freigegebene Versionen (Tags), Anzeige installierte/verfügbare Version. Vor erstem Event-Einsatz von v2. |
+| P1-18 | offen | Neu 02.12.: Event-Laptops nur mit Lese-Zugang zum privaten Repository, Anleitung zum Sperren. Vor erstem Event-Einsatz von v2. |
 
 ## Paket 1b – Event vorbereiten & Import
 
@@ -81,6 +83,8 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | P1-32 | offen | Online/offline-Liste; Verbindungsqualität und Protokoll fehlen. Stufe 1: nur Tablets. |
 | P1-33 | offen | Übernahme möglich, Stand kommt vom Server. |
 | P1-34 | erledigt | **Abgenommen 02.12.2026 (Thomas, Test mit einem Tablet).** Neu 02.12. (Entscheidung Thomas): App-Datei `frontend/public/manifest.json` (Vollbild, hochkant, Start `?tablet=current`), Symbol 192/512 px; selbstgebauter blob-Manifest aus v1 in `DevicePairing.tsx` entfernt (E-34). Seite als Deutsch gekennzeichnet, kein „Seite übersetzen?“. Statusleiste: Tablet-Ansicht schaltet bei jedem Tipp wieder ins Vollbild (`frontend/src/tablet/fullscreen.ts`). Test 02.12.: App installiert (Installieren-Symbol in der Adresszeile), Adresszeile und nach Tipp auch Statusleiste weg, Systemleisten nur beim Wischen; nach Tablet-Neustart Spielstand und Vollbild wieder da. Chrome-Vollbild-Meldung vorerst hingenommen, Ansicht bleibt fest hochkant (Thomas). Server-Neustart: Tablet verbindet sich von selbst neu, Stand und Vollbild bleiben. Einrichtung der übrigen Tablets (Chrome-Flag, App installieren, optional App anheften) steht noch aus. |
+| P1-35 | offen | Neu 02.12. (E-37): eigene kleine Android-App statt Chrome-App; zuerst Plan zeigen. |
+| P1-36 | offen | Neu 02.12. (E-37): App-Update offline über den Laptop. |
 
 ## Paket 2 – Spielbetrieb Tablet + Board-Monitor
 

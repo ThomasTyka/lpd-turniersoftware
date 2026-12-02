@@ -85,7 +85,7 @@ export function SiegerehrungView({ eventId, requestedTournamentId }: { eventId: 
         padding: '2rem',
         background: secondary,
         color: primary,
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        fontFamily: 'var(--lpd-font)',
       }}
     >
       <img

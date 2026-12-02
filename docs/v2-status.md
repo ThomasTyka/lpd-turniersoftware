@@ -1,6 +1,6 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 02.12.2026 (Paket 2 Tablet umgesetzt, wartet auf Abnahme) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
@@ -23,7 +23,7 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | G-01 | Regel | – |
 | G-02 | in Arbeit | Branches `v1` und `v2` auf GitHub (Commit `9a6be3e`). Tag `v1.0` steht noch aus (legt Thomas auf GitHub an); Schutz für `v1` richtet Thomas ein. |
 | G-03 | Regel | Abstimmung durch Thomas |
-| G-04 | offen | Kein CDN, Lottie lokal; Barlow Condensed fehlt (Systemschrift/Bahnschrift). |
+| G-04 | in Arbeit | Kein CDN, Lottie lokal; seit Schritt 1 (E-33) Barlow Condensed und Barlow lokal unter `frontend/public/fonts/`. Videos fehlen noch (P1-13). |
 | G-05 | offen | Erfüllt bis auf Tablet-Warteschlange (E-17). |
 | G-06 | offen | Jeder Wurf sofort in SQLite; Daten im Docker-Volume statt festem Ordner (E-10). |
 | G-07 | Regel | Reiter vorhanden: Dashboard, Event, Boards, Spieler, Teams, Leinwand, Geräte, Turniere, Branding. |
@@ -34,19 +34,19 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| D-01 | offen | Heute Orange #ffad00 auf Braun #3a1f00. Grundlage in P1 (E-15). |
-| D-02 | offen | Keine Barlow Condensed, kein einheitlicher Neigungswinkel. |
+| D-01 | in Arbeit | Grundlage umgesetzt (`frontend/src/design/tokens.css`): dunkel, Chrom, Gold, LPD-Streifen; Turnierleitung im neuen Look. Die Ansichten folgen in ihren Schritten. |
+| D-02 | in Arbeit | Barlow Condensed lokal, Neigung als Variable `--lpd-skew` (8°); Anwendung in den neuen Ansichten. |
 | D-03 | offen | Aktiver Spieler heute grüner Balken/helle Hinterlegung. |
 | D-04 | offen | Kundenlogo heute direkt auf Kundenfarbe. |
-| D-05 | offen | Hauptbuttons in Kundenfarbe. |
-| D-06 | offen | Kontrastprüfung `ensureReadableText` vorhanden (hellt/dunkelt Text ab). |
+| D-05 | in Arbeit | Hauptbuttons gold mit dunkler Schrift (Turnierleitung umgestellt, Tablet folgt in Schritt 2). |
+| D-06 | abweichend | Entfällt laut E-32 (keine Kundenfarben). |
 | D-07 | offen | Kein Sound vorhanden. |
 
 ## Paket 1 – Fundament
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P1-01 | in Arbeit | `docs/v2-ist-stand.md` erstellt; wartet auf „gelesen“ von Thomas. |
+| P1-01 | erledigt | `docs/v2-ist-stand.md` erstellt 15.11.2026; von Thomas am 01.12.2026 als erledigt bestätigt. |
 | P1-02 | offen | `restart: unless-stopped` ja; benanntes Volume statt `C:\LPD\daten` (E-10); Autostart nicht dokumentiert. |
 | P1-03 | offen | Port 8080 im Code; Doku nennt 5289/5173; Firewall/feste IP nicht dokumentiert. |
 | P1-04 | offen | Nur ein aktives Event, andere werden ohne Rückfrage deaktiviert; Status „Archiviert“ vorhanden. |
@@ -57,8 +57,8 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | P1-09 | erledigt | Mit E-18 umgesetzt: Neuverbinden ohne Zeitlimit für alle Geräte (`frontend/src/realtime.ts`), Boardnummer bleibt. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
 | P1-10 | erledigt | Mit E-17 umgesetzt: Warteschlange mit Wurf-Kennung, offline korrekt weiterrücken, Hinweis „Offline – N Würfe warten“, abgelehnte Würfe mit „Erneut senden / Verwerfen“. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
 | P1-11 | offen | „Kein aktives Event – wartet…“ für `?tablet=current` / `?boardmonitor=current`, Abfrage alle 10 s. |
-| P1-12 | offen | Live nur auf der Leinwand (`brandingUpdated`); Monitor/Tablet nur beim Start. |
-| P1-13 | offen | Logos/Lottie lokal; Barlow, Videos, Vorladen fehlen. Vorladen auf den Sticks: Stufe 2. |
+| P1-12 | abweichend | Entfällt laut E-32 (keine Kundenfarben; Logo wird bei jedem Neuverbinden neu geladen). |
+| P1-13 | in Arbeit | Logos, Lottie und seit Schritt 1 Barlow lokal; Videos fehlen (Schritt 3), Vorladen auf den Sticks: Stufe 2. |
 | P1-14 | offen | Neu 28.11.: v1/v2 getrennt (Ordner, Docker-Daten), beide Port 8080, immer nur eine aktiv. |
 | P1-15 | offen | Neu 28.11.: Desktop-Symbole „LPD alt starten“ / „LPD neu starten“, Anzeige „v1“/„v2“ in der Turnierleitung. |
 | P1-16 | offen | Neu 28.11.: erst Büro-Testaufbau, Event-Laptop erst nach dem 03.12.2026. |
@@ -67,7 +67,7 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P1-20 | offen | Name, Kunde, Datum, Ort, Logo, zwei Farben mit Vorschlag aus dem Logo; Notiz fehlt. |
+| P1-20 | offen | Name, Kunde, Datum, Ort, Logo vorhanden; Kundenfarbe entfällt (E-32, Farbauswahl entfernt); Notiz fehlt. |
 | P1-21 | offen | Runden frei, „beste X“, im Turnier änderbar; Finalplätze, Haltezeit, Sound, Board-Monitore ja/nein, Leinwand-Startwerte fehlen. Spielart-Auswahl X01 ausblenden (E-01). |
 | P1-22 | offen | CSV nur Komma, feste Spalten, Zähler ohne Gründe; kein Excel/Semikolon/Spaltenzuordnung/Teams. |
 | P1-23 | offen | Boards aus geplanter Anzahl, änderbar; Kopplung pro Event. Board-Namen bleiben (E-04). |
@@ -85,23 +85,23 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P2-01 | offen | Eine Tablet-Ansicht vorhanden (anderes Layout). |
-| P2-02 | offen | Nur LPD-Logo am Tablet. |
-| P2-03 | offen | Ziffernfeld mit anderem Layout (inkl. „Rest“). |
-| P2-04 | offen | – |
-| P2-05 | offen | Pokal-Overlay überdeckt heute die Eingabe. |
-| P2-06 | offen | Suche ja; beschäftigte Spieler ausgeblendet statt ausgegraut; Pfeil-Listen; Modus/Runden am Tablet → entfernen (E-02). |
-| P2-07 | offen | „Spiel wiederholen“ mischt, startet aber sofort. |
-| P2-08 | offen | Hochzählen 0,7 s vorhanden. |
-| P2-09 | offen | Korrektur pro Spieler/Wurf, kein chronologischer Verlauf. |
-| P2-10 | offen | Eingabe 0 möglich. |
-| P2-11 | offen | Abbruch über Menü löscht das Spiel, Monitor → Ruhebild. |
-| P2-12 | offen | Nur Pokal-Overlay. |
-| P2-13 | offen | Heute „Neues Spiel / Spiel wiederholen / Startmenü“. |
-| P2-14 | offen | Spiel zählt sofort mit letztem Wurf; Tablet kann beendete Spiele ändern. Automatisches Beenden: E-06. |
-| P2-15 | offen | Kein Limit vorhanden (erfüllt, Prüfung bei Paketabschluss). |
-| P2-16 | offen | Am Board-Monitor: Stufe 2. |
-| P2-17 | offen | – |
+| P2-01 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Eine Tablet-Ansicht für alle Events, Bühne 800 × 1280 (`frontend/src/tablet/`). |
+| P2-02 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Kundenlogo links auf heller Fläche, LPD-Logo rechts; ab 8 Spielern kompakte Kopfzeile. |
+| P2-03 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. KORRIGIEREN · Punkte · EINTRAGEN, Ziffernfeld 7 8 9 ⌫ / 4 5 6 C / 1 2 3 0; „Rest“, Schnellwahl und „Letzten Wurf löschen“ entfernt. |
+| P2-04 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. 6 Spieler Zeile 77 / Name 43 px, 10 Spieler Zeile 56 / Name 31 px, kein Scrollen. |
+| P2-05 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Pokal-Overlay entfernt; Ziffernfeld blockiert nie (auch nicht beim Hochzählen). |
+| P2-06 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Wurfreihenfolge 2 × 5 mit ✕, Suche ab 2 Buchstaben, Belegte ausgegraut („spielt an Board X“), Modus/Runden am Tablet entfernt. Suchfeld „Name suchen …“ (Teams nicht in v2, Regel 8). |
+| P2-07 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. „Gleiche Spieler · neu gemischt“ füllt nur die Wurfreihenfolge, gestartet wird mit SPIEL STARTEN. |
+| P2-08 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. „+Wurf“ und Hochzählen 0,8 s, dann nächster Spieler. Clip ab 100 kommt mit P2-20 (Videodateien fehlen noch). |
+| P2-09 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Verlauf aller Würfe, neueste oben, „letzter“/„geändert“. |
+| P2-10 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Eingabe 0 bis 180. |
+| P2-11 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Abbruch nur durch 1,5 s Druck aufs LPD-Logo + Abfrage; Spiel wird gelöscht. |
+| P2-12 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Siegerehrung baut sich von unten auf, Sieger gold. Bei K.O.-Gleichstand Wahl des Siegers. |
+| P2-13 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Nur NOCHMAL KORRIGIEREN / SPIEL BEENDEN. K.O.-Spiele wie bisher (Thomas 02.12.). |
+| P2-14 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Rangliste zählt erst ab „Spiel beenden“ (`ClosedAt`); danach Korrektur nur in der Turnierleitung. Automatisch beenden: E-06. |
+| P2-15 | in Arbeit | Umgesetzt 02.12.2026, wartet auf Abnahme durch Thomas. Kein Zeitlimit; geprüft. |
+| P2-16 | offen | Am Board-Monitor: Stufe 2. Kommt mit den Clips. |
+| P2-17 | offen | Kommt später – Videodateien für 100+ und 180 fehlen noch (Thomas 02.12.). Platz im Code: `useThrowReveal` in `GameScreen.tsx`. |
 | P2-20 | offen | Konfetti (`useThrowConfetti`), `useCountUp`, `useGameFinishedTrophy` vorhanden. |
 | P2-21 | offen | – |
 | P2-22 | offen | Nur 180-Einblendung auf der Leinwand. |
@@ -173,11 +173,11 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | ID | Paket | Status | Bemerkung |
 |---|---|---|---|
 | E-01 | P1 | offen | X01/Teams ausblenden per Schalter |
-| E-02 | P2 | offen | Einstellungen/Turnier anlegen am Tablet entfernen |
+| E-02 | P2 | in Arbeit | Umgesetzt 02.12.: Einstellungen/Turnier anlegen am Tablet entfernt, Endpunkte Turnier anlegen und Quali-Einstellungen nur mit Anmeldung. |
 | E-03 | P1 | offen | Genau ein Turnier pro Event |
 | E-04 | – | Regel | Board-Namen, Greenscreen, `?monitor=` behalten |
 | E-05 | P1c | offen | PIN entfällt |
-| E-06 | P2 | offen | Automatisch beenden (neues Spiel / 5 min) + Hinweis |
+| E-06 | P2 | in Arbeit | Umgesetzt 02.12.: automatisch beenden bei neuem Spiel am Board oder nach 5 min; Hinweiszeile im Dashboard mit „Erledigt“. |
 | E-07 | P2 | offen | Haltezeit ab Beenden |
 | E-08 | P5 | Regel | Platzierung im Baum wie bisher |
 | E-09 | P5 | offen | Shootout auch in Gruppen |
@@ -186,16 +186,16 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | E-12 | P1 | offen | Drive-Pfad wählbar, Standard „Meine Ablage\LPD Events“ |
 | E-13 | – | Regel | `main` bleibt bis zur Abnahme v1 |
 | E-14 | P1 | offen | Videos per Git LFS unter `frontend/public/media/` |
-| E-15 | P1 | offen | Design-Grundlage (Farben, Barlow, Variablen) |
+| E-15 | P1 | in Arbeit | Grundlage umgesetzt (Schritt 1), Ansichten folgen in ihren Schritten. |
 | E-16 | – | erledigt | `CLAUDE.md` im Hauptordner (mit erstem Doku-Commit) |
 | E-17 | P1 | erledigt | Wurf-Kennung (`TabletTurnHandler`, Tabelle `TurnSubmissions`), feste Ablehnungs-Codes, offline weiterrücken, nichts stillschweigend verwerfen; Backend-Tests `LetsPlayDarts.Tests`. Abgenommen 01.12.2026. |
 | E-18 | P1 | erledigt | Neuverbinden ohne Zeitlimit, Neuladen nach jeder Verbindung, erster Abruf mit Wiederholung – Tablet, Board-Monitor, Leinwand, K.O.-Baum, Podest, Greenscreen, `?monitor=`, Kopplung, Turnierleitung. Abgenommen 01.12.2026. |
 | E-19 | P1 | erledigt | Korrekturen, Abbrechen, Gleichstand-Auswahl und Knöpfe nach Spielende gesperrt, solange offline oder Würfe warten. Abgenommen 01.12.2026. |
 | E-20 | P1 | erledigt | Zeitpunkt + Board pro Tablet-Wurf in `TurnSubmissions`. Abgenommen 01.12.2026. |
 | E-21 | P1 | erledigt | Abgelehnte Würfe als rote Leiste nur am Tablet. Abgenommen 01.12.2026. |
-| E-22 | P2 | Regel | Kein eigener Knopf für den letzten Wurf, Korrektur über den Verlauf |
-| E-23 | P2 | offen | Vertauschte Reihenfolge: Einträge nacheinander im Verlauf ändern |
-| E-24 | P2 | offen | Spielerliste in fester Wurfreihenfolge (Tablet + Monitor) |
+| E-22 | P2 | Regel | Kein eigener Knopf für den letzten Wurf, Korrektur über den Verlauf (umgesetzt 02.12.). |
+| E-23 | P2 | in Arbeit | Umgesetzt 02.12.: Einträge nacheinander im Verlauf ändern, Kennzeichen „geändert“. |
+| E-24 | P2 | in Arbeit | Tablet umgesetzt 02.12. (feste Wurfreihenfolge); Board-Monitor: Stufe 2. |
 | E-25 | P4 | offen | Kräftigere Zeilen-Trennlinien, keine festen Top 3 |
 | E-26 | P1b | Regel | Zweiten gleichen Namen von Hand anlegen |
 | E-27 | P1 | Regel | Nie zwei Laptops gleichzeitig an |
@@ -203,10 +203,13 @@ Stand 01.12.2026 · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Rege
 | E-29 | Stufe 2 | offen | Board-Monitor aus 10 m lesbar, Neu-Design für 2 Monitore |
 | E-30 | P2 | offen | Clips auf einheitliche Länge (Lieferung durch Thomas) |
 | E-31 | Stufe 2 | offen | Logos am Board-Monitor – offen |
+| E-32 | P1 | in Arbeit | Keine Kundenfarben: umgesetzt in Schritt 1 (fester LPD-Look, Reiter „Logo“ nur mit Logo-Upload). |
+| E-33 | – | Regel | Neue Reihenfolge: Design → Tablet → Clips/Rekorde → Siegerehrung → Betrieb P1. |
+| E-34 | – | Regel | v1-Reste in v2 anpassen/entfernen, Liste im Plan (ersetzt Regel 9 alt). |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 
 | ID | Paket | Status | Fehler |
 |---|---|---|---|
-| F-01 | P5 | offen | Endet ein K.O.-Spiel durch eine Eingabe am Tablet, wird der K.O.-Baum nicht weitergeschaltet (Tablet-Endpunkt `turns` ruft die K.O.-/Gruppen-Auswertung nicht auf, nur die Eingabe über die Turnierleitung). |
-| F-02 | P2 | offen | Prüfung „Spieler spielt schon an einem anderen Board“ (`players/busy`, `FindPlayerAlreadyInProgressAsync`) berücksichtigt laufende Spiele aller Events statt nur des aktiven Events. |
+| F-01 | P5 | in Arbeit | Endet ein K.O.-Spiel durch eine Eingabe am Tablet, wird der K.O.-Baum nicht weitergeschaltet (Tablet-Endpunkt `turns` ruft die K.O.-/Gruppen-Auswertung nicht auf, nur die Eingabe über die Turnierleitung).  **Behoben 02.12.** (vorgezogen nach Paket 2): Tablet-Wurf und Tablet-Korrektur schalten K.O.-Baum und Gruppe weiter (`ApplyBracketProgressAsync`), Tests in `TabletPaket2Tests.cs`. |
+| F-02 | P2 | abweichend | Prüfung „Spieler spielt schon an einem anderen Board“ (`players/busy`, `FindPlayerAlreadyInProgressAsync`) berücksichtigt laufende Spiele aller Events statt nur des aktiven Events.  **Geprüft 02.12.:** kein echter Fehler, Spieler-IDs sind pro Event eindeutig. Neue Belegungsabfrage für das Tablet trotzdem auf das Event begrenzt. |

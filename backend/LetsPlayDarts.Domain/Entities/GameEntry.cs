@@ -23,6 +23,13 @@ public class GameEntry
 
     public int Total => _roundScores.Sum();
 
+    /// <summary>
+    /// Aufnahmen (0-basiert), die nachträglich korrigiert wurden – für die
+    /// Markierung „geändert“ im Korrektur-Verlauf (P2-09).
+    /// </summary>
+    private readonly List<int> _editedRoundIndexes = [];
+    public IReadOnlyList<int> EditedRoundIndexes => _editedRoundIndexes;
+
     private GameEntry()
     {
     }
@@ -53,6 +60,7 @@ public class GameEntry
             throw new InvalidOperationException("This player has no recorded scores to remove.");
 
         _roundScores.RemoveAt(_roundScores.Count - 1);
+        _editedRoundIndexes.Remove(_roundScores.Count);
     }
 
     /// <summary>
@@ -60,7 +68,11 @@ public class GameEntry
     /// the player level - the old system's four correction levels included
     /// resetting a single player without touching the others).
     /// </summary>
-    public void ClearScores() => _roundScores.Clear();
+    public void ClearScores()
+    {
+        _roundScores.Clear();
+        _editedRoundIndexes.Clear();
+    }
 
     /// <summary>
     /// Overwrites one already-recorded throw in place, rather than just the
@@ -76,6 +88,8 @@ public class GameEntry
         if (score is < 0 or > 180)
             throw new ArgumentException("Score must be between 0 and 180.", nameof(score));
 
+        if (_roundScores[index] != score && !_editedRoundIndexes.Contains(index))
+            _editedRoundIndexes.Add(index);
         _roundScores[index] = score;
     }
 }

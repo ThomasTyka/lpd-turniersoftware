@@ -94,7 +94,7 @@ export function BracketLeinwandView({ eventId, requestedTournamentId }: { eventI
         padding: '1.5rem 2rem',
         background: secondary,
         color: primary,
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        fontFamily: 'var(--lpd-font)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexShrink: 0, marginBottom: '1rem' }}>

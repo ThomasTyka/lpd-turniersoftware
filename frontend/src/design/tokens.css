@@ -1,0 +1,86 @@
+/* LPD v2 – Design-Grundlage (Pflichtenheft Abschnitt 1, E-15, E-32)
+   Gemeinsame Schriften und Variablen für alle Ansichten. Keine
+   Kundenfarben: alles läuft im festen LPD-Design (dunkel, Chrom, Gold).
+   Werte aus der freigegebenen Vorlage „Tablet-Eintragen-Neu“; Hauptbuttons
+   gold mit dunkler Schrift (D-05). */
+
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-style: normal; font-display: block; src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: normal; font-display: block; src: url('/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 900; font-style: normal; font-display: block; src: url('/fonts/barlow-condensed-latin-900-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-style: italic; font-display: block; src: url('/fonts/barlow-condensed-latin-700-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; font-display: block; src: url('/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 900; font-style: italic; font-display: block; src: url('/fonts/barlow-condensed-latin-900-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: block; src: url('/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: block; src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-style: normal; font-display: block; src: url('/fonts/barlow-latin-700-normal.woff2') format('woff2'); }
+
+:root {
+  /* Flächen */
+  --lpd-bg: #050608;
+  --lpd-bg-grad: linear-gradient(160deg, #0b0e12, #030507 60%, #07090c);
+  --lpd-panel: #101418;
+  --lpd-key: #1b2128;
+  --lpd-field: #05070a;
+  --lpd-line: #39424b;
+  --lpd-line-soft: #1d232a;
+
+  /* Text */
+  --lpd-text: #f3f5f7;
+  --lpd-text-2: #c9cfd5;
+  --lpd-muted: #8f99a3;
+  --lpd-faint: #5a626b;
+
+  /* Gold = „jetzt dran / wichtig“ (D-01, D-03) */
+  --lpd-gold: #f4c52d;
+  --lpd-gold-light: #ffe07a;
+  --lpd-gold-edge: #f1b918;
+  --lpd-gold-btn: linear-gradient(180deg, #ffd84d 0%, #f4c52d 45%, #d9a514 100%);
+  --lpd-gold-row: linear-gradient(90deg, rgba(244, 197, 45, 0.3), rgba(244, 197, 45, 0.08));
+  --lpd-on-gold: #1a1406;
+
+  /* Chrom-Titel (D-01) */
+  --lpd-chrome: linear-gradient(165deg, #fff, #cbd0d4 40%, #f9fafb 62%, #858d95);
+
+  /* LPD-Streifen (D-01) */
+  --lpd-stripe-green: #0b5a1e;
+  --lpd-stripe-gold: #f4ad00;
+  --lpd-stripe-red: #d0103a;
+  --lpd-stripe: linear-gradient(90deg, #0b5a1e 0 33.3%, #f4ad00 33.3% 66.6%, #d0103a 66.6%);
+  --lpd-line-green: #2f8a3b;
+  --lpd-danger: #ffb3b3;
+
+  /* Form */
+  --lpd-skew: -8deg; /* einheitliche Neigung (D-02) */
+  --lpd-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --lpd-font-text: 'Barlow', 'Segoe UI', sans-serif;
+}
+
+/* Bausteine, die die neuen Ansichten gemeinsam nutzen */
+.lpd-chrome-text {
+  background: var(--lpd-chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lpd-stripe {
+  height: 8px;
+  background: var(--lpd-stripe);
+}
+
+.lpd-skew {
+  transform: skewX(var(--lpd-skew));
+}
+
+.lpd-version-tag {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border-radius: 0.3rem;
+  background: var(--lpd-gold);
+  color: var(--lpd-on-gold);
+  font-family: var(--lpd-font);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.15;
+  transform: skewX(var(--lpd-skew));
+}

@@ -7,13 +7,13 @@
    browser always pick its dark-appropriate defaults instead. */
 :root {
   color-scheme: dark;
-  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+  font: 16px/1.5 var(--lpd-font-text);
 }
 
 body {
   margin: 0;
-  background-color: #0b0a09;
-  color: #ffad00;
+  background-color: var(--lpd-bg);
+  color: var(--lpd-text);
 }
 
 /* Shared entrance animation for live-updating display screens (Board-
@@ -127,15 +127,28 @@ body {
    gold before an event is selected, the event's own branding once one
    is) - see theme.ts. */
 .regie {
-  --regie-primary: #ffad00;
-  --regie-secondary: #3a1f00;
+  --regie-primary: #f4c52d;
+  --regie-secondary: #050608;
 }
 
+/* Überschriften in Barlow Condensed; Seitentitel (h1) in Chrom (D-01). */
 .regie h1,
 .regie h2,
 .regie h3,
 .regie h4 {
-  color: var(--regie-primary);
+  font-family: var(--lpd-font);
+  font-weight: 800;
+  color: var(--lpd-text);
+}
+
+.regie h1 {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  background: var(--lpd-chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Scrollbars default to the OS/browser's own light-gray look, clashing
@@ -170,9 +183,9 @@ body {
 .regie textarea {
   padding: 0.5rem 0.7rem;
   border-radius: 0.5rem;
-  border: 1px solid #3a2c1a;
-  background: #150f09;
-  color: #f5ead8;
+  border: 1px solid #39424b;
+  background: #101418;
+  color: #f3f5f7;
   font-size: 0.9rem;
   font-family: inherit;
   box-sizing: border-box;
@@ -186,9 +199,9 @@ body {
 .regie input:-webkit-autofill,
 .regie input:-webkit-autofill:hover,
 .regie input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #f5ead8;
-  -webkit-box-shadow: 0 0 0 1000px #150f09 inset;
-  box-shadow: 0 0 0 1000px #150f09 inset;
+  -webkit-text-fill-color: #f3f5f7;
+  -webkit-box-shadow: 0 0 0 1000px #101418 inset;
+  box-shadow: 0 0 0 1000px #101418 inset;
   transition: background-color 9999s ease-in-out 0s;
 }
 
@@ -245,9 +258,9 @@ body {
 }
 
 .regie button {
-  border: 1px solid #3a2c1a;
-  background: #241b10;
-  color: #f5ead8;
+  border: 1px solid #39424b;
+  background: #1b2128;
+  color: #f3f5f7;
   border-radius: 0.5rem;
   padding: 0.45rem 0.9rem;
   font-size: 0.85rem;
@@ -261,10 +274,15 @@ body {
   border-color: var(--regie-primary);
 }
 
+/* Hauptaktion: Gold mit dunkler Schrift (D-05). */
 .regie button.primary {
-  background: var(--regie-primary);
-  border-color: var(--regie-primary);
-  color: #1a1206;
+  background: var(--lpd-gold-btn);
+  border-color: var(--lpd-gold-edge);
+  color: var(--lpd-on-gold);
+  font-family: var(--lpd-font);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  font-size: 1rem;
 }
 
 .regie button:disabled {
@@ -284,15 +302,15 @@ body {
   flex-wrap: wrap;
   gap: 0.2rem;
   padding: 0.3rem;
-  background: #150f09;
-  border: 1px solid #3a2c1a;
+  background: #101418;
+  border: 1px solid #39424b;
   border-radius: 0.5rem;
 }
 
 .regie .lpd-tab {
   border: none;
   background: transparent;
-  color: #b9a688;
+  color: #c9cfd5;
   border-radius: 0.35rem;
   padding: 0.65rem 1rem;
   font-size: 0.8rem;
@@ -303,7 +321,7 @@ body {
 
 .regie .lpd-tab:hover:not(.lpd-tab-active) {
   background: rgba(245, 234, 216, 0.08);
-  color: #f5ead8;
+  color: #f3f5f7;
 }
 
 .regie .lpd-tab-active {

@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import './design/tokens.css'
 import './index.css'
 import App from './App.tsx'
 import { api } from './api.ts'
@@ -144,9 +145,9 @@ function CurrentEventBoardMonitor() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '2rem',
-        background: '#0b0a09',
-        color: '#ffad00',
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        background: '#050608',
+        color: '#f4c52d',
+        fontFamily: 'var(--lpd-font)',
         textAlign: 'center',
       }}
     >
@@ -194,9 +195,9 @@ function CurrentEventTabletPairing() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '2rem',
-        background: '#0b0a09',
-        color: '#ffad00',
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        background: '#050608',
+        color: '#f4c52d',
+        fontFamily: 'var(--lpd-font)',
         textAlign: 'center',
       }}
     >

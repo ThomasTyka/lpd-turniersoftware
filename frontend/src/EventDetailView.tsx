@@ -14,9 +14,10 @@ import {
   type Tournament,
   type TournamentOverview,
   type UnassignedDevice,
+  type AutoClosedNotice,
 } from './api'
 import { BoardOverview, type BoardOverviewStats } from './BoardOverview'
-import { BrandingPanel } from './BrandingPanel'
+import { LogoPanel } from './LogoPanel'
 import { DatePicker } from './DatePicker'
 import { GamePanel } from './GamePanel'
 import { KnockoutPanel } from './KnockoutPanel'
@@ -65,7 +66,7 @@ const NAV_ITEMS: { id: Section; label: string }[] = [
   { id: 'leinwand', label: 'Leinwand' },
   { id: 'devices', label: 'Geräte' },
   { id: 'tournaments', label: 'Turniere' },
-  { id: 'branding', label: 'Branding' },
+  { id: 'branding', label: 'Logo' },
 ]
 
 function NavIcon({ section }: { section: Section }) {
@@ -266,7 +267,7 @@ function StatTile({ label, value, unit, warn }: { label: string; value: string; 
       <p style={{ margin: '0 0 0.4rem', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: TEXT_FAINT }}>{label}</p>
       <p style={{ margin: 0, fontFamily: FONT_DISPLAY, fontSize: '1.6rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: warn ? DANGER : undefined }}>
         {value}
-        {unit && <span style={{ fontSize: '0.85rem', color: TEXT_MUTED, fontWeight: 400, marginLeft: '0.4rem', fontFamily: 'system-ui' }}>{unit}</span>}
+        {unit && <span style={{ fontSize: '0.85rem', color: TEXT_MUTED, fontWeight: 400, marginLeft: '0.4rem', fontFamily: 'var(--lpd-font-text)' }}>{unit}</span>}
       </p>
     </div>
   )
@@ -462,8 +463,9 @@ export function EventDetailView({
     )
   if (!event) return <p style={{ opacity: 0.7 }}>Lädt…</p>
 
-  const primary = event.primaryColor ?? DEFAULT_PRIMARY
-  const secondary = event.secondaryColor ?? DEFAULT_SECONDARY
+  // Keine Kundenfarben mehr (E-32) - die Turnierleitung läuft im festen LPD-Design.
+  const primary = DEFAULT_PRIMARY
+  const secondary = DEFAULT_SECONDARY
 
   return (
     <div
@@ -520,6 +522,7 @@ export function EventDetailView({
           <>
         {section === 'dashboard' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <AutoClosedNotices eventId={event.id} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(11rem, 1fr))', gap: '0.8rem' }}>
               <StatTile label="Boards live" value={stats ? `${stats.boardsLive}` : '—'} unit={stats ? `/ ${stats.boardsTotal}` : undefined} />
               <StatTile label="Geräte online" value={stats ? `${stats.devicesOnline}` : '—'} unit={stats ? `/ ${stats.devicesTotal}` : undefined} />
@@ -768,15 +771,13 @@ export function EventDetailView({
         {section === 'branding' && (
           <div style={panelStyle()}>
             <div style={panelHeadStyle()}>
-              <h2 style={panelTitleStyle}>Branding</h2>
+              <h2 style={panelTitleStyle}>Logo</h2>
             </div>
             <div style={{ padding: '0.9rem 1.1rem' }}>
-              <BrandingPanel
+              <LogoPanel
                 eventId={event.id}
                 hasLogo={!!event.logoPath}
                 logoVersion={event.logoPath}
-                primaryColor={event.primaryColor}
-                secondaryColor={event.secondaryColor}
                 onSaved={reload}
               />
             </div>
@@ -2204,5 +2205,72 @@ function TournamentForm({ eventId, onCreated }: { eventId: string; onCreated: ()
         Turnier anlegen
       </button>
     </form>
+  )
+}
+
+/**
+ * Hinweis „Board X: automatisch beendet“ (E-06): ein fertig gespieltes Spiel,
+ * bei dem am Tablet nie „Spiel beenden“ gedrückt wurde, wurde beim nächsten
+ * Spiel am Board bzw. nach 5 Minuten automatisch beendet. Bleibt stehen,
+ * bis „Erledigt“ gedrückt wird. Vorläufig hier, bis die Meldungen der
+ * Startseite kommen (P3-02).
+ */
+function AutoClosedNotices({ eventId }: { eventId: string }) {
+  const [notices, setNotices] = useState<AutoClosedNotice[]>([])
+  useEffect(() => {
+    let cancelled = false
+    const load = () =>
+      api
+        .getAutoClosedNotices(eventId)
+        .then((list) => {
+          if (!cancelled) setNotices(list)
+        })
+        .catch(() => {})
+    load()
+    const interval = setInterval(load, 10000)
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [eventId])
+
+  if (notices.length === 0) return null
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      {notices.map((n) => (
+        <div
+          key={n.gameId}
+          role="status"
+          data-testid="auto-closed-notice"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            padding: '0.7rem 1rem',
+            borderRadius: '0.6rem',
+            border: '1px solid var(--lpd-gold)',
+            background: 'rgba(244,197,45,.10)',
+            color: 'var(--lpd-text)',
+          }}
+        >
+          <span>
+            <b style={{ color: 'var(--lpd-gold-light)' }}>Board {n.boardNumber}: automatisch beendet</b>
+            <span style={{ color: TEXT_MUTED }}>
+              {' '}
+              · {new Date(n.closedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr – am Tablet wurde „Spiel beenden“ nicht gedrückt. Das Spiel zählt in der Rangliste.
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              api.acknowledgeAutoClosedNotice(eventId, n.gameId).then(() => setNotices((prev) => prev.filter((x) => x.gameId !== n.gameId)))
+            }
+          >
+            Erledigt
+          </button>
+        </div>
+      ))}
+    </div>
   )
 }

@@ -60,6 +60,7 @@ builder.Services.AddSignalR().AddJsonProtocol(options =>
     options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IDeviceOnlineTracker, DeviceOnlineTracker>();
 builder.Services.AddSingleton<IUnassignedDeviceTracker, UnassignedDeviceTracker>();
+builder.Services.AddHostedService<AutoCloseService>();
 
 var app = builder.Build();
 
@@ -106,6 +107,7 @@ app.MapDeviceEndpoints();
 app.MapServerInfoEndpoints();
 app.MapAdminEndpoints();
 app.MapLeinwandEndpoints();
+app.MapGameClosingEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
 if (Directory.Exists(frontendDistPath))

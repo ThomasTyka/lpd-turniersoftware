@@ -99,6 +99,11 @@ public static class TabletTurnHandler
         var dto = await GameEndpoints.ToDtoAsync(game, db);
         await hub.Clients.Group(GameHub.GroupName(game.Id)).SendAsync("gameUpdated", dto);
         await hub.Clients.Group(GameHub.BoardGroupName(game.BoardId)).SendAsync("gameUpdated", dto);
+
+        // F-01: Ein K.O.-/Gruppenspiel, das durch eine Tablet-Eingabe endet,
+        // schaltet den Baum genauso weiter wie eine Eingabe in der Turnierleitung.
+        await GameEndpoints.ApplyBracketProgressAsync(game, db, hub);
+
         return new TurnResult(dto, "recorded");
     }
 

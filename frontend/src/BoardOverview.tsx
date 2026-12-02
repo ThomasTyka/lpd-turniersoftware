@@ -56,7 +56,8 @@ export function BoardOverview({
 
     const applyUpdate = (game: Game) => {
       setGames((prev) => ({ ...prev, [game.boardId]: game }))
-      if (game.status === 'Finished' && !finishedGameIdsRef.current.has(game.id)) {
+      // Erst „Spiel beenden“ (bzw. automatisch beendet) bringt ein Spiel in die Rangliste (P2-14, E-06).
+      if (game.closedAt && !finishedGameIdsRef.current.has(game.id)) {
         finishedGameIdsRef.current.add(game.id)
         onGameFinishedRef.current?.()
       }

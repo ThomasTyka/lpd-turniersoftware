@@ -159,7 +159,7 @@ export function DevicePairing({
       short_name: 'LetsPlayDarts',
       start_url: window.location.pathname + window.location.search,
       display: 'fullscreen',
-      background_color: '#0b0a09',
+      background_color: '#050608',
       theme_color: DEFAULT_PRIMARY,
       icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
     }
@@ -288,7 +288,7 @@ export function DevicePairing({
             padding: '2rem 1.2rem',
             background: secondary,
             color: primary,
-            fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+            fontFamily: 'var(--lpd-font)',
             textAlign: 'center',
             '--lpd-accent': primary,
           } as React.CSSProperties
@@ -371,7 +371,7 @@ export function DevicePairing({
         padding: '2rem 1.2rem',
         background: secondary,
         color: primary,
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        fontFamily: 'var(--lpd-font)',
         textAlign: 'center',
       }}
     >

@@ -289,6 +289,9 @@ function App() {
         }}
       >
         <img src={logo} alt="LetsPlayDarts" height={64} />
+        <span className="lpd-version-tag" style={{ fontSize: '2rem' }} title="Turniersoftware Version 2">
+          v2
+        </span>
         <LoginForm onLoggedIn={() => setLoggedIn(true)} />
       </main>
     )

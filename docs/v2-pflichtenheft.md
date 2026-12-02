@@ -1,6 +1,6 @@
 # Pflichtenheft Turniersoftware LPD – Version 2 (Highscore)
 
-Stand 01.12.2026 (aktualisiert: Entscheidungen 01.12.2026 E-22–E-31; Stufen S-01–S-04, P1-14–P1-16, P4-01, P4-05, P4-40–P4-42 vom 28.11.2026; vorher P2-17, P1-22) · Quelle: alle Abstimmungen zwischen Thomas Tyka und Claude vom 06.–12.11.2026 (Projektnotiz „Stand-Turniersoftware“, Änderungsliste, Funktionsbeschreibung Highscore-Clip, Vorschauen).
+Stand 01.12.2026 (aktualisiert: Entscheidungen 01.12.2026 E-22–E-34, u. a. keine Kundenfarben und neue Reihenfolge; Stufen S-01–S-04, P1-14–P1-16, P4-01, P4-05, P4-40–P4-42 vom 28.11.2026; vorher P2-17, P1-22) · Quelle: alle Abstimmungen zwischen Thomas Tyka und Claude vom 06.–12.11.2026 (Projektnotiz „Stand-Turniersoftware“, Änderungsliste, Funktionsbeschreibung Highscore-Clip, Vorschauen).
 Repository: `ThomasTyka/lpd-turniersoftware` (Backend mit SignalR, Frontend React/TypeScript, Betrieb per Docker).
 
 > **So wird dieses Dokument benutzt**
@@ -35,7 +35,7 @@ Repository: `ThomasTyka/lpd-turniersoftware` (Backend mit SignalR, Frontend Reac
 | D-03 | Spieler, der dran ist: Nummer, Name, Punkte in Gold + goldene Hinterlegung (Tablet, Board-Monitor, Leinwand-Kacheln). |
 | D-04 | Kundenlogo immer auf heller Fläche. LPD-Logo hell (weiße Schrift) auf dunklem Grund, dunkel auf hellem Grund. |
 | D-05 | Hauptaktions-Buttons in **Gold mit dunkler Schrift** (z. B. EINTRAGEN, „Vorrunde beenden“, „Durchsage senden“). **Keine grünen Buttons mit schwarzer Schrift.** |
-| D-06 | Kundenfarbe nur als Akzent; Hintergrund bleibt dunkel; zu dunkle Kundenfarben für Leuchten/Text automatisch aufhellen (Kontrastprüfung). |
+| D-06 | **Entfällt 01.12.2026 (E-32):** keine Kundenfarben mehr, alle Ansichten im festen LPD-Design. *(Bisher: Kundenfarbe nur als Akzent; zu dunkle Kundenfarben automatisch aufhellen.)* |
 | D-07 | Kein Sound im Spielbetrieb. Optional Sound nur für Siegerehrung/Finalstart (Schalter, Standard aus). |
 
 Referenz-Vorschauen (Optik verbindlich, Code nicht übernehmen):
@@ -74,7 +74,7 @@ Die neue Boardanlage verzögert sich. v2 wird deshalb in zwei Stufen gebaut.
 | P5 K.O. | komplett ohne P5-10 | P5-10 Board-Monitor im K.O. |
 | P6 Abschluss | Siegersheet Leinwand (P6-01, P6-02, P6-03, P6-05 Leinwand-Fassungen), Kunden-PDF (P6-10 … P6-14) | Siegersheet auf Board-Monitoren (P6-04) |
 
-**Reihenfolge der Umsetzung:** P1 → P1b → P1c → P2 → P3 → P4 → P5 → P6. Nach jedem Paket Vorschau + Abnahmeliste, Commit erst nach Freigabe.
+**Reihenfolge der Umsetzung:** P1 → P1b → P1c → P2 → P3 → P4 → P5 → P6. Nach jedem Paket Vorschau + Abnahmeliste, Commit erst nach Freigabe. **Geändert 01.12.2026 (E-33):** Das Sichtbare wird vorgezogen, siehe Entscheidungen 01.12.2026.
 
 ---
 
@@ -93,7 +93,7 @@ Die neue Boardanlage verzögert sich. v2 wird deshalb in zwei Stufen gebaut.
 | P1-09 | Automatisches **Neuverbinden ohne Zeitlimit** für alle Clients (heute gibt der Board-Monitor nach ca. 45 s ohne WLAN auf). Gleiche Boardnummer bleibt erhalten. | WLAN 5 min trennen → Geräte verbinden sich selbst wieder. |
 | P1-10 | **Netzausfall am Tablet:** weiterspielen, Würfe zwischenspeichern („Offline – 4 Würfe warten“), danach nachsenden; Monitore/Leinwand holen auf. | Tablet offline 3 Würfe → online → alles korrekt übernommen. |
 | P1-11 | Ohne aktives Event zeigen Geräte „Kein Event aktiv – bitte Turnierleitung“ bzw. „Warte auf Turnierleitung …“ und verbinden sich automatisch. | Laptop ohne aktives Event → Hinweis auf allen Geräten. |
-| P1-12 | Branding (Logo, Farben) wird **live** übernommen; heute lädt der Board-Monitor es nur beim Start. | Logo im Event ändern → alle Monitore zeigen es ohne Neuladen. |
+| P1-12 | **Entfällt 01.12.2026 (E-32):** keine Kundenfarben; das Logo steht vor dem Event fest und wird bei jedem (Neu-)Verbinden ohnehin neu geladen. *(Bisher: Branding (Logo, Farben) wird live übernommen.)* | – |
 | P1-13 | Barlow Condensed, Videos (Clips, Siegersheets, Welcome) und Logos lokal ausliefern; Vorladen auf den Sticks beim Start. | Netzwerk ohne Internet → alles erscheint korrekt. |
 | P1-14 | **Neu 28.11.2026:** v1 und v2 liegen getrennt auf dem Laptop: eigener Ordner, eigene Docker-Daten, beide auf Port 8080 und IP 192.168.0.10. Es läuft immer nur eine Version. | Daten der v1 bleiben nach Start der v2 unverändert. |
 | P1-15 | **Neu 28.11.2026:** Zwei Desktop-Symbole **„LPD alt starten“** und **„LPD neu starten“**: stoppt die jeweils andere Version und startet die gewählte. Turnierleitung zeigt groß „v1“ bzw. „v2“. Tablets brauchen keine Änderung. | Umschalten per Doppelklick in < 1 min, Tablets verbinden sich selbst neu. |
@@ -103,7 +103,7 @@ Die neue Boardanlage verzögert sich. v2 wird deshalb in zwei Stufen gebaut.
 
 | ID | Anforderung | Abnahme |
 |---|---|---|
-| P1-20 | Event anlegen: Eventname, Kunde, Datum, Ort/Halle, Kundenlogo, Kundenfarbe (Vorschlag automatisch aus dem Logo), optional Notiz fürs Team. Kein Ansprechpartner. | Felder vorhanden. |
+| P1-20 | Event anlegen: Eventname, Kunde, Datum, Ort/Halle, Kundenlogo, optional Notiz fürs Team. *(Kundenfarbe entfällt, E-32.)* Kein Ansprechpartner. | Felder vorhanden. |
 | P1-21 | Einstellungen: Spielart (v2: Highscore; 501 nur vorbereitet), **Runden als freie Zahl**, gewertete Spiele (z. B. beste 3), Finalplätze, Team-Wertung (Summe aller Würfe des Teams – nur vorbereitet), Board-Monitore ja/nein, Haltezeit Siegerehrung (Standard 60 s), Leinwand-Startwerte (hell/dunkel, Tempo, Schrittweite), Sound (Standard aus). **Alles im Turnier änderbar**, Finalplätze bis Finalstart. | Werte im laufenden Event änderbar. |
 | P1-22 | Spieler-Import Excel/CSV (Komma oder Semikolon), Spalten frei zuordnen, Teams mitimportieren, keine doppelten Namen. Zusammenfassung „Datei: 73 Zeilen → 73 importiert, 0 übersprungen“, übersprungene Zeilen mit Grund. Gesamtzahl Spieler/Teams immer sichtbar. Nachrücker jederzeit eintragbar. Doppelte Namen in der Datei: der erste wird übernommen, weitere übersprungen und in der Zusammenfassung mit Grund aufgeführt; einen zweiten gleichen Namen legt Thomas bei Bedarf von Hand an (z. B. „Peter Müller2“, E-26). Teams-Spalte wird mit eingelesen und gespeichert; alles Weitere zu Teams kommt später (Teams nicht in v2). | Kundenliste mit 73 Zeilen → Zusammenfassung stimmt. |
 | P1-23 | Boards: nur Anzahl (Board 1 … n), vor Ort änderbar. Stick→Board-Zuordnung **jedes Event neu** (kein „vom letzten Event übernehmen“). | – |
@@ -181,7 +181,7 @@ Die neue Boardanlage verzögert sich. v2 wird deshalb in zwei Stufen gebaut.
 | P4-40 | **Neu 28.11.2026:** Einstellung **„Ausgabe: TV / Beamer“** in der Turnierleitung, jederzeit umschaltbar. Gilt für **alle** Leinwand-Ansichten (Welcome, Rangliste, Turnierbaum, Spiele, Siegersheet). TV: dunkel. Beamer: hell, kräftigere Kontraste, größere Schrift, weniger Zeilen. Ersetzt den bisherigen Schalter hell/dunkel. | Umschalten → alle Ansichten passen sich ohne Neuladen an. |
 | P4-41 | **Neu 28.11.2026, geändert 01.12.2026 (E-28):** Rangliste nur **einspaltig**; die zweispaltige Variante entfällt. | – |
 | P4-42 | **Neu 28.11.2026:** Zeilenzahl, Schriftgröße und Scroll-Schrittweite richten sich nach der Ausgabe (TV/Beamer) und dem Platz für die 10 Spiel-Spalten, Richtwert TV 12–14 Zeilen. | Rangliste aus ca. 5 m lesbar. |
-| P4-30 | **Welcome-Video** (Leinwand quer + Board-Monitore hochkant) wird von der Software aus den Event-Daten **erzeugt** (Eventname, Datum, Kundenlogo, Kundenfarbe, Regeln: Spielart, Runden × Darts, so oft du möchtest, beste X zählen, K.O.-Modus, Finalplätze; Seite 1 Willkommen, Seite 2 „Dein Weg ins Finale“) beim Bereitstellen (P1-05); vor Ort per Knopf neu erzeugbar (Richtwert 1–2 min). Wiedergabe als Video-Loop. Vorbild: Thomas' Welcome-Video. **Hinweis:** Gestaltung im Detail noch mit Thomas abstimmen (Vorschau vor Umsetzung). | Video passt zu den Event-Einstellungen. |
+| P4-30 | **Welcome-Video** (Leinwand quer + Board-Monitore hochkant) wird von der Software aus den Event-Daten **erzeugt** (Eventname, Datum, Kundenlogo, Regeln: Spielart, Runden × Darts, so oft du möchtest, beste X zählen, K.O.-Modus, Finalplätze; Seite 1 Willkommen, Seite 2 „Dein Weg ins Finale“) beim Bereitstellen (P1-05); vor Ort per Knopf neu erzeugbar (Richtwert 1–2 min). Wiedergabe als Video-Loop. Vorbild: Thomas' Welcome-Video. **Hinweis:** Gestaltung im Detail noch mit Thomas abstimmen (Vorschau vor Umsetzung). | Video passt zu den Event-Einstellungen. |
 | P4-31 | Leinwand-Ansicht „Welcome“ zu Beginn des Events. | – |
 
 ---
@@ -299,5 +299,8 @@ Abgleich der Prüfliste aus `docs/UEBERGABE.md` mit dem Pflichtenheft; Antworten
 | E-31 | Logos am Board-Monitor | Offen – wird beim Neu-Design für Stufe 2 geklärt. |
 | – | Rekord-Text | P2-22 bleibt wie beschrieben („Neuer höchster Wurf“ für den höchsten Wurf). |
 | – | Kunden-PDF | Rangliste im PDF (P6-13) bleibt bei den besten 3 Spielen + Anzahl Spiele. |
+| E-32 | Keine Kundenfarben | v2 arbeitet **nicht mehr mit Kundenfarben**. Alle Ansichten laufen im festen LPD-Design (D-01). Das **Kundenlogo bleibt** (D-04). D-06 und P1-12 entfallen, bei P1-20 und P4-30 fällt die Kundenfarbe weg. Der Reiter „Branding“ heißt „Logo“ und enthält nur noch den Logo-Upload. Gespeicherte Farben alter Events bleiben in der Datenbank, werden aber nicht mehr benutzt. |
+| E-33 | Reihenfolge | Das Sichtbare wird vorgezogen, damit Thomas die neue Version früh testen kann: **1. Design-Grundlage** (E-15, E-32, G-04) → **2. neues Tablet** (P2-01 bis P2-11, E-02, E-22 bis E-24) → **3. Clips und Rekorde** (P2-17, P2-20 bis P2-22) → **4. Siegerehrung am Tablet** (P2-12 bis P2-14, E-06) → danach der Betriebsteil aus Paket 1 (P1-02 bis P1-08, P1-11, P1-14 bis P1-16; vor dem ersten echten Event mit v2). Rest wie Pflichtenheft. |
+| E-34 | v1-Reste in v2 | Funktionen aus v1, die dem Pflichtenheft widersprechen, darf Claude in v2 anpassen oder entfernen. Sie werden im Plan des jeweiligen Schritts als Liste „entfernt / geändert“ aufgeführt und mit dem Plan freigegeben (ersetzt die bisherige Regel 9 der CLAUDE.md). |
 
 Sicherung v1 (G-02): Tag `v1.0` und Branch `v1` auf Commit `9a6be3e`; gearbeitet wird auf Branch `v2`. Branch `v1` wird von Thomas auf GitHub geschützt.

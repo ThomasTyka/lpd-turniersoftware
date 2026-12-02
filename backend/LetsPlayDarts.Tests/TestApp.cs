@@ -16,6 +16,18 @@ namespace LetsPlayDarts.Tests;
 public sealed class TestApp : WebApplicationFactory<Program>
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"lpd-test-{Guid.NewGuid():N}.db");
+    private readonly byte[] _signingKey = RandomNumberGenerator.GetBytes(48);
+
+    /// <summary>Gültiges Anmelde-Token der Turnierleitung für Tests.</summary>
+    public string CreateToken()
+    {
+        var key = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(_signingKey);
+        var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
+            claims: [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, "test")],
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: new Microsoft.IdentityModel.Tokens.SigningCredentials(key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256));
+        return new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(token);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -23,12 +35,12 @@ public sealed class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:DartsDb", $"Data Source={_dbPath}");
         builder.UseSetting("Auth:Username", "test");
         builder.UseSetting("Auth:PasswordHash", "1.AAAA.AAAA");
-        builder.UseSetting("Auth:JwtSigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
+        builder.UseSetting("Auth:JwtSigningKey", Convert.ToBase64String(_signingKey));
         builder.UseSetting("Storage:UploadRoot", Path.Combine(Path.GetTempPath(), $"lpd-test-uploads-{Guid.NewGuid():N}"));
     }
 
     /// <summary>Legt Event, Board, Spieler, Turnier, gekoppeltes Tablet und ein laufendes Highscore-Spiel an.</summary>
-    public async Task<Fixture> SeedGameAsync(int playerCount = 2, int rounds = 3)
+    public async Task<Fixture> SeedGameAsync(int playerCount = 2, int rounds = 3, GameKind kind = GameKind.Qualification)
     {
         // Ensures the host (and its startup migration) has run.
         _ = Server;
@@ -47,11 +59,25 @@ public sealed class TestApp : WebApplicationFactory<Program>
         var tabletId = Guid.NewGuid();
         db.Devices.Add(new Device(tabletId, ev.Id, DeviceType.Tablet, board.Id));
 
-        var game = new Game(tournament.Id, board.Id, GameMode.Highscore, rounds, null, players.Select(p => p.Id));
+        Guid? matchId = null, groupId = null;
+        if (kind == GameKind.Knockout)
+        {
+            var match = new KnockoutMatch(tournament.Id, round: 1, position: 0, bestOfLegs: 1, players[0].Id, players[1].Id);
+            db.KnockoutMatches.Add(match);
+            matchId = match.Id;
+        }
+        else if (kind == GameKind.Group)
+        {
+            var group = new GroupRound(tournament.Id, round: 1, position: 0, advanceCount: 1, players.Select(p => p.Id));
+            db.GroupRounds.Add(group);
+            groupId = group.Id;
+        }
+
+        var game = new Game(tournament.Id, board.Id, GameMode.Highscore, rounds, null, players.Select(p => p.Id), matchId, groupId);
         db.Games.Add(game);
         await db.SaveChangesAsync();
 
-        return new Fixture(ev.Id, board.Id, tabletId, game.Id, players.Select(p => p.Id).ToList());
+        return new Fixture(ev.Id, board.Id, tabletId, game.Id, players.Select(p => p.Id).ToList(), tournament.Id, matchId, groupId);
     }
 
     protected override void Dispose(bool disposing)
@@ -64,7 +90,10 @@ public sealed class TestApp : WebApplicationFactory<Program>
     }
 }
 
-public record Fixture(Guid EventId, Guid BoardId, Guid TabletId, Guid GameId, List<Guid> PlayerIds)
+public enum GameKind { Qualification, Knockout, Group }
+
+public record Fixture(Guid EventId, Guid BoardId, Guid TabletId, Guid GameId, List<Guid> PlayerIds, Guid TournamentId, Guid? MatchId = null, Guid? GroupId = null)
 {
     public string TurnsUrl => $"/api/events/{EventId}/devices/{TabletId}/turns";
+    public string DeviceUrl => $"/api/events/{EventId}/devices/{TabletId}";
 }

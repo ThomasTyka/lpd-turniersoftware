@@ -43,25 +43,15 @@ export function Sidebar({
     >
       {!navItems && <img src={logo} alt="LetsPlayDarts" style={{ maxWidth: '100%', opacity: 0.85 }} />}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0 0.3rem' }}>
-        <div
-          style={{
-            width: '1.9rem',
-            height: '1.9rem',
-            borderRadius: '0.5rem',
-            background: primary,
-            color: '#1a1206',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontFamily: FONT_DISPLAY,
-            fontWeight: 700,
-            fontSize: '0.95rem',
-          }}
-        >
-          D
-        </div>
-        <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: '0.85rem', letterSpacing: '0.02em' }}>DARTS REGIE</span>
+      {/* Groß „v2“, damit beim Umschalten zwischen alter und neuer Version
+          sofort sichtbar ist, welche läuft (P1-15). */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', padding: '0 0.3rem' }}>
+        <span style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.04em', color: TEXT_MUTED }}>
+          TURNIERLEITUNG
+        </span>
+        <span className="lpd-version-tag" style={{ fontSize: '1.6rem' }} title="Turniersoftware Version 2">
+          v2
+        </span>
       </div>
 
       {activeEventCard && (

@@ -1,0 +1,307 @@
+import { useEffect, useRef, useState } from 'react'
+import type { EventBranding, Game, GameEntry } from '../api'
+import { CheckIcon, CustomerLogo, LpdLogo, Numpad, useNumpad } from './TabletParts'
+
+const LONG_PRESS_MS = 1500
+
+/** Punkte, die in Liste und Box stehen: Highscore = Summe, X01 = Rest. */
+export function valueOf(game: Game, entry: GameEntry): number {
+  return game.mode === 'X01' ? (entry.remaining ?? 0) : entry.total
+}
+
+/**
+ * Zahl zählt in ca. 0,8 s von `from` auf `to` hoch (P2-08). Ein neuer
+ * Zielwert startet vom gerade angezeigten Wert aus.
+ */
+function useCountUp(to: number, durationMs = 800): number {
+  const [shown, setShown] = useState(to)
+  const shownRef = useRef(to)
+  useEffect(() => {
+    shownRef.current = shown
+  })
+  useEffect(() => {
+    const from = shownRef.current
+    if (from === to) return
+    const start = performance.now()
+    let raf = 0
+    const step = (now: number) => {
+      const p = Math.min((now - start) / durationMs, 1)
+      const eased = 1 - (1 - p) * (1 - p)
+      setShown(Math.round(from + (to - from) * eased))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to, durationMs])
+  return shown
+}
+
+interface Reveal {
+  key: string
+  playerId: string
+  delta: number
+}
+
+/**
+ * Nach jedem Wurf: kurz der Werfer mit „+Wurf“ und hochzählenden Punkten,
+ * dann automatisch der nächste Spieler (P2-08). Korrekturen (gleiche Zahl
+ * an Aufnahmen) lösen nichts aus. Hier sitzt später auch der Clip ab 100
+ * (P2-20, P2-17) – er kommt, wenn die Videodateien da sind.
+ */
+function useThrowReveal(game: Game): Reveal | null {
+  const prevRef = useRef<Game | null>(null)
+  const [reveal, setReveal] = useState<Reveal | null>(null)
+
+  useEffect(() => {
+    const prev = prevRef.current
+    prevRef.current = game
+    if (!prev || prev.id !== game.id) return
+    const thrower = game.entries.find((e) => {
+      const before = prev.entries.find((p) => p.playerId === e.playerId)
+      return before && e.roundScores.length > before.roundScores.length
+    })
+    if (!thrower) return
+    const delta = thrower.roundScores[thrower.roundScores.length - 1]
+    setReveal({ key: `${thrower.playerId}-${thrower.roundScores.length}`, playerId: thrower.playerId, delta })
+  }, [game])
+
+  useEffect(() => {
+    if (!reveal) return
+    const t = setTimeout(() => setReveal(null), 1600)
+    return () => clearTimeout(t)
+  }, [reveal])
+
+  return reveal
+}
+
+/** Zeilenmaße der Spielerliste (P2-04): 6 Spieler 77/43 px, 10 Spieler 56/31 px, nie zwei Spalten. */
+function rowMetrics(count: number, compact: boolean) {
+  const listHeight = compact ? 744 - 28 - 56 - 94 - 2 : 744 - 36 - 48 - 52 - 144 - 2
+  const row = Math.min(77, listHeight / Math.max(count, 1))
+  return { row, name: Math.round(row * 0.56), num: Math.round(row * 0.44) }
+}
+
+export function GameScreen({
+  game,
+  eventId,
+  branding,
+  boardNumber,
+  pendingPlayerIds,
+  correctionsLocked,
+  onSubmit,
+  onCorrect,
+  onAbort,
+}: {
+  game: Game
+  eventId: string
+  branding: EventBranding | null
+  boardNumber: number | null
+  pendingPlayerIds: Set<string>
+  correctionsLocked: boolean
+  onSubmit: (playerId: string, score: number) => void
+  onCorrect: () => void
+  onAbort: () => Promise<void>
+}) {
+  const current = game.entries.find((e) => e.playerId === game.currentTurnPlayerId) ?? null
+  const reveal = useThrowReveal(game)
+  const shownEntry = (reveal && game.entries.find((e) => e.playerId === reveal.playerId)) || current
+  const shownValue = useCountUp(shownEntry ? valueOf(game, shownEntry) : 0)
+  const maxInput = game.mode === 'X01' ? Math.min(180, current?.remaining ?? 180) : 180
+  const pad = useNumpad(maxInput)
+
+  const compact = game.entries.length >= 8
+  const m = rowMetrics(game.entries.length, compact)
+  const round = current ? current.roundScores.length + 1 : null
+  const roundLabel = game.rounds ? `${compact ? 'R ' : 'RUNDE '}${Math.min(round ?? game.rounds, game.rounds)}${compact ? '/' : ' / '}${game.rounds}` : round ? `RUNDE ${round}` : ''
+
+  const submit = () => {
+    if (pad.value === '' || !current) return
+    onSubmit(current.playerId, Number(pad.value))
+    pad.setValue('')
+  }
+
+  // P2-11: langer Druck (1,5 s) aufs LPD-Logo, Logo füllt sich rot, dann die Abfrage.
+  const [pressStart, setPressStart] = useState<number | null>(null)
+  const [pressProgress, setPressProgress] = useState(0)
+  const [askAbort, setAskAbort] = useState(false)
+  const [aborting, setAborting] = useState(false)
+  const [abortError, setAbortError] = useState<string | null>(null)
+  useEffect(() => {
+    if (pressStart === null) return
+    let raf = 0
+    const step = (now: number) => {
+      const p = Math.min((now - pressStart) / LONG_PRESS_MS, 1)
+      setPressProgress(p)
+      if (p >= 1) {
+        setPressStart(null)
+        setPressProgress(0)
+        setAskAbort(true)
+        return
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [pressStart])
+  const endPress = () => {
+    setPressStart(null)
+    setPressProgress(0)
+  }
+
+  const lpd = (
+    <div
+      className="t-lpd"
+      data-testid="lpd-logo-abort"
+      style={{ height: 44, borderRadius: 8, overflow: 'hidden', cursor: 'pointer', touchAction: 'none' }}
+      onPointerDown={() => !correctionsLocked && setPressStart(performance.now())}
+      onPointerUp={endPress}
+      onPointerLeave={endPress}
+      onPointerCancel={endPress}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <LpdLogo />
+      {pressProgress > 0 && <div className="t-abort-fill" style={{ transform: `scaleY(${pressProgress})` }} />}
+    </div>
+  )
+
+  return (
+    <>
+      <section style={{ height: 744, flex: 'none', boxSizing: 'border-box', padding: compact ? '14px 24px' : '18px 24px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {compact ? (
+          <div style={{ height: 56, flex: 'none', display: 'grid', gridTemplateColumns: '110px auto minmax(0,1fr) 96px', gap: 12, alignItems: 'center' }}>
+            <CustomerLogo eventId={eventId} branding={branding} />
+            <div style={{ display: 'flex', gap: 10, fontSize: 24, fontWeight: 800, fontStyle: 'italic' }}>
+              <span className="t-chrom">BOARD {boardNumber ?? ''}</span>
+              <span style={{ color: '#c9cfd5' }}>{roundLabel}</span>
+            </div>
+            <div data-testid="active-player" style={{ fontSize: 38, fontWeight: 800, color: '#f4c52d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center' }}>
+              {shownEntry?.playerName}
+            </div>
+            {lpd}
+          </div>
+        ) : (
+          <>
+            <div style={{ height: 48, flex: 'none', display: 'grid', gridTemplateColumns: '140px minmax(0,1fr) 120px', gap: 14, alignItems: 'center' }}>
+              <CustomerLogo eventId={eventId} branding={branding} />
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 16, fontSize: 26, fontWeight: 800, fontStyle: 'italic' }}>
+                <span className="t-chrom">BOARD {boardNumber ?? ''}</span>
+                <span style={{ color: '#c9cfd5' }}>{roundLabel}</span>
+              </div>
+              {lpd}
+            </div>
+            <div data-testid="active-player" style={{ height: 52, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 800, color: '#ffe07a', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              {shownEntry?.playerName}
+            </div>
+          </>
+        )}
+
+        <div className="t-box" data-testid="score-box" style={compact ? { height: 84, margin: '2px 90px 8px' } : { height: 130, margin: '4px 60px 10px' }}>
+          <span style={{ fontSize: compact ? 66 : 104 }}>{shownValue}</span>
+          {reveal && (
+            <span key={reveal.key} className="t-plus" style={{ fontSize: compact ? 34 : 44 }}>
+              +{reveal.delta}
+            </span>
+          )}
+        </div>
+
+        <div className="t-list">
+          {game.entries.map((entry, i) => {
+            const dran = entry.playerId === game.currentTurnPlayerId
+            return (
+              <div
+                key={entry.playerId}
+                data-testid="player-row"
+                data-player={entry.playerName}
+                data-active={dran ? 'true' : 'false'}
+                data-total={valueOf(game, entry)}
+                className={`t-row${dran ? ' dran' : i % 2 === 1 ? ' odd' : ''}`}
+                style={{ height: m.row }}
+              >
+                <span className="t-n" style={{ width: m.num + 16, fontSize: m.num }}>
+                  {i + 1}
+                </span>
+                <span className="t-nm" style={{ fontSize: m.name }}>
+                  {entry.playerName}
+                </span>
+                {pendingPlayerIds.has(entry.playerId) && (
+                  <span data-testid="pending-mark" title="Noch nicht beim Server" style={{ fontSize: m.num * 0.8, opacity: 0.7 }}>
+                    ⏳
+                  </span>
+                )}
+                <span className="t-pts" style={{ fontSize: m.name }}>
+                  {valueOf(game, entry)}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="t-input">
+        {correctionsLocked && (
+          <div data-testid="correction-locked" className="t-hint" style={{ position: 'absolute', top: -34, left: 0, right: 0, fontSize: 18, color: '#c9cfd5' }}>
+            Korrektur erst wieder mit Verbindung
+          </div>
+        )}
+        <div className="t-inline">
+          <button type="button" className="t-btn t-btn-neutral" style={{ width: 150, fontSize: 24 }} disabled={correctionsLocked} onClick={onCorrect}>
+            KORRIGIEREN
+          </button>
+          <div className="t-anz">
+            <span className="t-anz-label">Punkte</span>
+            <span className="t-anz-value" data-testid="score-input" style={{ color: pad.value === '' ? '#5a626b' : '#fff' }}>
+              {pad.value === '' ? '–' : pad.value}
+            </span>
+          </div>
+          <button type="button" className="t-btn t-btn-gold" aria-label="Wurf eintragen" style={{ width: 250, fontSize: 38, letterSpacing: '.03em' }} disabled={pad.value === '' || !current} onClick={submit}>
+            <CheckIcon />
+            EINTRAGEN
+          </button>
+        </div>
+        <Numpad onPress={pad.press} height={387} />
+      </section>
+
+      {askAbort && (
+        <div className="t-overlay">
+          <div className="t-modal">
+            <div style={{ fontSize: 56, fontWeight: 900, fontStyle: 'italic', color: '#ff8a8a' }}>SPIEL ABBRECHEN?</div>
+            <div style={{ fontSize: 26, fontWeight: 600, color: '#d7dce1', lineHeight: 1.25, fontFamily: 'var(--lpd-font-text)' }}>
+              Das Spiel wird komplett gelöscht. Nichts geht in die Rangliste, alle Spieler sind sofort wieder frei.
+              <br />
+              <br />
+              Mit „Gleiche Spieler“ startet ihr neu.
+            </div>
+            {abortError && <div style={{ color: '#ff8a8a', fontSize: 22, fontFamily: 'var(--lpd-font-text)' }}>{abortError}</div>}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 10 }}>
+              <button type="button" className="t-btn t-btn-gold" style={{ height: 110, fontSize: 38 }} onClick={() => setAskAbort(false)}>
+                WEITER-
+                <br />
+                SPIELEN
+              </button>
+              <button
+                type="button"
+                className="t-btn t-btn-red"
+                style={{ height: 110, fontSize: 38 }}
+                disabled={aborting}
+                onClick={async () => {
+                  setAborting(true)
+                  setAbortError(null)
+                  try {
+                    await onAbort()
+                  } catch (err) {
+                    setAbortError(err instanceof Error ? err.message : String(err))
+                    setAborting(false)
+                  }
+                }}
+              >
+                SPIEL
+                <br />
+                ABBRECHEN
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

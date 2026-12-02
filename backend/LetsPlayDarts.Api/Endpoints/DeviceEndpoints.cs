@@ -252,6 +252,9 @@ public static class DeviceEndpoints
             if (game is null)
                 return Results.NotFound("No game found on this device's board.");
 
+            if (game.IsClosed)
+                return Results.BadRequest("Das Spiel ist beendet – Korrekturen nur noch in der Turnierleitung.");
+
             try
             {
                 game.RemoveLastTurn(request.PlayerId);
@@ -289,6 +292,10 @@ public static class DeviceEndpoints
             if (game is null)
                 return Results.NotFound("No game found on this device's board.");
 
+            // P2-14: nach „Spiel beenden“ korrigiert nur noch die Turnierleitung.
+            if (game.IsClosed)
+                return Results.BadRequest("Das Spiel ist beendet – Korrekturen nur noch in der Turnierleitung.");
+
             try
             {
                 game.SetPlayerThrow(request.PlayerId, request.ThrowIndex, request.Score);
@@ -296,6 +303,7 @@ public static class DeviceEndpoints
                 var dto = await GameEndpoints.ToDtoAsync(game, db);
                 await hub.Clients.Group(GameHub.GroupName(game.Id)).SendAsync("gameUpdated", dto);
                 await hub.Clients.Group(GameHub.BoardGroupName(game.BoardId)).SendAsync("gameUpdated", dto);
+                await GameEndpoints.ApplyBracketProgressAsync(game, db, hub);
                 return Results.Ok(dto);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or ArgumentOutOfRangeException)
@@ -336,6 +344,33 @@ public static class DeviceEndpoints
             await db.SaveChangesAsync();
             await hub.Clients.Group(GameHub.BoardGroupName(game.BoardId)).SendAsync("gameCancelled");
             return Results.NoContent();
+        });
+
+        // „Spiel beenden“ am Tablet (P2-14): erst jetzt kommt das fertig
+        // gespielte Spiel in die Rangliste und auf die Leinwand. Danach
+        // korrigiert nur noch die Turnierleitung.
+        devices.MapPost("/{clientDeviceId:guid}/games/close", async (
+            Guid eventId, Guid clientDeviceId, DartsDbContext db, IHubContext<GameHub> hub) =>
+        {
+            var device = await db.Devices.FirstOrDefaultAsync(d =>
+                d.EventId == eventId && d.ClientDeviceId == clientDeviceId);
+            if (device is null || device.IsExpired)
+                return Results.NotFound("Device is not paired.");
+
+            if (device.Type != DeviceType.Tablet)
+                return Results.BadRequest("Only a Tablet can close a game this way.");
+
+            var game = await db.Games
+                .Where(g => g.BoardId == device.BoardId && g.Status == GameStatus.Finished && g.ClosedAt == null)
+                .OrderByDescending(g => g.StartedAt)
+                .FirstOrDefaultAsync();
+            if (game is null)
+                return Results.NotFound("An diesem Board wartet kein fertiges Spiel auf „Spiel beenden“.");
+
+            game.Close(automatic: false);
+            await db.SaveChangesAsync();
+            await GameClosing.BroadcastAsync([game], db, hub);
+            return Results.Ok(await GameEndpoints.ToDtoAsync(game, db));
         });
 
         // Same pairing-scoped authorization as submitting/undoing a turn -

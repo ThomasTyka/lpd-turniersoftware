@@ -25,6 +25,10 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<Guid?>("EventId")
                         .HasColumnType("TEXT");
 
+                    b.PrimitiveCollection<string>("LastPlayerIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("LocationDescription")
                         .HasColumnType("TEXT");
 
@@ -120,7 +124,19 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("AutoCloseNoticeAcknowledged")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AutoClosed")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("BoardId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("FinishedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("GroupRoundId")
@@ -370,6 +386,10 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.OwnsMany("LetsPlayDarts.Domain.Entities.GameEntry", "Entries", b1 =>
                         {
                             b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.PrimitiveCollection<string>("EditedRoundIndexes")
+                                .IsRequired()
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid>("GameId")

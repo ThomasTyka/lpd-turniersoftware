@@ -1,0 +1,415 @@
+/* Neues Tablet (Paket 2) – Maße und Farben aus den verbindlichen Vorlagen
+   docs/assets/LPD-Tablet-Spiel-final.html und LPD-Tablet-Ablauf-final.html.
+   Alles in px auf einer Bühne von 800 × 1280 (Lenovo Tab M10 hochkant);
+   TabletFrame skaliert die Bühne auf den tatsächlichen Bildschirm. */
+
+.t-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--lpd-bg);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.t-stage {
+  position: absolute;
+  top: 0;
+  width: 800px;
+  height: 1280px;
+  transform-origin: top left;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--lpd-bg-grad);
+  color: var(--lpd-text);
+  font-family: var(--lpd-font);
+}
+
+.t-stripe {
+  height: 8px;
+  flex: none;
+  background: var(--lpd-stripe);
+}
+
+/* Kopfzeile außerhalb des Spiels: Kundenlogo · Eventname · LPD-Logo (P2-02) */
+.t-topbar {
+  height: 52px;
+  flex: none;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 120px;
+  gap: 14px;
+  align-items: center;
+}
+
+.t-kl {
+  height: 44px;
+  border-radius: 6px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 3px 6px;
+  box-sizing: border-box;
+}
+
+.t-kl img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.t-kl-empty {
+  height: 44px;
+}
+
+.t-eventname {
+  text-align: center;
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(180deg, #fff 0%, #dfe3e7 32%, #8d939b 50%, #f2f4f6 58%, #a9afb6 82%, #6e747c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.t-lpd {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.t-lpd img {
+  height: 40px;
+}
+
+.t-chrom {
+  padding: 2px 12px;
+  border-radius: 5px;
+  color: #121419;
+  background: var(--lpd-chrome);
+  transform: skewX(-8deg);
+  font-weight: 800;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.t-title {
+  font-size: 44px;
+  font-weight: 900;
+  font-style: italic;
+}
+
+/* Punkte-Box: gold umrandet, 8° geneigt (D-02) */
+.t-box {
+  flex: none;
+  position: relative;
+  border-radius: 14px;
+  transform: skewX(-8deg);
+  border: 3px solid var(--lpd-gold-edge);
+  box-shadow: 0 0 14px rgba(241, 185, 24, 0.3);
+  background: linear-gradient(105deg, #1a1d21, #0d1013 42%, #15181c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.t-box > span {
+  font-weight: 900;
+  color: var(--lpd-gold-light);
+  transform: skewX(8deg);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-plus {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%) skewX(8deg);
+  font-weight: 900;
+  color: var(--lpd-gold);
+  animation: t-plus 1.6s ease-out forwards;
+}
+
+@keyframes t-plus {
+  0% { opacity: 0; transform: translateY(-20%) skewX(8deg) scale(0.7); }
+  15% { opacity: 1; transform: translateY(-50%) skewX(8deg) scale(1.1); }
+  70% { opacity: 1; transform: translateY(-50%) skewX(8deg) scale(1); }
+  100% { opacity: 0; transform: translateY(-80%) skewX(8deg) scale(1); }
+}
+
+/* Spielerliste in Wurfreihenfolge (P2-04) */
+.t-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid var(--lpd-line-green);
+}
+
+.t-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lpd-line-soft);
+  flex: none;
+}
+
+.t-row.odd {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.t-row.dran {
+  background: var(--lpd-gold-row);
+}
+
+.t-row .t-n {
+  font-weight: 800;
+  color: var(--lpd-muted);
+}
+
+.t-row.dran .t-n {
+  color: var(--lpd-gold);
+}
+
+.t-row .t-nm {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+.t-row.dran .t-nm,
+.t-row.dran .t-pts {
+  color: var(--lpd-gold-light);
+  font-weight: 800;
+}
+
+.t-row .t-pts {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Eingabebereich (P2-03) */
+.t-input {
+  flex: 1;
+  box-sizing: border-box;
+  padding: 14px 24px 22px;
+  background: var(--lpd-panel);
+  border-top: 2px solid #2a3138;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.t-inline {
+  height: 92px;
+  flex: none;
+  display: flex;
+  gap: 10px;
+}
+
+.t-btn {
+  border: 0;
+  padding: 0;
+  font-family: var(--lpd-font);
+  font-weight: 900;
+  text-align: center;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.t-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.t-btn-neutral {
+  border-radius: 14px;
+  border: 2px solid #c9cfd5;
+  background: #1b2128;
+  color: #e7ebef;
+}
+
+.t-btn-gold {
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffe07a 0%, #f4c52d 45%, #c9960f 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 0 18px rgba(244, 197, 45, 0.35);
+  color: #14110a;
+  gap: 10px;
+}
+
+.t-btn-gold:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.t-btn-red {
+  border-radius: 16px;
+  border: 2px solid #d0103a;
+  background: #2a1618;
+  color: #ffb3b3;
+}
+
+.t-anz {
+  flex: 1;
+  border-radius: 12px;
+  background: var(--lpd-field);
+  border: 2px solid var(--lpd-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.t-anz.gold {
+  border-color: var(--lpd-gold);
+}
+
+.t-anz-label {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--lpd-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.t-anz-value {
+  font-size: 66px;
+  font-weight: 900;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ziffernfeld 4 × 3 – Tasten nie verkleinern, blockiert nie (P2-05) */
+.t-keys {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.t-key {
+  border-radius: 14px;
+  background: var(--lpd-key);
+  border: 1px solid var(--lpd-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--lpd-font);
+  font-size: 54px;
+  font-weight: 900;
+  color: var(--lpd-text);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 80ms ease;
+}
+
+.t-key:active {
+  background: #2a323b;
+}
+
+.t-key.red {
+  color: var(--lpd-danger);
+}
+
+/* Status (Offline-Warteschlange, Verbindung) */
+.t-status {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--lpd-font-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.t-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.t-hint {
+  font-family: var(--lpd-font-text);
+  font-size: 18px;
+  color: var(--lpd-muted);
+  text-align: center;
+}
+
+/* Langer Druck aufs LPD-Logo (P2-11): Logo füllt sich rot */
+.t-abort-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: rgba(208, 16, 58, 0.75);
+  transform-origin: bottom;
+  pointer-events: none;
+}
+
+.t-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.t-modal {
+  width: 640px;
+  box-sizing: border-box;
+  padding: 36px;
+  border-radius: 20px;
+  background: #12161b;
+  border: 3px solid #d0103a;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  text-align: center;
+}
+
+/* Siegerehrung: baut sich von unten auf (P2-12) */
+@keyframes t-rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.t-rise {
+  opacity: 0;
+  animation: t-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.t-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.t-scroll::-webkit-scrollbar {
+  display: none;
+}

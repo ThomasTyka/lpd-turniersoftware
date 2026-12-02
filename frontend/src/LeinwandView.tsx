@@ -80,7 +80,8 @@ export function LeinwandView({ eventId }: { eventId: string }) {
         // (prevGame.status was already 'Finished' too), leaving it to
         // wait out the rest of the 15s poll instead of updating - and
         // animating - right away.
-        if (game.status === 'Finished') {
+        // Rangliste erst nach „Spiel beenden“ neu laden (P2-14).
+        if (game.closedAt) {
           setLeaderboardRefreshSignal((n) => n + 1)
         }
         return { ...prev, [game.boardId]: game }
@@ -170,7 +171,7 @@ export function LeinwandView({ eventId }: { eventId: string }) {
         padding: '2.5rem 3rem',
         background: secondary,
         color: primary,
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        fontFamily: 'var(--lpd-font)',
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.2rem', flexWrap: 'wrap' }}>

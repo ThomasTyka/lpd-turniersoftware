@@ -21,6 +21,21 @@ public class Board
 
     public BoardStatus Status { get; private set; }
 
+    /// <summary>
+    /// Spieler des zuletzt an diesem Board gestarteten Spiels, in
+    /// Wurfreihenfolge – auch wenn es danach abgebrochen (gelöscht) wurde.
+    /// Grundlage für „Gleiche Spieler“ am Tablet (P2-07), auch an einem
+    /// Ersatz-Tablet.
+    /// </summary>
+    private readonly List<Guid> _lastPlayerIds = [];
+    public IReadOnlyList<Guid> LastPlayerIds => _lastPlayerIds;
+
+    public void RememberPlayers(IEnumerable<Guid> playerIds)
+    {
+        _lastPlayerIds.Clear();
+        _lastPlayerIds.AddRange(playerIds);
+    }
+
     private Board()
     {
     }

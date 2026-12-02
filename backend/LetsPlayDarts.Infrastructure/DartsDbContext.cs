@@ -73,6 +73,7 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
         {
             entity.HasKey(b => b.Id);
             entity.Property(b => b.Id).ValueGeneratedNever();
+            entity.PrimitiveCollection(b => b.LastPlayerIds);
         });
 
         modelBuilder.Entity<Game>(entity =>
@@ -88,6 +89,7 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
                 entry.HasKey(e => e.Id);
                 entry.Property(e => e.Id).ValueGeneratedNever();
                 entry.PrimitiveCollection(e => e.RoundScores);
+                entry.PrimitiveCollection(e => e.EditedRoundIndexes);
             });
         });
 

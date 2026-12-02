@@ -61,6 +61,27 @@ public class Game
     /// </summary>
     public Guid? TiebreakWinnerId { get; private set; }
 
+    /// <summary>
+    /// Zeitpunkt, zu dem der letzte Wurf das Spiel beendet hat (Status
+    /// Finished). Null, solange es läuft. Grundlage für das automatische
+    /// Abschließen nach 5 Minuten (E-06).
+    /// </summary>
+    public DateTime? FinishedAt { get; private set; }
+
+    /// <summary>
+    /// Zeitpunkt von „Spiel beenden“ (P2-14) bzw. des automatischen
+    /// Abschließens (E-06). Erst ab dann zählt das Spiel in der Rangliste.
+    /// </summary>
+    public DateTime? ClosedAt { get; private set; }
+
+    /// <summary>True, wenn das Spiel nicht am Tablet, sondern automatisch abgeschlossen wurde (E-06).</summary>
+    public bool AutoClosed { get; private set; }
+
+    /// <summary>Die Turnierleitung hat den Hinweis „Board X: automatisch beendet“ quittiert.</summary>
+    public bool AutoCloseNoticeAcknowledged { get; private set; }
+
+    public bool IsClosed => ClosedAt is not null;
+
     private readonly List<GameEntry> _entries = [];
     public IReadOnlyCollection<GameEntry> Entries => _entries;
 
@@ -165,13 +186,48 @@ public class Game
         if (Mode == GameMode.Highscore)
         {
             if (_entries.All(e => e.RoundScores.Count == Rounds!.Value))
-                Status = GameStatus.Finished;
+                MarkFinished();
         }
         else if (StartScore!.Value - entry.Total == 0)
         {
-            Status = GameStatus.Finished;
+            MarkFinished();
         }
     }
+
+    private void MarkFinished()
+    {
+        Status = GameStatus.Finished;
+        FinishedAt ??= DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Spiel wieder öffnen (eine Korrektur macht es unvollständig). Ein
+    /// bereits abgeschlossenes Spiel bleibt abgeschlossen – das kann nur die
+    /// Turnierleitung (P3-04), und dann bleibt es in der Rangliste.
+    /// </summary>
+    private void Reopen()
+    {
+        if (Status != GameStatus.Finished) return;
+        Status = GameStatus.InProgress;
+        if (!IsClosed) FinishedAt = null;
+    }
+
+    /// <summary>
+    /// „Spiel beenden“ (P2-14) bzw. automatisches Abschließen (E-06): erst
+    /// danach zählt das Spiel in der Rangliste. Nur ein fertig gespieltes
+    /// Spiel kann abgeschlossen werden; ein zweites Mal ist ein No-op.
+    /// </summary>
+    public void Close(bool automatic)
+    {
+        if (Status != GameStatus.Finished)
+            throw new InvalidOperationException("Nur ein fertig gespieltes Spiel kann beendet werden.");
+        if (IsClosed) return;
+
+        ClosedAt = DateTime.UtcNow;
+        AutoClosed = automatic;
+    }
+
+    public void AcknowledgeAutoCloseNotice() => AutoCloseNoticeAcknowledged = true;
 
     /// <summary>
     /// Undoes a player's most recently recorded turn ("Wurf-Korrektur",
@@ -184,9 +240,7 @@ public class Game
             ?? throw new ArgumentException("This player is not part of the game.", nameof(playerId));
 
         entry.RemoveLastScore();
-
-        if (Status == GameStatus.Finished)
-            Status = GameStatus.InProgress;
+        Reopen();
     }
 
     /// <summary>
@@ -216,18 +270,14 @@ public class Game
 
         entry.SetScoreAt(throwIndex, score);
 
-        if (Status == GameStatus.Finished)
-            Status = GameStatus.InProgress;
-
-        if (Mode == GameMode.Highscore)
-        {
-            if (_entries.All(e => e.RoundScores.Count == Rounds!.Value))
-                Status = GameStatus.Finished;
-        }
-        else if (StartScore!.Value - entry.Total == 0)
-        {
-            Status = GameStatus.Finished;
-        }
+        // Eine Korrektur ändert nichts daran, ob alle Runden gespielt sind –
+        // ein fertiges Spiel bleibt fertig (und behält FinishedAt), ein
+        // laufendes bleibt laufend.
+        var complete = Mode == GameMode.Highscore
+            ? _entries.All(e => e.RoundScores.Count == Rounds!.Value)
+            : StartScore!.Value - entry.Total == 0;
+        if (complete) MarkFinished();
+        else Reopen();
     }
 
     /// <summary>
@@ -258,9 +308,7 @@ public class Game
             ?? throw new ArgumentException("This player is not part of the game.", nameof(playerId));
 
         entry.ClearScores();
-
-        if (Status == GameStatus.Finished)
-            Status = GameStatus.InProgress;
+        Reopen();
     }
 
     /// <summary>
@@ -274,9 +322,7 @@ public class Game
             entry.ClearScores();
 
         TiebreakWinnerId = null;
-
-        if (Status == GameStatus.Finished)
-            Status = GameStatus.InProgress;
+        Reopen();
     }
 
     /// <summary>

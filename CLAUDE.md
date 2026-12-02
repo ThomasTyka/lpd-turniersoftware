@@ -23,7 +23,7 @@ Turniersoftware für Dart-Events von Let's Play Darts: Turnierleitung (Laptop), 
 6. **Offline:** keine CDN-Links, keine Online-Schriften, keine externen Dienste zur Laufzeit. Barlow Condensed, Videos und Logos lokal.
 7. Spielstand nur auf dem Server; jede Eingabe sofort dauerhaft speichern; Clients verbinden sich ohne Zeitlimit neu.
 8. Spielart (Highscore/501) und Teams im Datenmodell vorsehen, in v2 aber nicht bauen.
-9. Bestehende Reiter/Funktionen der Turnierleitung nicht entfernen, ohne zu fragen.
+9. Funktionen aus v1, die dem Pflichtenheft widersprechen, dürfen in v2 angepasst oder entfernt werden. Sie stehen im Plan des Schritts als Liste „entfernt / geändert“ und werden mit dem Plan freigegeben (E-34). Alles andere bleibt.
 10. Antworten und Texte in der Oberfläche auf **Deutsch**; Rundennamen der K.O.-Phase englisch (Round of 16, Quarter-Final, Semi-Final, 3rd Place, Final).
 
 ## Design-Kurzfassung

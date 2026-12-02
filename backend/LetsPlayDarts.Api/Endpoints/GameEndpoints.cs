@@ -43,8 +43,10 @@ public static class GameEndpoints
             try
             {
                 var game = new Game(tournamentId, request.BoardId, settings.Mode, settings.Rounds, settings.StartScore, request.PlayerIds);
+                var autoClosed = await GameClosing.PrepareBoardForNewGameAsync(db, board, request.PlayerIds);
                 db.Games.Add(game);
                 await db.SaveChangesAsync();
+                await GameClosing.BroadcastAsync(autoClosed, db, hub);
                 var dto = await ToDtoAsync(game, db);
                 await hub.Clients.Group(GameHub.BoardGroupName(request.BoardId)).SendAsync("gameStarted", dto);
                 return Results.Created($"/api/tournaments/{tournamentId}/games/{game.Id}", dto);
@@ -106,11 +108,7 @@ public static class GameEndpoints
                 await hub.Clients.Group(GameHub.GroupName(id)).SendAsync("gameUpdated", dto);
                 await hub.Clients.Group(GameHub.BoardGroupName(game.BoardId)).SendAsync("gameUpdated", dto);
 
-                if (game.Status == GameStatus.Finished && game.KnockoutMatchId is { } matchId)
-                    await ApplyKnockoutLegResultAsync(matchId, db, hub);
-
-                if (game.Status == GameStatus.Finished && game.GroupRoundId is { } groupId)
-                    await GroupEndpoints.ApplyGroupStandingsAsync(groupId, db, hub);
+                await ApplyBracketProgressAsync(game, db, hub);
 
                 return Results.Ok(dto);
             }
@@ -189,6 +187,36 @@ public static class GameEndpoints
             return Results.Ok((await ToDtoAsync(game, db)).Entries);
         });
 
+        // Anonymous - für die Spielerauswahl am Tablet (P2-06): welcher
+        // Spieler steht gerade in einem laufenden Spiel an welchem Board.
+        // Nur Spiele im eigenen Event (F-02).
+        app.MapGet("/api/events/{eventId:guid}/players/playing", async (Guid eventId, DartsDbContext db) =>
+        {
+            var tournamentIds = await GameClosing.TournamentIdsOfEventAsync(db, eventId);
+            var games = await db.Games
+                .Where(g => tournamentIds.Contains(g.TournamentId) && g.Status == GameStatus.InProgress)
+                .ToListAsync();
+            var boards = await db.Boards
+                .Where(b => EF.Property<Guid>(b, "EventId") == eventId)
+                .ToDictionaryAsync(b => b.Id, b => b.Number);
+            return Results.Ok(games
+                .SelectMany(g => g.Entries.Select(e => new PlayingPlayerDto(e.PlayerId, g.BoardId, boards.GetValueOrDefault(g.BoardId))))
+                .ToList());
+        });
+
+        // Anonymous - „Gleiche Spieler“ am Tablet (P2-07): die Spieler des
+        // zuletzt an diesem Board gestarteten Spiels, auch wenn es danach
+        // abgebrochen wurde. Spieler, die inzwischen gelöscht wurden, fehlen.
+        app.MapGet("/api/boards/{boardId:guid}/last-players", async (Guid boardId, DartsDbContext db) =>
+        {
+            var board = await db.Boards.FirstOrDefaultAsync(b => b.Id == boardId);
+            if (board is null)
+                return Results.NotFound();
+            var ids = board.LastPlayerIds.ToList();
+            var names = await db.Players.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.DisplayName);
+            return Results.Ok(ids.Where(names.ContainsKey).Select(id => new PairingPlayerDto(id, names[id])).ToList());
+        });
+
         // Anonymous - lets a paired board monitor find out which game (if
         // any) is currently being played on its board, without a login.
         app.MapGet("/api/boards/{boardId:guid}/current-game", async (Guid boardId, DartsDbContext db) =>
@@ -204,6 +232,21 @@ public static class GameEndpoints
 
             return game is null ? Results.NotFound() : Results.Ok(await ToDtoAsync(game, db));
         });
+    }
+
+    /// <summary>
+    /// Nach einem fertig gespielten K.O.-Leg bzw. Gruppenspiel den Baum
+    /// weiterschalten – gleich, ob die letzte Eingabe aus der Turnierleitung
+    /// oder vom Tablet kam (F-01).
+    /// </summary>
+    internal static async Task ApplyBracketProgressAsync(Game game, DartsDbContext db, IHubContext<GameHub> hub)
+    {
+        if (game.Status != GameStatus.Finished)
+            return;
+        if (game.KnockoutMatchId is { } matchId)
+            await ApplyKnockoutLegResultAsync(matchId, db, hub);
+        if (game.GroupRoundId is { } groupId)
+            await GroupEndpoints.ApplyGroupStandingsAsync(groupId, db, hub);
     }
 
     /// <summary>
@@ -281,14 +324,20 @@ public static class GameEndpoints
                     names.GetValueOrDefault(e.PlayerId, "?"),
                     e.RoundScores,
                     e.Total,
-                    game.StartScore is { } startScore ? startScore - e.Total : null)),
+                    game.StartScore is { } startScore ? startScore - e.Total : null,
+                    e.EditedRoundIndexes)),
             game.KnockoutMatchId,
             game.IsTied,
-            game.TiebreakWinnerId);
+            game.TiebreakWinnerId,
+            game.FinishedAt,
+            game.ClosedAt,
+            game.AutoClosed);
     }
 }
 
 public record CreateGameRequest(Guid BoardId, List<Guid> PlayerIds);
+
+public record PlayingPlayerDto(Guid PlayerId, Guid BoardId, int BoardNumber);
 
 public record RecordTurnRequest(Guid PlayerId, int Score);
 
@@ -298,7 +347,7 @@ public record UndoTurnRequest(Guid PlayerId);
 
 public record ResolveGameTieRequest(Guid WinnerId);
 
-public record GameEntryDto(Guid PlayerId, string PlayerName, IReadOnlyList<int> RoundScores, int Total, int? Remaining);
+public record GameEntryDto(Guid PlayerId, string PlayerName, IReadOnlyList<int> RoundScores, int Total, int? Remaining, IReadOnlyList<int> EditedRounds);
 
 public record GameDto(
     Guid Id,
@@ -312,4 +361,7 @@ public record GameDto(
     IEnumerable<GameEntryDto> Entries,
     Guid? KnockoutMatchId,
     bool IsTied,
-    Guid? TiebreakWinnerId);
+    Guid? TiebreakWinnerId,
+    DateTime? FinishedAt,
+    DateTime? ClosedAt,
+    bool AutoClosed);

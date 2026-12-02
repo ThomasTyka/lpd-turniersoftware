@@ -1,18 +1,19 @@
 import type { CSSProperties } from 'react'
 
-export const DEFAULT_PRIMARY = '#ffad00'
-export const DEFAULT_SECONDARY = '#3a1f00'
+export const DEFAULT_PRIMARY = '#f4c52d'
+export const DEFAULT_SECONDARY = '#050608'
 
-export const FONT_DISPLAY = '"Bahnschrift", "SF Compact Condensed", "Arial Narrow", "Segoe UI", sans-serif'
-export const FONT_BODY = 'system-ui, "Segoe UI", Roboto, sans-serif'
+/** Schriften der Design-Grundlage v2 (frontend/src/design/tokens.css, E-15). */
+export const FONT_DISPLAY = "'Barlow Condensed', 'Arial Narrow', sans-serif"
+export const FONT_BODY = "'Barlow', 'Segoe UI', sans-serif"
 
-/** Warm, near-black "control room" surfaces - fixed regardless of event branding, so cards/tables stay legible no matter what accent color a customer's logo produces. Only the accent (event primary) and the page background wash (event secondary, kept subtle) vary per event. */
-export const SURFACE = '#1a140d'
-export const SURFACE_2 = '#241b10'
-export const BORDER = '#3a2c1a'
-export const TEXT = '#f5ead8'
-export const TEXT_MUTED = '#b9a688'
-export const TEXT_FAINT = '#8a7a60'
+/** Feste Flächen- und Textfarben des LPD-Designs. Seit E-32 gibt es keine Kundenfarben mehr - DEFAULT_PRIMARY (Gold) und DEFAULT_SECONDARY (Hintergrund) gelten für alle Events. */
+export const SURFACE = '#101418'
+export const SURFACE_2 = '#1b2128'
+export const BORDER = '#39424b'
+export const TEXT = '#f3f5f7'
+export const TEXT_MUTED = '#c9cfd5'
+export const TEXT_FAINT = '#8f99a3'
 export const SUCCESS = '#3ddc84'
 export const SUCCESS_BG = '#123424'
 export const DANGER = '#e05252'
@@ -33,16 +34,12 @@ export const FONT_SIZE_LABEL = '0.8rem'
 export const FONT_SIZE_META = '0.75rem'
 export const FONT_SIZE_EYEBROW = '0.68rem'
 
-/**
- * Full-page background wash, event-branded via a faint flat tint of the
- * secondary color - the same idea as the public displays' background, kept
- * subtle here so it reads as "control room", not another colored surface.
- */
-export function pageStyle(secondary: string): CSSProperties {
+/** Hintergrund der ganzen Seite: fester LPD-Verlauf (keine Kundenfarbe mehr, E-32). Der Parameter bleibt nur, damit bestehende Aufrufe weiter passen. */
+export function pageStyle(_secondary?: string): CSSProperties {
   return {
     minHeight: '100vh',
     boxSizing: 'border-box',
-    background: `${secondary}22`,
+    background: 'var(--lpd-bg-grad)',
     color: TEXT,
     fontFamily: FONT_BODY,
   }
@@ -133,7 +130,7 @@ export function buttonStyle(
     fontSize: size === 'sm' ? FONT_SIZE_META : FONT_SIZE_BODY,
     padding: size === 'sm' ? '0.3rem 0.55rem' : '0.5rem 0.9rem',
   }
-  if (variant === 'primary') return { ...base, border: `1px solid ${primary}`, background: primary, color: '#1a1206' }
+  if (variant === 'primary') return { ...base, fontFamily: FONT_DISPLAY, fontWeight: 900, letterSpacing: '0.03em', border: `1px solid ${primary}`, background: 'var(--lpd-gold-btn)', color: '#1a1406' }
   if (variant === 'danger') return { ...base, border: `1px solid ${DANGER}`, background: 'transparent', color: DANGER }
   return { ...base, border: `1px solid ${BORDER}`, background: SURFACE_2, color: TEXT }
 }

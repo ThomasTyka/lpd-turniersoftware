@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, type EventBranding } from './api'
-import { BrandingPanel } from './BrandingPanel'
+import { LogoPanel } from './LogoPanel'
 import { DatePicker } from './DatePicker'
 import { DANGER } from './theme'
 
@@ -59,15 +59,13 @@ export function EventForm({ onCreated }: { onCreated: () => void }) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
         <p style={{ margin: 0, fontSize: '0.85rem' }}>
-          „{createdEventName}" wurde angelegt. Logo und Farben können jetzt hinterlegt werden (optional) - für Leinwand- und
-          Board-Anzeige.
+          „{createdEventName}" wurde angelegt. Das Kundenlogo kann jetzt hinterlegt werden (optional) – für Tablet, Leinwand und
+          Kunden-PDF.
         </p>
-        <BrandingPanel
+        <LogoPanel
           eventId={createdEventId}
           hasLogo={branding?.hasLogo ?? false}
           logoVersion={branding?.logoVersion ?? null}
-          primaryColor={branding?.primaryColor ?? null}
-          secondaryColor={branding?.secondaryColor ?? null}
           onSaved={() => reloadBranding(createdEventId)}
         />
         <button type="button" className="primary" onClick={finish} style={{ alignSelf: 'flex-start' }}>

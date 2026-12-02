@@ -41,7 +41,7 @@ public static class TournamentEndpoints
             {
                 return Results.BadRequest(ex.Message);
             }
-        }).AllowAnonymous();
+        }); // Nur Turnierleitung (E-02): das Tablet legt keine Turniere mehr an.
 
         tournaments.MapGet("/{id:guid}", async (Guid eventId, Guid id, DartsDbContext db) =>
             await db.Tournaments.FirstOrDefaultAsync(t => t.Id == id)
@@ -202,7 +202,7 @@ public static class TournamentEndpoints
             {
                 return Results.BadRequest(ex.Message);
             }
-        }).AllowAnonymous();
+        }); // Nur Turnierleitung (E-02): das Tablet ändert keine Einstellungen mehr.
 
         tournaments.MapPut("/{id:guid}/final-settings", async (Guid eventId, Guid id, EditGameSettingsRequest request, DartsDbContext db) =>
         {
@@ -242,7 +242,7 @@ public static class TournamentEndpoints
                 return Results.NotFound();
 
             var finishedGames = await db.Games
-                .Where(g => g.TournamentId == id && g.Status == GameStatus.Finished)
+                .Where(g => g.TournamentId == id && g.Status == GameStatus.Finished && g.ClosedAt != null)
                 .ToListAsync();
 
             var playerGameTotals = finishedGames
@@ -278,8 +278,10 @@ public static class TournamentEndpoints
     /// </summary>
     internal static async Task<List<LeaderboardEntryDto>> GetLeaderboardEntriesAsync(Guid tournamentId, int? bestOf, DartsDbContext db)
     {
+        // Erst „Spiel beenden“ (bzw. das automatische Abschließen) bringt ein
+        // Spiel in die Rangliste (P2-14, E-06).
         var finishedGames = await db.Games
-            .Where(g => g.TournamentId == tournamentId && g.Status == GameStatus.Finished)
+            .Where(g => g.TournamentId == tournamentId && g.Status == GameStatus.Finished && g.ClosedAt != null)
             .ToListAsync();
 
         var playerTotals = finishedGames

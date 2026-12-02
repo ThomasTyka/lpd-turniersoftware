@@ -151,6 +151,8 @@ export interface GameEntry {
   roundScores: number[]
   total: number
   remaining: number | null
+  /** Aufnahmen (0-basiert), die nachträglich korrigiert wurden – Markierung „geändert“ (P2-09). */
+  editedRounds: number[]
 }
 
 export type GameStatus = 'InProgress' | 'Finished'
@@ -168,6 +170,24 @@ export interface Game {
   knockoutMatchId: string | null
   isTied: boolean
   tiebreakWinnerId: string | null
+  /** Letzter Wurf gespielt (Siegerehrung am Tablet). */
+  finishedAt: string | null
+  /** „Spiel beenden“ bzw. automatisch beendet (P2-14, E-06) – erst dann zählt es in der Rangliste. */
+  closedAt: string | null
+  autoClosed: boolean
+}
+
+export interface PlayingPlayer {
+  playerId: string
+  boardId: string
+  boardNumber: number
+}
+
+export interface AutoClosedNotice {
+  gameId: string
+  boardId: string
+  boardNumber: number
+  closedAt: string
 }
 
 export interface KnockoutMatch {
@@ -687,6 +707,34 @@ export const api = {
     }
     return (await response.json()) as Game
   },
+  /** „Spiel beenden“ am Tablet (P2-14). */
+  closeTabletGame: async (eventId: string, clientDeviceId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/devices/${clientDeviceId}/games/close`, { method: 'POST' })
+    if (!response.ok) {
+      const message = await response.json().catch(() => `API returned ${response.status}`)
+      throw new Error(typeof message === 'string' ? message : `API returned ${response.status}`)
+    }
+    return (await response.json()) as Game
+  },
+  /** Wer spielt gerade an welchem Board (P2-06). */
+  getPlayingPlayers: async (eventId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/players/playing`)
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as PlayingPlayer[]
+  },
+  /** Spieler des letzten Spiels am Board, auch eines abgebrochenen (P2-07). */
+  getLastPlayers: async (boardId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/boards/${boardId}/last-players`)
+    if (response.status === 404) return []
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as PairingPlayer[]
+  },
+  getAutoClosedNotices: (eventId: string) => request<AutoClosedNotice[]>(`/api/events/${eventId}/notices/auto-closed`),
+  acknowledgeAutoClosedNotice: (eventId: string, gameId: string) =>
+    fetch(`${API_BASE_URL}/api/events/${eventId}/notices/auto-closed/${gameId}/ack`, {
+      method: 'POST',
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }),
   cancelTabletGame: async (eventId: string, clientDeviceId: string) => {
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/devices/${clientDeviceId}/games/cancel`, {
       method: 'POST',

@@ -168,8 +168,10 @@ public static class KnockoutEndpoints
                 return Results.Conflict($"{busyPlayerName} spielt bereits an einem anderen Board.");
 
             var game = new Game(tournamentId, request.BoardId, GameMode.Highscore, rounds, null, [match.Player1Id.Value, match.Player2Id.Value], match.Id);
+            var autoClosed = await GameClosing.PrepareBoardForNewGameAsync(db, board, [match.Player1Id.Value, match.Player2Id.Value]);
             db.Games.Add(game);
             await db.SaveChangesAsync();
+            await GameClosing.BroadcastAsync(autoClosed, db, hub);
 
             var dto = await GameEndpoints.ToDtoAsync(game, db);
             await hub.Clients.Group(GameHub.BoardGroupName(request.BoardId)).SendAsync("gameStarted", dto);

@@ -326,7 +326,7 @@ function GameDisplay({
     textAlign: 'center',
     background: secondary,
     color: primary,
-    fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'var(--lpd-font)',
   }
 
   const connectionDot: React.CSSProperties = {
@@ -709,10 +709,10 @@ function GameDisplay({
  * these run unattended on Leinwand/board displays, so a bad customer
  * color pairing needs to self-correct rather than just look broken.
  */
-export function brandingColors(branding: EventBranding | null | undefined): { primary: string; secondary: string } {
-  const secondary = branding?.secondaryColor ?? DEFAULT_SECONDARY
-  const primary = ensureReadableText(secondary, branding?.primaryColor ?? DEFAULT_PRIMARY)
-  return { primary, secondary }
+export function brandingColors(_branding?: EventBranding | null): { primary: string; secondary: string } {
+  // Seit E-32 (01.12.2026) keine Kundenfarben mehr: alle Ansichten laufen im
+  // festen LPD-Design. Das Kundenlogo bleibt (useBranding liefert es weiter).
+  return { primary: DEFAULT_PRIMARY, secondary: DEFAULT_SECONDARY }
 }
 
 export function useBranding(eventId: string | undefined, refreshSignal?: unknown) {
@@ -893,11 +893,11 @@ export function GreenscreenView({ boardId }: { boardId: string }) {
         alignItems: 'center',
         justifyContent: 'center',
         background: CHROMA_KEY_GREEN,
-        fontFamily: 'system-ui, "Segoe UI", Roboto, sans-serif',
+        fontFamily: 'var(--lpd-font)',
       }}
     >
       {currentEntry && (
-        <div style={{ textAlign: 'center', color: '#0b0a09' }}>
+        <div style={{ textAlign: 'center', color: '#050608' }}>
           <p data-testid="greenscreen-player" style={{ margin: 0, fontSize: 'clamp(1.5rem, 4vw, 2.5rem)', fontWeight: 700 }}>
             {currentEntry.playerName}
           </p>

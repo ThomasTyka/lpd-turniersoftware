@@ -108,7 +108,9 @@ export function DevicePairing({
   // may assign it a board directly - poll for that so it can prompt a
   // one-tap confirmation instead of just sitting there unresponsive.
   useEffect(() => {
-    if (pairing) return
+    // Nur wenn sicher feststeht, dass das Gerät nicht gekoppelt ist – nicht
+    // schon, während die Kopplung noch abgefragt wird (undefined).
+    if (pairing !== null) return
 
     let cancelled = false
     const interval = setInterval(() => {
@@ -131,7 +133,10 @@ export function DevicePairing({
   // Regie-driven assignment itself is picked up by the poll above, not
   // by this effect.
   useEffect(() => {
-    if (pairing) return
+    // Nur melden, wenn sicher feststeht, dass das Gerät nicht gekoppelt ist –
+    // sonst meldete sich jedes gekoppelte Tablet/Monitor bei jedem Laden kurz
+    // als „wartet auf Zuweisung“ (45 s in der Liste der Turnierleitung).
+    if (pairing !== null) return
 
     let cancelled = false
     const announce = () => {

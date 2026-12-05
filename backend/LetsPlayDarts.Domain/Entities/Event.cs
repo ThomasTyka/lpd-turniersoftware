@@ -42,6 +42,20 @@ public partial class Event
     /// </summary>
     public string? LogoPath { get; private set; }
 
+    /// <summary>Optionale Notiz fürs Team (P1-20), erscheint im Dashboard der Turnierleitung.</summary>
+    public string? Note { get; private set; }
+
+    public const int MaxNoteLength = 2000;
+
+    /// <summary>Setzt die Notiz fürs Team; leer = keine Notiz.</summary>
+    public void SetNote(string? note)
+    {
+        var trimmed = note?.Trim();
+        if (trimmed is { Length: > MaxNoteLength })
+            throw new ArgumentException($"Die Notiz darf höchstens {MaxNoteLength} Zeichen lang sein.", nameof(note));
+        Note = string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
     private readonly List<Player> _players = [];
     public IReadOnlyCollection<Player> Players => _players;
 

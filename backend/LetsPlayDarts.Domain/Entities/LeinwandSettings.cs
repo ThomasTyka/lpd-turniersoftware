@@ -21,6 +21,35 @@ public class LeinwandSettings
     /// </summary>
     public string? PinnedScene { get; private set; }
 
+    // ---- Leinwand-Startwerte (P1-21, P4-40): gespeichert ab Paket 1b,
+    //      angewendet von der Leinwand mit Paket 4 ----
+
+    public const string OutputTv = "TV";
+    public const string OutputBeamer = "Beamer";
+
+    /// <summary>Ausgabe „TV“ oder „Beamer“ (P4-40, ersetzt hell/dunkel).</summary>
+    public string Output { get; private set; } = OutputTv;
+
+    /// <summary>Tempo der Rangliste: Sekunden pro Seite/Schritt.</summary>
+    public int ScrollSeconds { get; private set; } = 8;
+
+    /// <summary>Schrittweite der Rangliste: Zeilen pro Schritt.</summary>
+    public int ScrollStepRows { get; private set; } = 5;
+
+    public void SetStartValues(string output, int scrollSeconds, int scrollStepRows)
+    {
+        if (output != OutputTv && output != OutputBeamer)
+            throw new ArgumentException("Ausgabe muss „TV“ oder „Beamer“ sein.", nameof(output));
+        if (scrollSeconds is < 2 or > 120)
+            throw new ArgumentException("Das Tempo muss zwischen 2 und 120 Sekunden liegen.", nameof(scrollSeconds));
+        if (scrollStepRows is < 1 or > 50)
+            throw new ArgumentException("Die Schrittweite muss zwischen 1 und 50 Zeilen liegen.", nameof(scrollStepRows));
+
+        Output = output;
+        ScrollSeconds = scrollSeconds;
+        ScrollStepRows = scrollStepRows;
+    }
+
     private LeinwandSettings()
     {
     }

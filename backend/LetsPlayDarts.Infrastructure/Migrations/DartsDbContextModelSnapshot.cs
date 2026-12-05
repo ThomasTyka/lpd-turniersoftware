@@ -134,6 +134,9 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("PlannedBoardCount")
                         .HasColumnType("INTEGER");
 
@@ -287,8 +290,18 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<int>("IntervalSeconds")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Output")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PinnedScene")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("ScrollSeconds")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ScrollStepRows")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("EventId");
 
@@ -353,13 +366,22 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("CeremonyHoldSeconds")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("EventId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("FinalPlaces")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("KnockoutPhaseOverride")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("QualificationBestOf")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SoundEnabled")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")

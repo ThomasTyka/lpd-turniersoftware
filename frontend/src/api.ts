@@ -36,6 +36,8 @@ export interface EventSummary {
   primaryColor: string | null
   secondaryColor: string | null
   logoPath: string | null
+  /** Notiz fürs Team (P1-20). */
+  note: string | null
 }
 
 export interface EventBranding {
@@ -154,6 +156,16 @@ export interface LeinwandSettings {
   activeScenes: LeinwandScene[]
   intervalSeconds: number
   pinnedScene: LeinwandScene | null
+  /** Leinwand-Startwerte (P1-21, P4-40) – angewendet ab Paket 4. */
+  output?: 'TV' | 'Beamer'
+  scrollSeconds?: number
+  scrollStepRows?: number
+}
+
+export interface LeinwandStartValues {
+  output: 'TV' | 'Beamer'
+  scrollSeconds: number
+  scrollStepRows: number
 }
 
 export interface GameSettings {
@@ -169,6 +181,10 @@ export interface Tournament {
   status: string
   qualificationBestOf: number | null
   knockoutPhaseOverride: string | null
+  /** P1-21: Finalplätze (bis Finalstart), Haltezeit Siegerehrung in s, Sound. */
+  finalPlaces: number
+  ceremonyHoldSeconds: number
+  soundEnabled: boolean
 }
 
 export interface TournamentOverview {
@@ -290,6 +306,26 @@ export interface EventDetail extends EventSummary {
   players: Player[]
   boards: Board[]
   tournaments: Tournament[]
+  teams?: Team[]
+}
+
+/** P1-22: eine bereits zugeordnete Zeile aus der Import-Datei. */
+export interface ImportPlayerRow {
+  line: number
+  firstName: string
+  lastName: string
+  nickname: string
+  team: string
+}
+
+export interface ImportPlayersResult {
+  totalRows: number
+  created: number
+  skipped: number
+  skippedRows: { line: number; name: string; reason: string }[]
+  teamsCreated: number
+  playersInEvent: number
+  teamsInEvent: number
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -347,9 +383,9 @@ export const api = {
   logout: clearToken,
   listEvents: () => request<EventSummary[]>('/api/events'),
   getEvent: (id: string) => request<EventDetail>(`/api/events/${id}`),
-  createEvent: (body: { name: string; customerName: string; eventDate: string; location: string; plannedBoardCount?: number }) =>
+  createEvent: (body: { name: string; customerName: string; eventDate: string; location: string; plannedBoardCount?: number; note?: string }) =>
     request<EventSummary>('/api/events', { method: 'POST', body: JSON.stringify(body) }),
-  updateEvent: (eventId: string, body: { name: string; customerName: string; eventDate: string; location: string }) =>
+  updateEvent: (eventId: string, body: { name: string; customerName: string; eventDate: string; location: string; note: string | null }) =>
     request<EventSummary>(`/api/events/${eventId}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteEvent: (eventId: string) =>
     fetch(`${API_BASE_URL}/api/events/${eventId}`, {
@@ -391,11 +427,12 @@ export const api = {
     formData.append('file', file)
     return requestForm<EventSummary>(`/api/events/${eventId}/logo`, formData)
   },
-  importPlayersCsv: (eventId: string, file: File) => {
-    const formData = new FormData()
-    formData.append('file', file)
-    return requestForm<{ created: number; skipped: number; players: Player[] }>(`/api/events/${eventId}/players/import`, formData)
-  },
+  /** P1-22: zugeordnete Zeilen importieren; Antwort mit Zusammenfassung und Gründen. */
+  importPlayerRows: (eventId: string, rows: ImportPlayerRow[]) =>
+    request<ImportPlayersResult>(`/api/events/${eventId}/players/import-rows`, {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
+    }),
   exportPlayersCsv: async (eventId: string, eventName: string) => {
     const token = getToken()
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/players/export`, {
@@ -446,6 +483,18 @@ export const api = {
     fetch(`${API_BASE_URL}/api/events/${eventId}/tournaments/${tournamentId}`, {
       method: 'DELETE',
       headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }),
+  /** P1-21: Finalplätze (nur bis Finalstart), Haltezeit, Sound. */
+  setTournamentEventSettings: (eventId: string, tournamentId: string, body: { finalPlaces: number; ceremonyHoldSeconds: number; soundEnabled: boolean }) =>
+    request<Tournament>(`/api/events/${eventId}/tournaments/${tournamentId}/event-settings`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  /** P1-21: Leinwand-Startwerte (Ausgabe, Tempo, Schrittweite). */
+  setLeinwandStartValues: (eventId: string, body: LeinwandStartValues) =>
+    request<LeinwandSettings>(`/api/events/${eventId}/leinwand-startwerte`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
     }),
   setQualificationBestOf: (eventId: string, tournamentId: string, qualificationBestOf: number | null) =>
     request<Tournament>(`/api/events/${eventId}/tournaments/${tournamentId}/qualification-best-of`, {

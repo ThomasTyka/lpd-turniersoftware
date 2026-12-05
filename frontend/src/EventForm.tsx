@@ -12,6 +12,7 @@ export function EventForm({ onCreated }: { onCreated: () => void }) {
   const [eventDate, setEventDate] = useState('')
   const [location, setLocation] = useState('')
   const [plannedBoardCount, setPlannedBoardCount] = useState('')
+  const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [createdEventId, setCreatedEventId] = useState<string | null>(null)
@@ -28,6 +29,7 @@ export function EventForm({ onCreated }: { onCreated: () => void }) {
     setEventDate('')
     setLocation('')
     setPlannedBoardCount('')
+    setNote('')
     setCreatedEventId(null)
     setBranding(null)
     onCreated()
@@ -44,6 +46,7 @@ export function EventForm({ onCreated }: { onCreated: () => void }) {
         eventDate,
         location,
         plannedBoardCount: plannedBoardCount ? Number(plannedBoardCount) : undefined,
+        note: note.trim() || undefined,
       })
       setCreatedEventId(created.id)
       setCreatedEventName(created.name)
@@ -109,6 +112,20 @@ export function EventForm({ onCreated }: { onCreated: () => void }) {
           />
         </label>
       </div>
+      <label style={fieldStyle}>
+        Notiz fürs Team (optional)
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          maxLength={2000}
+          placeholder="z. B. Aufbau ab 14 Uhr, Eingang über Halle B"
+          style={{ resize: 'vertical' }}
+        />
+      </label>
+      <p style={{ margin: 0, fontSize: '0.75rem', color: '#8f99a3' }}>
+        Das Turnier wird mit angelegt (Highscore, 5 Runden, beste 3, 16 Finalplätze) – alles danach unter „Turnier“ änderbar.
+      </p>
       <button type="submit" className="primary" disabled={submitting} style={{ alignSelf: 'flex-start' }}>
         {submitting ? 'Wird angelegt…' : 'Event anlegen'}
       </button>

@@ -37,6 +37,40 @@ public class Tournament
     /// </summary>
     public string? KnockoutPhaseOverride { get; private set; }
 
+    // ---- Einstellungen aus P1-21 (Startwerte Thomas 05.12.2026) ----
+
+    public const int DefaultFinalPlaces = 16;
+    public const int DefaultCeremonyHoldSeconds = 60;
+
+    /// <summary>Wie viele Spieler ins Finale kommen (P1-21). Nur bis zum Finalstart änderbar.</summary>
+    public int FinalPlaces { get; private set; } = DefaultFinalPlaces;
+
+    /// <summary>Wie lange die Siegerehrung stehen bleibt, in Sekunden (P1-21, Standard 60 s).</summary>
+    public int CeremonyHoldSeconds { get; private set; } = DefaultCeremonyHoldSeconds;
+
+    /// <summary>Sound für Siegerehrung/Finalstart (D-07, Standard aus).</summary>
+    public bool SoundEnabled { get; private set; }
+
+    public bool FinalHasStarted => Status is TournamentStatus.FinalStarted or TournamentStatus.Finished;
+
+    /// <summary>
+    /// Ändert Finalplätze, Haltezeit und Sound (P1-21: alles im Turnier
+    /// änderbar, Finalplätze nur bis zum Finalstart).
+    /// </summary>
+    public void SetEventSettings(int finalPlaces, int ceremonyHoldSeconds, bool soundEnabled)
+    {
+        if (finalPlaces < 2)
+            throw new ArgumentException("Es müssen mindestens 2 Finalplätze sein.", nameof(finalPlaces));
+        if (ceremonyHoldSeconds is < 5 or > 600)
+            throw new ArgumentException("Die Haltezeit muss zwischen 5 und 600 Sekunden liegen.", nameof(ceremonyHoldSeconds));
+        if (finalPlaces != FinalPlaces && FinalHasStarted)
+            throw new InvalidOperationException("Die Finalplätze lassen sich nach dem Finalstart nicht mehr ändern.");
+
+        FinalPlaces = finalPlaces;
+        CeremonyHoldSeconds = ceremonyHoldSeconds;
+        SoundEnabled = soundEnabled;
+    }
+
     private Tournament()
     {
     }

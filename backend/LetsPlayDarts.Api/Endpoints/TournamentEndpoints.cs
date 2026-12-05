@@ -24,10 +24,12 @@ public static class TournamentEndpoints
             if (eventEntity is null)
                 return Results.NotFound();
 
-            // Multiple tournaments can run side by side in one event (each
-            // with its own players/boards, managed by the Regie - see
-            // "Mehrere Turniere" requirement). Superseded ADR-001, which
-            // restricted events to a single active tournament.
+            // E-03: genau ein Turnier pro Event. Neue Events bekommen es beim
+            // Anlegen automatisch; ein zweites wird abgelehnt. (Ältere Events
+            // mit mehreren Turnieren bleiben unangetastet.)
+            if (eventEntity.Tournaments.Count > 0)
+                return Results.Conflict("Pro Event gibt es genau ein Turnier – es ist bereits angelegt.");
+
             try
             {
                 var qualificationSettings = new GameSettings(request.QualificationMode, request.QualificationStartScore, request.QualificationRounds);
@@ -159,6 +161,29 @@ public static class TournamentEndpoints
             catch (ArgumentException ex)
             {
                 return Results.BadRequest(ex.Message);
+            }
+        });
+
+        // P1-21: Finalplätze (bis Finalstart), Haltezeit Siegerehrung, Sound.
+        tournaments.MapPut("/{id:guid}/event-settings", async (Guid eventId, Guid id, SetTournamentEventSettingsRequest request, DartsDbContext db) =>
+        {
+            var tournament = await db.Tournaments.FirstOrDefaultAsync(t => t.Id == id);
+            if (tournament is null)
+                return Results.NotFound();
+
+            try
+            {
+                tournament.SetEventSettings(request.FinalPlaces, request.CeremonyHoldSeconds, request.SoundEnabled);
+                await db.SaveChangesAsync();
+                return Results.Ok(tournament);
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.Conflict(ex.Message);
             }
         });
 
@@ -322,6 +347,8 @@ public record CreateTournamentRequest(
     int? QualificationBestOf = null);
 
 public record SetQualificationBestOfRequest(int? QualificationBestOf);
+
+public record SetTournamentEventSettingsRequest(int FinalPlaces, int CeremonyHoldSeconds, bool SoundEnabled);
 
 public record SetTournamentStatusRequest(TournamentStatus Status);
 

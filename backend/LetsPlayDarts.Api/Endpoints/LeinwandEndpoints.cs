@@ -50,6 +50,32 @@ public static class LeinwandEndpoints
             return Results.Ok(dto);
         }).RequireAuthorization();
 
+        // P1-21: Leinwand-Startwerte (Ausgabe TV/Beamer, Tempo, Schrittweite).
+        // Gespeichert ab Paket 1b, angewendet von der Leinwand in Paket 4.
+        events.MapPut("/leinwand-startwerte", async (Guid eventId, LeinwandStartValuesRequest request, DartsDbContext db, IHubContext<GameHub> hub) =>
+        {
+            var settings = await db.LeinwandSettings.FirstOrDefaultAsync(s => s.EventId == eventId);
+            if (settings is null)
+            {
+                settings = new LeinwandSettings(eventId);
+                db.LeinwandSettings.Add(settings);
+            }
+
+            try
+            {
+                settings.SetStartValues(request.Output, request.ScrollSeconds, request.ScrollStepRows);
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(ex.Message);
+            }
+
+            await db.SaveChangesAsync();
+            var dto = ToDto(settings);
+            await hub.Clients.Group(GameHub.LeinwandGroupName(eventId)).SendAsync("leinwandSettingsUpdated", dto);
+            return Results.Ok(dto);
+        }).RequireAuthorization();
+
         // Anonymous - qualification leaderboard for the Leinwand's
         // "Vorrunden-Rangliste" scene. Events can run multiple tournaments
         // side by side; this picks whichever is currently Running, since
@@ -71,9 +97,17 @@ public static class LeinwandEndpoints
     }
 
     private static LeinwandSettingsDto ToDto(LeinwandSettings settings) =>
-        new(settings.ActiveScenes, settings.IntervalSeconds, settings.PinnedScene);
+        new(settings.ActiveScenes, settings.IntervalSeconds, settings.PinnedScene, settings.Output, settings.ScrollSeconds, settings.ScrollStepRows);
 }
 
-public record LeinwandSettingsDto(IReadOnlyList<string> ActiveScenes, int IntervalSeconds, string? PinnedScene);
+public record LeinwandSettingsDto(
+    IReadOnlyList<string> ActiveScenes,
+    int IntervalSeconds,
+    string? PinnedScene,
+    string Output,
+    int ScrollSeconds,
+    int ScrollStepRows);
+
+public record LeinwandStartValuesRequest(string Output, int ScrollSeconds, int ScrollStepRows);
 
 public record LeinwandSettingsRequest(IReadOnlyList<string> ActiveScenes, int IntervalSeconds, string? PinnedScene);

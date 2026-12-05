@@ -3,6 +3,7 @@ using LetsPlayDarts.Api.Realtime;
 using LetsPlayDarts.Domain;
 using LetsPlayDarts.Domain.Entities;
 using LetsPlayDarts.Domain.Enums;
+using LetsPlayDarts.Domain.ValueObjects;
 using LetsPlayDarts.Infrastructure;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,15 @@ public static class EventEndpoints
 {
     private static readonly string[] AllowedLogoContentTypes = ["image/png", "image/jpeg", "image/svg+xml"];
 
+    /// <summary>Startwerte (Thomas 05.12.2026): Highscore, 5 Runden, beste 3; Finale Highscore 5 Runden.</summary>
+    public const int DefaultRounds = 5;
+    public const int DefaultBestOf = 3;
+
+    public static Tournament CreateDefaultTournament() => new(
+        new GameSettings(GameMode.Highscore, rounds: DefaultRounds),
+        new GameSettings(GameMode.Highscore, rounds: DefaultRounds),
+        DefaultBestOf);
+
     public static void MapEventEndpoints(this WebApplication app)
     {
         var events = app.MapGroup("/api/events").RequireAuthorization();
@@ -22,8 +32,12 @@ public static class EventEndpoints
             try
             {
                 var newEvent = new Event(request.Name, request.CustomerName, request.EventDate, request.Location, request.PlannedBoardCount);
+                newEvent.SetNote(request.Note);
                 for (var number = 1; number <= (request.PlannedBoardCount ?? 0); number++)
                     newEvent.AddBoard(new Board(number));
+                // E-03: genau ein Turnier pro Event – entsteht gleich mit,
+                // mit den Startwerten aus P1-21 (alles danach änderbar).
+                newEvent.AddTournament(CreateDefaultTournament());
                 db.Events.Add(newEvent);
                 await db.SaveChangesAsync();
                 return Results.Created($"/api/events/{newEvent.Id}", newEvent);
@@ -74,6 +88,7 @@ public static class EventEndpoints
             try
             {
                 eventEntity.Edit(request.Name, request.CustomerName, request.EventDate, request.Location);
+                eventEntity.SetNote(request.Note);
                 await db.SaveChangesAsync();
                 return Results.Ok(eventEntity);
             }
@@ -156,57 +171,23 @@ public static class EventEndpoints
             return Results.NoContent();
         });
 
-        // CSV-Import der Spielerliste ("CSV-Import/-Export der Spieler" - im
-        // Projektplan gefordert, im alten System vorhanden, bei uns bisher
-        // gefehlt). Erwartet eine Kopfzeile (Vorname,Nachname,Spitzname) -
-        // fehlerhafte Zeilen (leerer Vor-/Nachname) werden übersprungen statt
-        // den ganzen Import abzubrechen, damit eine einzelne Tippfehlerzeile
-        // nicht die restliche Liste blockiert.
-        events.MapPost("/{id:guid}/players/import", async (Guid id, IFormFile file, DartsDbContext db) =>
+        // P1-22: Spieler-Import. Die Datei (CSV mit Komma/Semikolon oder Excel)
+        // liest die Turnierleitung im Browser und ordnet die Spalten zu; hier
+        // kommen nur noch die Zeilen an. Doppelte Namen: der erste zählt, weitere
+        // werden mit Grund übersprungen (E-26). Die Team-Spalte wird über das
+        // vorhandene Team-Modell gespeichert (Teams in v2 ausgeblendet, E-01).
+        // Ersetzt den früheren CSV-Import mit festen Spalten (E-34).
+        events.MapPost("/{id:guid}/players/import-rows", async (Guid id, ImportPlayerRowsRequest request, DartsDbContext db) =>
         {
-            // Same as above - AddPlayer's duplicate check needs Players loaded.
-            var eventEntity = await db.Events.Include(e => e.Players).FirstOrDefaultAsync(e => e.Id == id);
+            var eventEntity = await db.Events
+                .Include(e => e.Players)
+                .Include(e => e.Teams)
+                .FirstOrDefaultAsync(e => e.Id == id);
             if (eventEntity is null)
                 return Results.NotFound();
 
-            if (file.Length == 0)
-                return Results.BadRequest("CSV-Datei ist leer.");
-
-            using var reader = new StreamReader(file.OpenReadStream());
-            var lines = (await reader.ReadToEndAsync())
-                .Split('\n')
-                .Select(l => l.Trim().TrimEnd('\r'))
-                .Where(l => l.Length > 0)
-                .ToList();
-
-            if (lines.Count > 0 && lines[0].Contains("Vorname", StringComparison.OrdinalIgnoreCase))
-                lines.RemoveAt(0);
-
-            var created = new List<Player>();
-            var skipped = 0;
-
-            foreach (var line in lines)
-            {
-                var columns = line.Split(',').Select(c => c.Trim().Trim('"')).ToArray();
-                var firstName = columns.ElementAtOrDefault(0);
-                var lastName = columns.ElementAtOrDefault(1);
-                var nickname = columns.ElementAtOrDefault(2);
-
-                try
-                {
-                    var player = new Player(firstName ?? "", lastName ?? "", string.IsNullOrWhiteSpace(nickname) ? null : nickname);
-                    eventEntity.AddPlayer(player);
-                    created.Add(player);
-                }
-                catch (ArgumentException)
-                {
-                    skipped++;
-                }
-            }
-
-            await db.SaveChangesAsync();
-            return Results.Ok(new ImportPlayersResultDto(created.Count, skipped, created));
-        }).DisableAntiforgery();
+            return Results.Ok(await PlayerImport.ImportAsync(eventEntity, request, db));
+        });
 
         // CSV-Export der Spielerliste - Gegenstück zum Import, gleiches
         // Spaltenformat, damit eine exportierte Datei direkt wieder
@@ -509,13 +490,12 @@ public static class EventEndpoints
 
 public record SetEventStatusRequest(EventStatus Status);
 
-public record CreateEventRequest(string Name, string CustomerName, DateTime EventDate, string Location, int? PlannedBoardCount = null);
+public record CreateEventRequest(string Name, string CustomerName, DateTime EventDate, string Location, int? PlannedBoardCount = null, string? Note = null);
 
-public record EditEventRequest(string Name, string CustomerName, DateTime EventDate, string Location);
+public record EditEventRequest(string Name, string CustomerName, DateTime EventDate, string Location, string? Note = null);
 
 public record CreatePlayerRequest(string FirstName, string LastName, string? Nickname);
 
-public record ImportPlayersResultDto(int Created, int Skipped, List<Player> Players);
 
 public record CreateBoardRequest(int Number, string? LocationDescription, string? Name = null);
 

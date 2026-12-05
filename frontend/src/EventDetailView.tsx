@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   api,
   type Board,
@@ -17,6 +17,9 @@ import {
 } from './api'
 import { BoardOverview, type BoardOverviewStats } from './BoardOverview'
 import { DevicesOverview } from './DevicesOverview'
+import { useShowLegacyModes, useShowStage2Monitors } from './legacyModes'
+import { PlayerImportDialog } from './PlayerImportDialog'
+import { TournamentEventSettings } from './TournamentEventSettings'
 import { LogoPanel } from './LogoPanel'
 import { DatePicker } from './DatePicker'
 import { GamePanel } from './GamePanel'
@@ -65,7 +68,7 @@ const NAV_ITEMS: { id: Section; label: string }[] = [
   { id: 'teams', label: 'Teams' },
   { id: 'leinwand', label: 'Leinwand' },
   { id: 'devices', label: 'Geräte' },
-  { id: 'tournaments', label: 'Turniere' },
+  { id: 'tournaments', label: 'Turnier' },
   { id: 'branding', label: 'Logo' },
 ]
 
@@ -155,6 +158,7 @@ function EventEditForm({ event, onSaved, onCancel }: { event: EventDetail; onSav
   const [customerName, setCustomerName] = useState(event.customerName)
   const [eventDate, setEventDate] = useState(event.eventDate.slice(0, 16))
   const [location, setLocation] = useState(event.location)
+  const [note, setNote] = useState(event.note ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -163,7 +167,7 @@ function EventEditForm({ event, onSaved, onCancel }: { event: EventDetail; onSav
     setError(null)
     setSaving(true)
     try {
-      await api.updateEvent(event.id, { name, customerName, eventDate, location })
+      await api.updateEvent(event.id, { name, customerName, eventDate, location, note: note.trim() || null })
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -197,6 +201,10 @@ function EventEditForm({ event, onSaved, onCancel }: { event: EventDetail; onSav
           <input value={location} onChange={(e) => setLocation(e.target.value)} required />
         </label>
       </div>
+      <label style={eventEditFieldStyle}>
+        Notiz fürs Team (erscheint im Dashboard)
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} style={{ resize: 'vertical' }} />
+      </label>
       <div style={{ display: 'flex', gap: '0.6rem' }}>
         <button type="button" onClick={onCancel} disabled={saving}>
           Abbrechen
@@ -432,6 +440,9 @@ export function EventDetailView({
   const [leaderboardRefreshSignal, setLeaderboardRefreshSignal] = useState(0)
   const [section, setSection] = useState<Section>(initialSection ?? 'dashboard')
   const [creatingPlayers, setCreatingPlayers] = useState(false)
+  const [importingPlayers, setImportingPlayers] = useState(false)
+  const [showLegacy] = useShowLegacyModes()
+  const [showStage2] = useShowStage2Monitors()
   const [playerSearch, setPlayerSearch] = useState('')
   const [editingEvent, setEditingEvent] = useState(false)
   const [stats, setStats] = useState<BoardOverviewStats | null>(null)
@@ -483,7 +494,8 @@ export function EventDetailView({
       <Sidebar
         primary={primary}
         activeEventCard={{ name: event.name, customerName: event.customerName }}
-        navItems={NAV_ITEMS.map((item) => ({
+        /* E-01: Reiter Teams nur mit Schalter „X01 und Teams anzeigen“ */
+        navItems={NAV_ITEMS.filter((item) => item.id !== 'teams' || showLegacy).map((item) => ({
           id: item.id,
           label: item.label,
           icon: <NavIcon section={item.id} />,
@@ -504,12 +516,24 @@ export function EventDetailView({
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: TEXT_MUTED }}>
               {event.customerName} — {event.location} · {new Date(event.eventDate).toLocaleDateString('de-DE')}
               {event.plannedBoardCount !== null && ` · Geplante Boards: ${event.plannedBoardCount}`}
+              {/* P1-22: Gesamtzahl Spieler (und mit Schalter Teams) immer sichtbar */}
+              <strong data-testid="player-count" style={{ color: TEXT }}>{` · ${event.players.length} Spieler`}</strong>
+              {showLegacy && (event.teams?.length ?? 0) > 0 && ` · ${event.teams?.length} Teams`}
             </p>
           </div>
           <span style={pillStyle(event.status === 'Active' ? 'on' : event.status === 'Draft' ? 'warn' : 'off')}>{STATUS_LABELS[event.status] ?? event.status}</span>
         </div>
 
-        {creatingPlayers ? (
+        {importingPlayers ? (
+          <PlayerImportDialog
+            eventId={event.id}
+            onImported={reload}
+            onClose={() => {
+              setImportingPlayers(false)
+              reload()
+            }}
+          />
+        ) : creatingPlayers ? (
           <BulkPlayerForm
             eventId={event.id}
             onDone={() => {
@@ -522,6 +546,18 @@ export function EventDetailView({
           <>
         {section === 'dashboard' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {/* P1-20: Notiz fürs Team */}
+            {event.note && (
+              <div
+                data-testid="event-note"
+                style={{ border: '1px solid #f4c52d', background: 'rgba(244,197,45,0.08)', borderRadius: '0.7rem', padding: '0.75rem 1rem', whiteSpace: 'pre-wrap', fontSize: '0.9rem' }}
+              >
+                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#f4c52d', fontWeight: 700, marginBottom: '0.3rem' }}>
+                  Notiz fürs Team
+                </div>
+                {event.note}
+              </div>
+            )}
             <AutoClosedNotices eventId={event.id} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(11rem, 1fr))', gap: '0.8rem' }}>
               <StatTile label="Boards live" value={stats ? `${stats.boardsLive}` : '—'} unit={stats ? `/ ${stats.boardsTotal}` : undefined} />
@@ -631,7 +667,7 @@ export function EventDetailView({
                 <h2 style={panelTitleStyle}>Spieler</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
                   <span style={{ fontSize: '0.75rem', color: TEXT_FAINT }}>{event.players.length} gesamt</span>
-                  <PlayerCsvControls eventId={event.id} eventName={event.name} onImported={reload} />
+                  <PlayerCsvControls eventId={event.id} eventName={event.name} onImport={() => setImportingPlayers(true)} />
                   <button type="button" className="primary" onClick={() => setCreatingPlayers(true)}>
                     + Spieler hinzufügen
                   </button>
@@ -696,27 +732,33 @@ export function EventDetailView({
             {/* P1-32: Tablets pro Board. Tablets wählen ihr Board selbst über die Nummer (P1-31, E-36) –
                 der frühere Bereich „Tablet pairen“ mit QR-Code ist entfallen. */}
             <DevicesOverview eventId={event.id} />
-            <h3 style={{ ...sectionHeadingStyle(), margin: '0.6rem 0 0' }}>Board-Monitore (Stufe 2)</h3>
-            <div style={panelStyle()}>
-              <div style={panelHeadStyle()}>
-                <h2 style={panelTitleStyle}>Board-Monitor öffnen</h2>
-              </div>
-              <div style={{ padding: '0.9rem 1.1rem' }}>
-                <BoardMonitorLink eventId={event.id} />
-              </div>
-            </div>
-            <div style={panelStyle()}>
-              <div style={panelHeadStyle()}>
-                <h2 style={panelTitleStyle}>Warten auf Zuweisung</h2>
-              </div>
-              <UnassignedDevices eventId={event.id} boards={event.boards} />
-            </div>
-            <div style={panelStyle()}>
-              <div style={panelHeadStyle()}>
-                <h2 style={panelTitleStyle}>Gekoppelte Board-Monitore</h2>
-              </div>
-              <DeviceList eventId={event.id} />
-            </div>
+            {/* Stufe 2 (S-01, S-03): Board-Monitore nur mit Schalter „Board-Monitore (Stufe 2) anzeigen“
+                (Reiter Turnier → Einstellungen), Entscheidung Thomas 05.12.2026. */}
+            {showStage2 && (
+              <>
+                <h3 style={{ ...sectionHeadingStyle(), margin: '0.6rem 0 0' }}>Board-Monitore (Stufe 2)</h3>
+                <div style={panelStyle()}>
+                  <div style={panelHeadStyle()}>
+                    <h2 style={panelTitleStyle}>Board-Monitor öffnen</h2>
+                  </div>
+                  <div style={{ padding: '0.9rem 1.1rem' }}>
+                    <BoardMonitorLink eventId={event.id} />
+                  </div>
+                </div>
+                <div style={panelStyle()}>
+                  <div style={panelHeadStyle()}>
+                    <h2 style={panelTitleStyle}>Warten auf Zuweisung</h2>
+                  </div>
+                  <UnassignedDevices eventId={event.id} boards={event.boards} />
+                </div>
+                <div style={panelStyle()}>
+                  <div style={panelHeadStyle()}>
+                    <h2 style={panelTitleStyle}>Gekoppelte Board-Monitore</h2>
+                  </div>
+                  <DeviceList eventId={event.id} />
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -753,14 +795,17 @@ export function EventDetailView({
                 </div>
               </div>
             ))}
-            <div style={panelStyle()}>
-              <div style={panelHeadStyle()}>
-                <h2 style={panelTitleStyle}>Neues Turnier</h2>
+            {/* E-03: genau ein Turnier pro Event – anlegen nur, wenn (bei älteren Events) noch keins da ist */}
+            {event.tournaments.length === 0 && (
+              <div style={panelStyle()}>
+                <div style={panelHeadStyle()}>
+                  <h2 style={panelTitleStyle}>Turnier anlegen</h2>
+                </div>
+                <div style={{ padding: '0.9rem 1.1rem' }}>
+                  <TournamentForm eventId={event.id} onCreated={reload} />
+                </div>
               </div>
-              <div style={{ padding: '0.9rem 1.1rem' }}>
-                <TournamentForm eventId={event.id} onCreated={reload} />
-              </div>
-            </div>
+            )}
           </div>
         )}
 
@@ -884,52 +929,16 @@ function BulkPlayerForm({ eventId, onDone, onCancel }: { eventId: string; onDone
   )
 }
 
-function PlayerCsvControls({ eventId, eventName, onImported }: { eventId: string; eventName: string; onImported: () => void }) {
-  const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<{ created: number; skipped: number } | null>(null)
-  const [importing, setImporting] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  const handleFile = async (file: File) => {
-    setError(null)
-    setResult(null)
-    setImporting(true)
-    try {
-      const outcome = await api.importPlayersCsv(eventId, file)
-      setResult({ created: outcome.created, skipped: outcome.skipped })
-      onImported()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setImporting(false)
-    }
-  }
-
+/**
+ * P1-22: „Spieler importieren“ öffnet den Import-Dialog (Excel/CSV, Spalten
+ * zuordnen, Zusammenfassung mit Gründen). Der frühere CSV-Import mit festen
+ * Spalten ist entfallen (E-34); der CSV-Export bleibt.
+ */
+function PlayerCsvControls({ eventId, eventName, onImport }: { eventId: string; eventName: string; onImport: () => void }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap', fontSize: '0.85rem' }}>
-      {error && (
-        <p role="alert" style={{ color: DANGER, margin: 0 }}>
-          {error}
-        </p>
-      )}
-      {result && (
-        <span style={{ color: TEXT_MUTED }}>
-          {result.created} importiert{result.skipped > 0 ? `, ${result.skipped} übersprungen` : ''}
-        </span>
-      )}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,text/csv"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file) handleFile(file)
-          e.target.value = ''
-        }}
-      />
-      <button type="button" disabled={importing} onClick={() => fileInputRef.current?.click()}>
-        {importing ? 'Importiert…' : 'CSV importieren'}
+      <button type="button" data-testid="open-player-import" onClick={onImport}>
+        Spieler importieren
       </button>
       <button type="button" onClick={() => api.exportPlayersCsv(eventId, eventName)}>
         CSV exportieren
@@ -1139,6 +1148,7 @@ function TournamentTabs({
   leaderboardRefreshSignal: number
   onChanged: () => void
 }) {
+  const [showLegacy] = useShowLegacyModes()
   const isFinalStarted = tournament.status === 'FinalStarted'
   const availableTabs: TournamentTab[] = isFinalStarted
     ? ['status', 'leaderboard', 'games', 'knockout']
@@ -1172,6 +1182,9 @@ function TournamentTabs({
           <TournamentSection>
             <TournamentSettingsPanel eventId={event.id} tournament={tournament} onSaved={onChanged} />
           </TournamentSection>
+          <TournamentSection>
+            <TournamentEventSettings eventId={event.id} tournament={tournament} onSaved={onChanged} />
+          </TournamentSection>
         </>
       )}
 
@@ -1186,9 +1199,12 @@ function TournamentTabs({
               onBestOfSaved={onChanged}
             />
           </TournamentSection>
-          <TournamentSection>
-            <TeamLeaderboard eventId={event.id} tournamentId={tournament.id} refreshSignal={leaderboardRefreshSignal} />
-          </TournamentSection>
+          {/* E-01: Team-Rangliste nur mit Schalter „X01 und Teams anzeigen“ */}
+          {showLegacy && (
+            <TournamentSection>
+              <TeamLeaderboard eventId={event.id} tournamentId={tournament.id} refreshSignal={leaderboardRefreshSignal} />
+            </TournamentSection>
+          )}
         </>
       )}
 
@@ -1317,6 +1333,7 @@ function GameSettingsEditor({
   onSave: (body: { mode: 'Highscore' | 'X01'; startScore?: number; rounds?: number }) => Promise<unknown>
   onSaved: () => void
 }) {
+  const [showLegacy] = useShowLegacyModes()
   const [editing, setEditing] = useState(false)
   const [mode, setMode] = useState<'Highscore' | 'X01'>(settings.mode)
   const [rounds, setRounds] = useState(settings.rounds ? String(settings.rounds) : '8')
@@ -1383,7 +1400,8 @@ function GameSettingsEditor({
           Modus
           <select value={mode} onChange={(e) => setMode(e.target.value as 'Highscore' | 'X01')}>
             <option value="Highscore">Highscore</option>
-            <option value="X01">X01</option>
+            {/* E-01: X01 nur mit Schalter (oder wenn schon eingestellt) */}
+            {(showLegacy || settings.mode === 'X01') && <option value="X01">X01</option>}
           </select>
         </label>
         {mode === 'Highscore' ? (
@@ -2016,11 +2034,12 @@ function BoardForm({ eventId, onAdded }: { eventId: string; onAdded: () => void 
 }
 
 function TournamentForm({ eventId, onCreated }: { eventId: string; onCreated: () => void }) {
+  const [showLegacy] = useShowLegacyModes()
   const [qualificationMode, setQualificationMode] = useState<'Highscore' | 'X01'>('Highscore')
   const [qualificationRounds, setQualificationRounds] = useState('8')
   const [qualificationStartScore, setQualificationStartScore] = useState<'301' | '501'>('501')
   const [qualificationBestOf, setQualificationBestOf] = useState('3')
-  const [finalMode, setFinalMode] = useState<'Highscore' | 'X01'>('X01')
+  const [finalMode, setFinalMode] = useState<'Highscore' | 'X01'>('Highscore')
   const [finalRounds, setFinalRounds] = useState('8')
   const [finalStartScore, setFinalStartScore] = useState<'301' | '501'>('501')
   const [error, setError] = useState<string | null>(null)
@@ -2069,7 +2088,7 @@ function TournamentForm({ eventId, onCreated }: { eventId: string; onCreated: ()
             Modus
             <select value={qualificationMode} onChange={(e) => setQualificationMode(e.target.value as 'Highscore' | 'X01')}>
               <option value="Highscore">Highscore</option>
-              <option value="X01">X01</option>
+              {showLegacy && <option value="X01">X01</option>}
             </select>
           </label>
           {qualificationMode === 'Highscore' ? (
@@ -2109,7 +2128,7 @@ function TournamentForm({ eventId, onCreated }: { eventId: string; onCreated: ()
             Modus
             <select value={finalMode} onChange={(e) => setFinalMode(e.target.value as 'Highscore' | 'X01')}>
               <option value="Highscore">Highscore</option>
-              <option value="X01">X01</option>
+              {showLegacy && <option value="X01">X01</option>}
             </select>
           </label>
           {finalMode === 'Highscore' ? (

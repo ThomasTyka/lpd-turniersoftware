@@ -28,7 +28,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | G-06 | offen | Jeder Wurf sofort in SQLite; Daten im Docker-Volume statt festem Ordner (E-10). |
 | G-07 | Regel | Reiter vorhanden: Dashboard, Event, Boards, Spieler, Teams, Leinwand, Geräte, Turniere, Branding. |
 | G-08 | offen | Texte deutsch; K.O.-Rundennamen bisher deutsch. |
-| G-09 | offen | GameMode Highscore/X01 und Teams bereits vorhanden → ausblenden (E-01). |
+| G-09 | erledigt | X01 und Teams bleiben im Code, in der Oberfläche hinter dem Schalter „X01 und Teams anzeigen“ (E-01, umgesetzt mit Paket 1b, abgenommen 05.12.2026). |
 
 ## 1. Design-System
 
@@ -69,10 +69,10 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P1-20 | offen | Name, Kunde, Datum, Ort, Logo vorhanden; Kundenfarbe entfällt (E-32, Farbauswahl entfernt); Notiz fehlt. |
-| P1-21 | offen | Runden frei, „beste X“, im Turnier änderbar; Finalplätze, Haltezeit, Sound, Board-Monitore ja/nein, Leinwand-Startwerte fehlen. Spielart-Auswahl X01 ausblenden (E-01). |
-| P1-22 | offen | CSV nur Komma, feste Spalten, Zähler ohne Gründe; kein Excel/Semikolon/Spaltenzuordnung/Teams. |
-| P1-23 | offen | Boards aus geplanter Anzahl, änderbar; Kopplung pro Event. Board-Namen bleiben (E-04). |
+| P1-20 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Notiz fürs Team beim Anlegen und Bearbeiten (Feld `Event.Note`), erscheint als gelbe Box im Dashboard. Name, Kunde, Datum, Ort, Logo wie bisher; Kundenfarbe entfällt (E-32). |
+| P1-21 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Turnier entsteht beim Anlegen mit Startwerten (Highscore, 5 Runden, beste 3, 16 Finalplätze, Haltezeit 60 s, Sound aus). Reiter „Turnier“ → Status & Einstellungen: Runden/beste X wie bisher, neu Finalplätze (gesperrt ab Finalstart), Haltezeit, Sound, Board-Monitore „nein (Stufe 1)“, Leinwand-Startwerte Ausgabe TV/Beamer, Tempo, Schrittweite (Startwerte TV, 8 s, 5 Zeilen). Gespeichert ab jetzt; Finalplätze/Haltezeit/Sound/Leinwand werden in Paket 4–6 angewendet. X01 hinter Schalter (E-01). Migration `Paket1bEinstellungen` setzt die Startwerte auch für bestehende Turniere. |
+| P1-22 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Dialog „Spieler importieren“: CSV (Komma/Semikolon/Tab, UTF-8 oder Windows-Kodierung) oder Excel .xlsx (Bibliothek read-excel-file, MIT, lokal mitgebaut); Überschrift erkannt; Spalten frei zuordnen (Vorname, Nachname oder „Name in einer Spalte“, Spitzname, Team); Vorschau; Zusammenfassung „Datei: X Zeilen → Y importiert, Z übersprungen“ mit Zeile und Grund (doppelt in der Datei, schon im Event, kein Name, Vor- oder Nachname fehlt). Team-Spalte gespeichert (Team-Modell, ausgeblendet). Gesamtzahl Spieler im Kopf der Turnierleitung. Entfernt (E-34): alter CSV-Import mit festen Spalten; CSV-Export bleibt. Alte .xls nicht unterstützt. |
+| P1-23 | erledigt | Geprüft 05.12.2026: Boards aus geplanter Anzahl, im Reiter Boards einzeln anlegen und löschen; Kopplung pro Event (Paket 1c). Board-Namen bleiben (E-04). Kein Umbau nötig, abgenommen 05.12.2026. |
 
 ## Paket 1c – Aufbau vor Ort & Geräte
 
@@ -124,6 +124,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | P3-10 | offen | Stufe 1: nur auf Tablets; Board-Monitore: Stufe 2. |
 | P3-11 | offen | – |
 | P3-12 | offen | – |
+| P3-13 | offen | Neu 05.12. (E-41): keine Anmeldung, Bildschirmschoner mit PIN 4719, sofort von Hand aktivierbar. Vorgemerkt, noch nicht bauen. v1/v2 heute: Anmeldung mit Benutzer/Passwort. |
 
 ## Paket 4 – Leinwand und Welcome
 
@@ -177,9 +178,9 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 
 | ID | Paket | Status | Bemerkung |
 |---|---|---|---|
-| E-01 | P1 | offen | X01/Teams ausblenden per Schalter |
+| E-01 | P1 | erledigt | Schalter „X01 und Teams anzeigen“ (Reiter Turnier, gilt auf dem Laptop), Standard aus: Reiter Teams, Auswahl X01, Team-Rangliste ausgeblendet – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
 | E-02 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: Einstellungen/Turnier anlegen am Tablet entfernt, Endpunkte Turnier anlegen und Quali-Einstellungen nur mit Anmeldung. |
-| E-03 | P1 | offen | Genau ein Turnier pro Event |
+| E-03 | P1 | erledigt | Genau ein Turnier pro Event: entsteht beim Anlegen, zweites wird abgelehnt; „Neues Turnier“ nur noch bei älteren Events ohne Turnier – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
 | E-04 | – | Regel | Board-Namen, Greenscreen, `?monitor=` behalten |
 | E-05 | P1c | erledigt | PIN entfällt – umgesetzt mit P1-31 (05.12.2026), abgenommen 05.12.2026. |
 | E-06 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: automatisch beenden bei neuem Spiel am Board oder nach 5 min; Hinweiszeile im Dashboard mit „Erledigt“. |
@@ -216,6 +217,8 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | E-37 | P1 | offen | Android-App statt Chrome-App (P1-35, P1-36) – Plan freigegeben, Bau zurückgestellt. |
 | E-38 | P1 | offen | Updates nur über freigegebene Versionen, Lese-Zugang (P1-17, P1-18). |
 | E-39 | P1c | erledigt | Kein „Übernehmen“: belegtes Board erst frei, wenn das Tablet dort aus ist – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
+| E-40 | P1c | erledigt | Bereich „Board-Monitore (Stufe 2)“ im Reiter Geräte hinter Schalter „Board-Monitore (Stufe 2) anzeigen“ (Standard aus) – umgesetzt 05.12.2026 mit Paket 1b, abgenommen 05.12.2026. |
+| E-41 | P3 | offen | Anmeldung entfällt, Bildschirmschoner mit PIN 4719 (P3-13) – vorgemerkt, noch nicht bauen. |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

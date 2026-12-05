@@ -107,6 +107,37 @@ export interface UnassignedDevice {
   lastSeenAt: string
 }
 
+/** P1-32: Tablet an einem Board in der Geräteübersicht. */
+export interface TabletOverview {
+  clientDeviceId: string
+  isOnline: boolean
+  latencyMs: number | null
+  /** „gut“ oder „schwach“; null, solange das Tablet offline ist. */
+  quality: 'gut' | 'schwach' | null
+  disconnectCount: number
+  disconnectsRecent: number
+  lastDisconnectAt: string | null
+  offlineSince: string | null
+}
+
+export interface BoardDeviceOverview {
+  boardId: string
+  boardNumber: number
+  boardName: string
+  tablet: TabletOverview | null
+}
+
+export interface DeviceLogEntry {
+  id: string
+  boardId: string
+  boardNumber: number | null
+  boardName: string
+  type: DeviceType
+  disconnectedAt: string
+  reconnectedAt: string | null
+  durationSeconds: number | null
+}
+
 export interface LeaderboardEntry {
   playerId: string
   playerName: string
@@ -598,6 +629,33 @@ export const api = {
   },
   getBusyPlayers: (eventId: string) => request<string[]>(`/api/events/${eventId}/players/busy`),
   listDevices: (eventId: string) => request<DeviceStatus[]>(`/api/events/${eventId}/devices`),
+  getDeviceOverview: (eventId: string) => request<BoardDeviceOverview[]>(`/api/events/${eventId}/devices/overview`),
+  getDeviceLog: (eventId: string, boardId?: string) =>
+    request<DeviceLogEntry[]>(`/api/events/${eventId}/devices/log${boardId ? `?boardId=${boardId}` : ''}`),
+  /**
+   * P1-31 / E-39: Tablet wählt sein Board über die Nummer. Wirft
+   * BoardClaimRejectedError (Board gibt es nicht / belegt) oder – ohne
+   * Verbindung – OfflineError.
+   */
+  claimBoard: async (eventId: string, clientDeviceId: string, boardNumber: number) => {
+    let response: Response
+    try {
+      response = await fetch(`${API_BASE_URL}/api/events/${eventId}/devices/claim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientDeviceId, boardNumber }),
+        signal: AbortSignal.timeout(TABLET_REQUEST_TIMEOUT_MS),
+      })
+    } catch {
+      throw new OfflineError('Keine Verbindung zum Laptop.')
+    }
+    if (response.status === 404 || response.status === 409) {
+      const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null
+      throw new BoardClaimRejectedError(body?.code ?? 'unknown', body?.message ?? 'Board nicht verfügbar.')
+    }
+    if (!response.ok) throw new OfflineError(`Server antwortet mit ${response.status}.`)
+    return (await response.json()) as DevicePairing
+  },
   getUnassignedDevices: (eventId: string) => request<UnassignedDevice[]>(`/api/events/${eventId}/devices/unassigned`),
   announceUnassignedDevice: (eventId: string, clientDeviceId: string, type: DeviceType, shortCode: string) =>
     fetch(`${API_BASE_URL}/api/events/${eventId}/devices/announce`, {
@@ -628,20 +686,15 @@ export const api = {
     boardId: string,
     force = false,
     validForMinutes?: number,
-    pin?: string,
   ) => {
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/devices/pair`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ clientDeviceId, type, boardId, force, validForMinutes, pin }),
+      body: JSON.stringify({ clientDeviceId, type, boardId, force, validForMinutes }),
     })
     if (response.status === 409) {
       const message = await response.json().catch(() => 'Board is already paired.')
       throw new DeviceConflictError(typeof message === 'string' ? message : 'Board is already paired.')
-    }
-    if (response.status === 401) {
-      const message = await response.json().catch(() => 'Falscher PIN.')
-      throw new WrongPinError(typeof message === 'string' ? message : 'Falscher PIN.')
     }
     if (!response.ok) throw new Error(`API returned ${response.status}`)
     return (await response.json()) as DevicePairing
@@ -775,7 +828,14 @@ export class TurnRejectedError extends Error {
     this.code = code
   }
 }
-export class WrongPinError extends Error {}
+/** Tablet bekommt das Board nicht (P1-31, E-39): Code `board_not_found`, `board_busy` oder `no_boards`. */
+export class BoardClaimRejectedError extends Error {
+  readonly code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.code = code
+  }
+}
 
 export type UpdateState = 'idle' | 'running' | 'success' | 'error'
 

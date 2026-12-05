@@ -57,6 +57,7 @@ public static class EventEndpoints
             db.KnockoutMatches.RemoveRange(db.KnockoutMatches.Where(m => tournamentIds.Contains(m.TournamentId)));
             db.GroupRounds.RemoveRange(db.GroupRounds.Where(g => tournamentIds.Contains(g.TournamentId)));
             db.Devices.RemoveRange(db.Devices.Where(d => d.EventId == id));
+            db.DeviceConnectionLogs.RemoveRange(db.DeviceConnectionLogs.Where(l => l.EventId == id));
             db.LeinwandSettings.RemoveRange(db.LeinwandSettings.Where(s => s.EventId == id));
 
             db.Events.Remove(eventEntity);

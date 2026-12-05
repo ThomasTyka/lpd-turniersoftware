@@ -28,6 +28,7 @@ export function NewGameScreen({
   branding,
   locked,
   onStarted,
+  onChangeBoard,
 }: {
   eventId: string
   boardId: string
@@ -36,6 +37,8 @@ export function NewGameScreen({
   /** Offline oder Würfe warten noch (E-19): kein neues Spiel starten. */
   locked: boolean
   onStarted: (game: Game) => void
+  /** „Board wechseln“ – nur hier, also nur zwischen den Spielen (P1-31). */
+  onChangeBoard?: () => void
 }) {
   const [roster, setRoster] = useState<PairingRoster | null>(null)
   const [lastPlayers, setLastPlayers] = useState<PairingPlayer[]>([])
@@ -107,9 +110,23 @@ export function NewGameScreen({
       <TopBar eventId={eventId} branding={branding} />
       <div style={{ height: 56, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span className="t-title">NEUES SPIEL</span>
-        <span className="t-chrom" style={{ fontSize: 28 }}>
-          BOARD {boardNumber ?? ''}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {onChangeBoard && (
+            <button
+              type="button"
+              className="t-btn t-btn-neutral"
+              data-testid="change-board"
+              style={{ height: 48, padding: '0 16px', fontSize: 22 }}
+              disabled={locked}
+              onClick={onChangeBoard}
+            >
+              BOARD WECHSELN
+            </button>
+          )}
+          <span className="t-chrom" style={{ fontSize: 28 }}>
+            BOARD {boardNumber ?? ''}
+          </span>
+        </div>
       </div>
 
       {sameAvailable.length > 0 && (

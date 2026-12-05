@@ -30,11 +30,16 @@ export function TabletScoreEntry({
   eventId,
   clientDeviceId,
   boardId,
+  onChangeBoard,
+  onLostPairing,
 }: {
   eventId: string
   clientDeviceId: string
   boardId: string
-  onGoToStartMenu?: () => void
+  /** „Board wechseln“ zwischen den Spielen (P1-31) – mit der bisherigen Boardnummer. */
+  onChangeBoard?: (boardNumber: number | null) => void
+  /** Das Board gehört inzwischen einem anderen Tablet (P1-33, E-39). */
+  onLostPairing?: () => void
 }) {
   // Letzter vom Server bestätigter Stand. Angezeigt wird dieser Stand plus
   // die noch wartenden Würfe (E-17).
@@ -43,6 +48,7 @@ export function TabletScoreEntry({
   const [branding, setBranding] = useState<EventBranding | null>(null)
   const [boardNumber, setBoardNumber] = useState<number | null>(null)
   const [correcting, setCorrecting] = useState(false)
+  const connectionRef = useRef<signalR.HubConnection | null>(null)
 
   // ---- Offline-Warteschlange (E-17, P1-10) – unverändert aus Paket 1 ----
   const queueKey = `lpd_pending_turns_${clientDeviceId}`
@@ -177,6 +183,16 @@ export function TabletScoreEntry({
         connection.on('gameCancelled', () => setGame(null))
       },
       onConnected: async (connection) => {
+        // War das Tablet aus/offline, kann sein Board inzwischen ein anderes
+        // Tablet haben (P1-33, E-39) – dann zurück zu „Welches Board?“.
+        // Schlägt die Abfrage fehl (undefined), geht es normal weiter.
+        const current = await api.getDevicePairing(eventId, clientDeviceId).catch(() => undefined)
+        if (cancelled) return
+        if (current === null || (current && current.boardId !== boardId)) {
+          onLostPairing?.()
+          return
+        }
+        connectionRef.current = connection
         await connection.invoke('JoinBoard', boardId)
         await connection.invoke('RegisterDevice', clientDeviceId)
         await refresh()
@@ -189,10 +205,40 @@ export function TabletScoreEntry({
 
     return () => {
       cancelled = true
-      stop()
+      // Spielansicht wird absichtlich verlassen (Board wechseln, abgelöst):
+      // vorher abmelden, damit das nicht als Abbruch zählt (P1-32). Beim
+      // Ausschalten oder WLAN-Verlust läuft das hier nicht – das zählt weiter.
+      const connection = connectionRef.current
+      connectionRef.current = null
+      if (connection && connection.state === 'Connected') {
+        connection
+          .invoke('UnregisterDevice', clientDeviceId)
+          .catch(() => {})
+          .finally(stop)
+      } else {
+        stop()
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardId, clientDeviceId])
+
+  // P1-32: alle 10 s die Antwortzeit zum Laptop messen; der Messwert geht
+  // beim nächsten Mal mit, die Turnierleitung zeigt daraus die Verbindungsqualität.
+  useEffect(() => {
+    let lastRoundTripMs: number | null = null
+    const interval = setInterval(async () => {
+      const connection = connectionRef.current
+      if (!connection || connection.state !== 'Connected') return
+      const started = performance.now()
+      try {
+        await connection.invoke('Ping', clientDeviceId, lastRoundTripMs)
+        lastRoundTripMs = Math.round(performance.now() - started)
+      } catch {
+        lastRoundTripMs = null
+      }
+    }, 10000)
+    return () => clearInterval(interval)
+  }, [clientDeviceId])
 
   // Wechselt das Spiel, ist eine offene Korrektur erledigt.
   const gameId = game?.id
@@ -218,6 +264,7 @@ export function TabletScoreEntry({
         branding={branding}
         locked={serverActionsLocked}
         onStarted={(started) => setGame(started)}
+        onChangeBoard={onChangeBoard ? () => onChangeBoard(boardNumber) : undefined}
       />
     )
   } else if (correcting) {

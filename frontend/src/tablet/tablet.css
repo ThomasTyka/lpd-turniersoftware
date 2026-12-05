@@ -364,6 +364,34 @@
   color: var(--lpd-danger);
 }
 
+/* „WELCHES BOARD?“ (P1-31) */
+.t-pick-value {
+  flex: none;
+  height: 170px;
+  border-radius: 16px;
+  border: 4px solid #f4c52d;
+  box-shadow: 0 0 24px rgba(244, 197, 45, 0.35);
+  background: var(--lpd-field);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 130px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-pick-notice {
+  flex: none;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 2px solid #d0103a;
+  background: #2a1618;
+  color: #ffb3b3;
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+}
+
 /* Status (Offline-Warteschlange, Verbindung) */
 .t-status {
   position: absolute;

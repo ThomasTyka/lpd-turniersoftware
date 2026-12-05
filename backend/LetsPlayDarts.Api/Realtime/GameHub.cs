@@ -1,3 +1,4 @@
+using LetsPlayDarts.Infrastructure;
 using Microsoft.AspNetCore.SignalR;
 
 namespace LetsPlayDarts.Api.Realtime;
@@ -9,7 +10,11 @@ namespace LetsPlayDarts.Api.Realtime;
 /// needs. Read-only for clients - no [Authorize], since display screens
 /// don't need a Regie login, only the mutation endpoints do.
 /// </summary>
-public class GameHub(IDeviceOnlineTracker onlineTracker) : Hub
+public class GameHub(
+    IDeviceOnlineTracker onlineTracker,
+    DartsDbContext db,
+    IHostApplicationLifetime lifetime,
+    ILogger<GameHub> logger) : Hub
 {
     public static string GroupName(Guid gameId) => $"game-{gameId}";
 
@@ -61,12 +66,53 @@ public class GameHub(IDeviceOnlineTracker onlineTracker) : Hub
     /// A paired Tablet or Monitor calls this once connected to mark
     /// itself online (see IDeviceOnlineTracker).
     /// </summary>
-    public void RegisterDevice(Guid clientDeviceId) =>
-        onlineTracker.MarkOnline(Context.ConnectionId, clientDeviceId);
-
-    public override Task OnDisconnectedAsync(Exception? exception)
+    public async Task RegisterDevice(Guid clientDeviceId)
     {
+        onlineTracker.MarkOnline(Context.ConnectionId, clientDeviceId);
+        // Offenen Abbruch im Protokoll abschließen (P1-32).
+        await WriteLogSafely(() => DeviceConnectionLogWriter.DeviceConnectedAsync(db, clientDeviceId, DateTime.UtcNow));
+    }
+
+    /// <summary>
+    /// Das Tablet verlässt seine Spielansicht absichtlich (Board wechseln,
+    /// Board abgelöst): Es gilt ab jetzt als offline, das ist aber kein
+    /// Verbindungsabbruch und kommt nicht ins Protokoll (P1-32).
+    /// </summary>
+    public void UnregisterDevice(Guid clientDeviceId) =>
         onlineTracker.MarkOffline(Context.ConnectionId);
-        return base.OnDisconnectedAsync(exception);
+
+    /// <summary>
+    /// Das Tablet ruft das alle paar Sekunden auf und misst selbst, wie lange
+    /// der Aufruf dauert; den Messwert schickt es beim nächsten Mal mit
+    /// (P1-32, Verbindungsqualität).
+    /// </summary>
+    public void Ping(Guid clientDeviceId, int? lastRoundTripMs)
+    {
+        if (lastRoundTripMs is { } ms)
+            onlineTracker.ReportLatency(clientDeviceId, ms);
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        var wentOffline = onlineTracker.MarkOffline(Context.ConnectionId);
+        // Beim Herunterfahren des Servers trennen sich alle Geräte – das ist
+        // kein Verbindungsproblem der Tablets und kommt nicht ins Protokoll.
+        if (wentOffline is { } deviceId && !lifetime.ApplicationStopping.IsCancellationRequested)
+            await WriteLogSafely(() => DeviceConnectionLogWriter.DeviceDisconnectedAsync(db, deviceId, DateTime.UtcNow));
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    // Das Protokoll ist Zusatzinformation – ein Fehler beim Schreiben darf die
+    // Verbindung des Geräts nie stören.
+    private async Task WriteLogSafely(Func<Task> write)
+    {
+        try
+        {
+            await write();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Abbruch-Protokoll konnte nicht geschrieben werden.");
+        }
     }
 }

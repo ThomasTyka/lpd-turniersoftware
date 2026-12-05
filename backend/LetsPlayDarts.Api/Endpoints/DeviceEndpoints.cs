@@ -15,14 +15,137 @@ namespace LetsPlayDarts.Api.Endpoints;
 /// </summary>
 public static class DeviceEndpoints
 {
-    // Fixed in code rather than configurable per event - shared, spoken-
-    // aloud-at-the-venue PIN like a WiFi password, not an account
-    // credential.
-    private const string TabletPairingPin = "4719";
+    // Die Tablet-PIN 4719 ist mit P1-31 entfallen (E-05): Das Tablet wählt
+    // sein Board über die Boardnummer, belegte Boards schützt E-39.
+
+    /// <summary>Verbindungsqualität „gut“ nur unter dieser Antwortzeit (P1-32, Thomas 05.12.2026).</summary>
+    public const int GoodLatencyLimitMs = 300;
+
+    /// <summary>Zeitraum, in dem ein Abbruch die Qualität auf „schwach“ setzt.</summary>
+    public static readonly TimeSpan QualityWindow = TimeSpan.FromMinutes(30);
 
     public static void MapDeviceEndpoints(this WebApplication app)
     {
         var devices = app.MapGroup("/api/events/{eventId:guid}/devices");
+
+        // P1-31 (E-36, E-39): Das Tablet wählt sein Board selbst über die
+        // Boardnummer. Belegt ist ein Board, solange dort ein anderes Tablet
+        // eingeschaltet und verbunden ist – dann gibt es kein Übernehmen,
+        // das andere Tablet muss erst aus. Ein Tablet, das offline ist, gibt
+        // das Board frei. Dasselbe Tablet an einem anderen Board = Board wechseln.
+        app.MapPost("/api/events/{eventId:guid}/devices/claim", async (Guid eventId, ClaimBoardRequest request, DartsDbContext db, IDeviceOnlineTracker onlineTracker) =>
+        {
+            var boards = await db.Boards
+                .Where(b => EF.Property<Guid>(b, "EventId") == eventId)
+                .OrderBy(b => b.Number)
+                .ToListAsync();
+            if (boards.Count == 0)
+                return ClaimRejected(ClaimRejectionCodes.NoBoards, "Für dieses Event sind noch keine Boards angelegt – bitte Turnierleitung.", StatusCodes.Status404NotFound);
+
+            var board = boards.FirstOrDefault(b => b.Number == request.BoardNumber);
+            if (board is null)
+            {
+                var range = boards.Count == 1 ? $"nur Board {boards[0].Number}" : $"Boards {boards[0].Number}–{boards[^1].Number}";
+                return ClaimRejected(ClaimRejectionCodes.BoardNotFound, $"Board {request.BoardNumber} gibt es nicht ({range}).", StatusCodes.Status404NotFound);
+            }
+
+            var occupant = await db.Devices.FirstOrDefaultAsync(d =>
+                d.EventId == eventId && d.BoardId == board.Id && d.Type == DeviceType.Tablet && d.ClientDeviceId != request.ClientDeviceId);
+            if (occupant is not null && !occupant.IsExpired && onlineTracker.IsOnline(occupant.ClientDeviceId))
+                return ClaimRejected(ClaimRejectionCodes.BoardBusy, $"Board {board.Number} ist belegt. Bitte zuerst das Tablet an Board {board.Number} ausschalten.", StatusCodes.Status409Conflict);
+            if (occupant is not null)
+                db.Devices.Remove(occupant);
+
+            var device = await db.Devices.FirstOrDefaultAsync(d =>
+                d.EventId == eventId && d.ClientDeviceId == request.ClientDeviceId && d.Type == DeviceType.Tablet);
+            if (device is null)
+            {
+                device = new Device(request.ClientDeviceId, eventId, DeviceType.Tablet, board.Id);
+                db.Devices.Add(device);
+            }
+            else
+            {
+                device.Repair(board.Id);
+            }
+
+            await db.SaveChangesAsync();
+            return Results.Ok(ToDto(device));
+        });
+
+        // P1-32: Geräteübersicht pro Board (Stufe 1: nur Tablets) mit
+        // online/offline, Antwortzeit, Qualität und Abbrüchen.
+        devices.MapGet("/overview", async (Guid eventId, DartsDbContext db, IDeviceOnlineTracker onlineTracker) =>
+        {
+            var now = DateTime.UtcNow;
+            var boards = await db.Boards
+                .Where(b => EF.Property<Guid>(b, "EventId") == eventId)
+                .OrderBy(b => b.Number)
+                .ToListAsync();
+            var tablets = await db.Devices
+                .Where(d => d.EventId == eventId && d.Type == DeviceType.Tablet)
+                .ToListAsync();
+            var logs = await db.DeviceConnectionLogs
+                .Where(l => l.EventId == eventId && l.Type == DeviceType.Tablet)
+                .ToListAsync();
+
+            return Results.Ok(boards.Select(b =>
+            {
+                var tablet = tablets.FirstOrDefault(t => t.BoardId == b.Id && !t.IsExpired);
+                var boardLogs = logs.Where(l => l.BoardId == b.Id).ToList();
+                TabletOverviewDto? dto = null;
+                if (tablet is not null)
+                {
+                    var online = onlineTracker.IsOnline(tablet.ClientDeviceId);
+                    var latency = online ? onlineTracker.GetLatency(tablet.ClientDeviceId) : null;
+                    var recent = boardLogs.Count(l => now - l.DisconnectedAt <= QualityWindow);
+                    var offlineSince = online
+                        ? null
+                        : logs.Where(l => l.ClientDeviceId == tablet.ClientDeviceId && l.ReconnectedAt == null)
+                            .Select(l => (DateTime?)l.DisconnectedAt)
+                            .OrderByDescending(t => t)
+                            .FirstOrDefault();
+                    dto = new TabletOverviewDto(
+                        tablet.ClientDeviceId,
+                        online,
+                        latency,
+                        online ? Quality(latency, recent) : null,
+                        boardLogs.Count,
+                        recent,
+                        boardLogs.Select(l => (DateTime?)l.DisconnectedAt).OrderByDescending(t => t).FirstOrDefault(),
+                        offlineSince);
+                }
+                return new BoardDeviceOverviewDto(b.Id, b.Number, b.Name ?? $"Board {b.Number}", dto);
+            }));
+        }).RequireAuthorization();
+
+        // P1-32: Protokoll der Abbrüche, neueste zuerst; optional nur ein Board.
+        devices.MapGet("/log", async (Guid eventId, Guid? boardId, DartsDbContext db) =>
+        {
+            var boardNames = await db.Boards
+                .Where(b => EF.Property<Guid>(b, "EventId") == eventId)
+                .ToDictionaryAsync(b => b.Id, b => (b.Number, Name: b.Name ?? $"Board {b.Number}"));
+            var query = db.DeviceConnectionLogs.Where(l => l.EventId == eventId);
+            if (boardId is { } only)
+                query = query.Where(l => l.BoardId == only);
+            var entries = await query
+                .OrderByDescending(l => l.DisconnectedAt)
+                .Take(100)
+                .ToListAsync();
+
+            return Results.Ok(entries.Select(l =>
+            {
+                var known = boardNames.TryGetValue(l.BoardId, out var info);
+                return new DeviceLogEntryDto(
+                    l.Id,
+                    l.BoardId,
+                    known ? info.Number : null,
+                    known ? info.Name : "Board (gelöscht)",
+                    l.Type,
+                    l.DisconnectedAt,
+                    l.ReconnectedAt,
+                    l.ReconnectedAt is { } back ? (int)Math.Round((back - l.DisconnectedAt).TotalSeconds) : null);
+            }));
+        }).RequireAuthorization();
 
         // Regie-only device management overview, with live online status
         // ("Geräteverwaltung: ... mit Online-/Offline-Status in Echtzeit").
@@ -120,18 +243,11 @@ public static class DeviceEndpoints
                 ? Results.Ok(ToDto(device))
                 : Results.NotFound());
 
-        devices.MapPost("/pair", async (Guid eventId, PairDeviceRequest request, DartsDbContext db) =>
+        devices.MapPost("/pair", async (Guid eventId, PairDeviceRequest request, DartsDbContext db, IDeviceOnlineTracker onlineTracker) =>
         {
             var board = await db.Boards.FirstOrDefaultAsync(b => b.Id == request.BoardId);
             if (board is null)
                 return Results.NotFound("Board not found.");
-
-            // Tablet pairing is gated behind a fixed, shared PIN ("Pairing
-            // Tablet-Monitor soll Passwort gesichert sein") - Monitor
-            // pairing isn't covered yet by design (first iteration, scoped
-            // to Tablet only).
-            if (request.Type == DeviceType.Tablet && !string.Equals(request.Pin, TabletPairingPin, StringComparison.Ordinal))
-                return Results.Json("Falscher PIN.", statusCode: StatusCodes.Status401Unauthorized);
 
             if (request.ValidForMinutes is <= 0)
                 return Results.BadRequest("validForMinutes must be positive.");
@@ -142,7 +258,18 @@ public static class DeviceEndpoints
             var existingForBoard = await db.Devices.FirstOrDefaultAsync(d =>
                 d.EventId == eventId && d.BoardId == request.BoardId && d.Type == request.Type);
 
-            if (existingForBoard is not null
+            // E-39: Ein eingeschaltetes, verbundenes Tablet wird nie verdrängt –
+            // auch nicht mit force. Ein offline Tablet gibt das Board frei.
+            var occupiedByOtherTablet = request.Type == DeviceType.Tablet
+                && existingForBoard is not null
+                && existingForBoard.ClientDeviceId != request.ClientDeviceId
+                && !existingForBoard.IsExpired
+                && onlineTracker.IsOnline(existingForBoard.ClientDeviceId);
+            if (occupiedByOtherTablet)
+                return Results.Conflict($"Board {board.Number} ist belegt. Bitte zuerst das Tablet an Board {board.Number} ausschalten.");
+
+            if (request.Type != DeviceType.Tablet
+                && existingForBoard is not null
                 && existingForBoard.ClientDeviceId != request.ClientDeviceId
                 && !existingForBoard.IsExpired
                 && !request.Force)
@@ -194,6 +321,11 @@ public static class DeviceEndpoints
         // options, which only make sense for a device pairing itself.
         devices.MapPost("/{clientDeviceId:guid}/assign", async (Guid eventId, Guid clientDeviceId, AssignDeviceRequest request, DartsDbContext db, IUnassignedDeviceTracker tracker) =>
         {
+            // E-36: Tablets wählen ihr Board selbst (P1-31) – zuweisen kann
+            // die Turnierleitung nur noch Board-Monitore.
+            if (request.Type == DeviceType.Tablet)
+                return Results.BadRequest("Tablets wählen ihr Board selbst über die Boardnummer am Tablet.");
+
             var board = await db.Boards.FirstOrDefaultAsync(b => b.Id == request.BoardId);
             if (board is null)
                 return Results.NotFound("Board not found.");
@@ -418,9 +550,54 @@ public static class DeviceEndpoints
 
     private static DeviceDto ToDto(Device device) => new(
         device.ClientDeviceId, device.EventId, device.Type, device.BoardId, device.PairedAt, device.ExpiresAt);
+
+    private static IResult ClaimRejected(string code, string message, int statusCode) =>
+        Results.Json(new ClaimRejectionDto(code, message), statusCode: statusCode);
+
+    /// <summary>P1-32: „gut“ unter 300 ms ohne Abbruch in 30 min, sonst „schwach“ (Thomas 05.12.2026).</summary>
+    public static string Quality(int? latencyMs, int disconnectsInWindow) =>
+        disconnectsInWindow == 0 && (latencyMs is null || latencyMs < GoodLatencyLimitMs) ? "gut" : "schwach";
 }
 
-public record PairDeviceRequest(Guid ClientDeviceId, DeviceType Type, Guid BoardId, bool Force = false, int? ValidForMinutes = null, string? Pin = null);
+/// <summary>Feste Gründe, warum ein Tablet ein Board nicht bekommt (P1-31, E-39).</summary>
+public static class ClaimRejectionCodes
+{
+    public const string NoBoards = "no_boards";
+    public const string BoardNotFound = "board_not_found";
+    public const string BoardBusy = "board_busy";
+}
+
+public record ClaimBoardRequest(Guid ClientDeviceId, int BoardNumber);
+
+public record ClaimRejectionDto(string Code, string Message);
+
+public record BoardDeviceOverviewDto(Guid BoardId, int BoardNumber, string BoardName, TabletOverviewDto? Tablet);
+
+/// <param name="Quality">„gut“ oder „schwach“; null, solange das Tablet offline ist.</param>
+/// <param name="DisconnectCount">Abbrüche an diesem Board im ganzen Event.</param>
+/// <param name="DisconnectsRecent">Abbrüche an diesem Board in den letzten 30 min.</param>
+/// <param name="OfflineSince">Seit wann das Tablet offline ist (falls bekannt).</param>
+public record TabletOverviewDto(
+    Guid ClientDeviceId,
+    bool IsOnline,
+    int? LatencyMs,
+    string? Quality,
+    int DisconnectCount,
+    int DisconnectsRecent,
+    DateTime? LastDisconnectAt,
+    DateTime? OfflineSince);
+
+public record DeviceLogEntryDto(
+    Guid Id,
+    Guid BoardId,
+    int? BoardNumber,
+    string BoardName,
+    DeviceType Type,
+    DateTime DisconnectedAt,
+    DateTime? ReconnectedAt,
+    int? DurationSeconds);
+
+public record PairDeviceRequest(Guid ClientDeviceId, DeviceType Type, Guid BoardId, bool Force = false, int? ValidForMinutes = null);
 
 public record AnnounceDeviceRequest(Guid ClientDeviceId, DeviceType Type, string ShortCode);
 

@@ -79,12 +79,12 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
 | P1-30 | offen | **Stufe 2.** „Warte auf Zuweisung“ mit 4-stelligem Code + Zuweisung vorhanden; Drehung nur per `?rotate=`. Vor Stufe 2 neu beschreiben (2 Sticks pro Board, links/rechts). |
-| P1-31 | offen | Heute PIN 4719 + Zuweisung/QR; PIN entfällt (E-05). Übernahme serverseitig vorhanden. |
-| P1-32 | offen | Online/offline-Liste; Verbindungsqualität und Protokoll fehlen. Stufe 1: nur Tablets. |
-| P1-33 | offen | Übernahme möglich, Stand kommt vom Server. |
+| P1-31 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Tablet fragt „WELCHES BOARD?“ (Boardnummer, `frontend/src/tablet/BoardPickerScreen.tsx`, Endpunkt `POST /devices/claim`). Board gibt es nicht → Hinweis mit gültigen Nummern; belegt (Tablet dort online) → „Board 3 ist belegt. Bitte zuerst das Tablet an Board 3 ausschalten.“, Tablet wartet und verbindet sich von selbst (E-39). „Board wechseln“ nur im Bildschirm „Neues Spiel“. PIN entfallen (E-05). Entfernt (E-34): Tablet-PIN, Tablet-Bildschirm „Warte auf Zuweisung“, Bereich „Tablet pairen“ mit QR-Code, `?board=`, Zuweisen von Tablets durch die Turnierleitung (E-36). |
+| P1-32 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Reiter „Geräte“: Tabelle pro Board (Tablet online/offline seit, Verbindung gut/schwach mit ms, Abbrüche gesamt und in 30 min, letzter Abbruch) und Protokoll der Abbrüche (alle Boards oder ein Board). Antwortzeit misst das Tablet alle 10 s; Abbrüche dauerhaft in Tabelle `DeviceConnectionLogs` (Migration `Paket1cGeraete`). Kein Abbruch: Unterbrechung unter 5 s, „Board wechseln“/abgelöst, Herunterfahren des Servers. Board-Monitore (Stufe 2) wie bisher darunter. |
+| P1-33 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Altes Tablet aus → neues Tablet tippt die Boardnummer → laufendes Spiel erscheint (Stand vom Server). Altes Tablet zeigt beim Wiedereinschalten „Board 3 ist jetzt mit einem anderen Tablet verbunden.“ und fragt die Boardnummer neu; offline gespeicherte Würfe dort als rote Leiste (E-21). |
 | P1-34 | erledigt | **Abgenommen 02.12.2026 (Thomas, Test mit einem Tablet).** Neu 02.12. (Entscheidung Thomas): App-Datei `frontend/public/manifest.json` (Vollbild, hochkant, Start `?tablet=current`), Symbol 192/512 px; selbstgebauter blob-Manifest aus v1 in `DevicePairing.tsx` entfernt (E-34). Seite als Deutsch gekennzeichnet, kein „Seite übersetzen?“. Statusleiste: Tablet-Ansicht schaltet bei jedem Tipp wieder ins Vollbild (`frontend/src/tablet/fullscreen.ts`). Test 02.12.: App installiert (Installieren-Symbol in der Adresszeile), Adresszeile und nach Tipp auch Statusleiste weg, Systemleisten nur beim Wischen; nach Tablet-Neustart Spielstand und Vollbild wieder da. Chrome-Vollbild-Meldung vorerst hingenommen, Ansicht bleibt fest hochkant (Thomas). Server-Neustart: Tablet verbindet sich von selbst neu, Stand und Vollbild bleiben. Einrichtung der übrigen Tablets (Chrome-Flag, App installieren, optional App anheften) steht noch aus. |
-| P1-35 | offen | Neu 02.12. (E-37): eigene kleine Android-App statt Chrome-App; zuerst Plan zeigen. |
-| P1-36 | offen | Neu 02.12. (E-37): App-Update offline über den Laptop. |
+| P1-35 | offen | Neu 02.12. (E-37): eigene kleine Android-App statt Chrome-App. Plan freigegeben 05.12. (Startbildschirm-App, Symbol LPD-Logo); **Bau zurückgestellt**, bis die übrige Turniersoftware läuft. |
+| P1-36 | offen | Neu 02.12. (E-37): App-Update offline über den Laptop. Mit P1-35 zurückgestellt. |
 
 ## Paket 2 – Spielbetrieb Tablet + Board-Monitor
 
@@ -181,7 +181,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | E-02 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: Einstellungen/Turnier anlegen am Tablet entfernt, Endpunkte Turnier anlegen und Quali-Einstellungen nur mit Anmeldung. |
 | E-03 | P1 | offen | Genau ein Turnier pro Event |
 | E-04 | – | Regel | Board-Namen, Greenscreen, `?monitor=` behalten |
-| E-05 | P1c | offen | PIN entfällt |
+| E-05 | P1c | erledigt | PIN entfällt – umgesetzt mit P1-31 (05.12.2026), abgenommen 05.12.2026. |
 | E-06 | P2 | erledigt | Abgenommen 02.12.2026. Umgesetzt 02.12.: automatisch beenden bei neuem Spiel am Board oder nach 5 min; Hinweiszeile im Dashboard mit „Erledigt“. |
 | E-07 | P2 | offen | Haltezeit ab Beenden |
 | E-08 | P5 | Regel | Platzierung im Baum wie bisher |
@@ -211,6 +211,11 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | E-32 | P1 | in Arbeit | Keine Kundenfarben: umgesetzt in Schritt 1 (fester LPD-Look, Reiter „Logo“ nur mit Logo-Upload). |
 | E-33 | – | Regel | Neue Reihenfolge: Design → Tablet → Clips/Rekorde → Siegerehrung → Betrieb P1. |
 | E-34 | – | Regel | v1-Reste in v2 anpassen/entfernen, Liste im Plan (ersetzt Regel 9 alt). |
+| E-35 | P2 | erledigt | Ziffernfeld 300 px, Spielerliste größer (P2-03, P2-04), abgenommen 02.12.2026. |
+| E-36 | P1c | erledigt | Board-Wahl am Tablet durch den Mitarbeiter (P1-31), keine Zuweisung durch die Turnierleitung – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
+| E-37 | P1 | offen | Android-App statt Chrome-App (P1-35, P1-36) – Plan freigegeben, Bau zurückgestellt. |
+| E-38 | P1 | offen | Updates nur über freigegebene Versionen, Lese-Zugang (P1-17, P1-18). |
+| E-39 | P1c | erledigt | Kein „Übernehmen“: belegtes Board erst frei, wenn das Tablet dort aus ist – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

@@ -79,6 +79,38 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.ToTable("Devices");
                 });
 
+            modelBuilder.Entity("LetsPlayDarts.Domain.Entities.DeviceConnectionLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BoardId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClientDeviceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DisconnectedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReconnectedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientDeviceId");
+
+                    b.HasIndex("EventId", "DisconnectedAt");
+
+                    b.ToTable("DeviceConnectionLogs");
+                });
+
             modelBuilder.Entity("LetsPlayDarts.Domain.Entities.Event", b =>
                 {
                     b.Property<Guid>("Id")

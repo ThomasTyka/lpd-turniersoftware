@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { api } from './api.ts'
 import { GreenscreenView, LiveGameView } from './LiveGameView.tsx'
 import { DevicePairing } from './DevicePairing.tsx'
+import { TabletPairing } from './tablet/TabletPairing.tsx'
 import { LeinwandView } from './LeinwandView.tsx'
 import { BracketLeinwandView } from './BracketLeinwandView.tsx'
 import { SiegerehrungView } from './SiegerehrungView.tsx'
@@ -15,7 +16,7 @@ const params = new URLSearchParams(window.location.search)
 const monitorGameId = params.get('monitor')
 const monitorEventId = params.get('event')
 const tabletEventId = params.get('tablet')
-const presetBoardId = params.get('board')
+// ?board= (Tablet-QR-Code) entfällt mit P1-31 – das Tablet fragt die Boardnummer.
 const boardMonitorEventId = params.get('boardmonitor')
 const leinwandEventId = params.get('leinwand')
 const bracketEventId = params.get('bracket')
@@ -97,7 +98,7 @@ function RotatedViewport({ direction, eventId }: { direction: 'cw' | 'ccw'; even
 
 function BoardMonitor({ eventId }: { eventId: string }) {
   if (rotateParam === 'cw' || rotateParam === 'ccw') return <RotatedViewport direction={rotateParam} eventId={eventId} />
-  return <DevicePairing eventId={eventId} type="Monitor" />
+  return <DevicePairing eventId={eventId} />
 }
 
 /**
@@ -159,9 +160,9 @@ function CurrentEventBoardMonitor() {
 
 /**
  * Resolves `?tablet=current` to whichever event is Active, same reasoning
- * as CurrentEventBoardMonitor - a Tablet now pairs itself automatically
- * once the Regie assigns it a board (see DevicePairing), so its own home
- * screen/bookmark only needs to be set up once, ever, per device.
+ * as CurrentEventBoardMonitor - the Tablet asks for its board number in
+ * whichever event is active (P1-31, tablet/TabletPairing.tsx), so its home
+ * screen/app only needs to be set up once, ever, per device.
  */
 function CurrentEventTabletPairing() {
   const [eventId, setEventId] = useState<string | null | undefined>(undefined)
@@ -185,7 +186,7 @@ function CurrentEventTabletPairing() {
     }
   }, [])
 
-  if (eventId) return <DevicePairing key={eventId} eventId={eventId} type="Tablet" presetBoardId={presetBoardId ?? undefined} />
+  if (eventId) return <TabletPairing key={eventId} eventId={eventId} />
 
   return (
     <main
@@ -211,7 +212,7 @@ function Root() {
   if (monitorGameId) return <LiveGameView gameId={monitorGameId} eventId={monitorEventId ?? undefined} />
   if (greenscreenBoardId) return <GreenscreenView boardId={greenscreenBoardId} />
   if (tabletEventId === 'current') return <CurrentEventTabletPairing />
-  if (tabletEventId) return <DevicePairing eventId={tabletEventId} type="Tablet" presetBoardId={presetBoardId ?? undefined} />
+  if (tabletEventId) return <TabletPairing eventId={tabletEventId} />
   if (boardMonitorEventId === 'current') return <CurrentEventBoardMonitor />
   if (boardMonitorEventId) return <BoardMonitor eventId={boardMonitorEventId} />
   if (leinwandEventId) return <LeinwandView eventId={leinwandEventId} />

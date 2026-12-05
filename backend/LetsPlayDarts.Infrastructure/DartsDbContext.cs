@@ -27,6 +27,8 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
 
     public DbSet<TurnSubmission> TurnSubmissions => Set<TurnSubmission>();
 
+    public DbSet<DeviceConnectionLog> DeviceConnectionLogs => Set<DeviceConnectionLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Event>(entity =>
@@ -135,6 +137,14 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
             entity.HasKey(t => t.ClientTurnId);
             entity.Property(t => t.ClientTurnId).ValueGeneratedNever();
             entity.HasIndex(t => t.GameId);
+        });
+
+        modelBuilder.Entity<DeviceConnectionLog>(entity =>
+        {
+            entity.HasKey(l => l.Id);
+            entity.Property(l => l.Id).ValueGeneratedNever();
+            entity.HasIndex(l => new { l.EventId, l.DisconnectedAt });
+            entity.HasIndex(l => l.ClientDeviceId);
         });
     }
 }

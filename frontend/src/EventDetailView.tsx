@@ -8,7 +8,6 @@ import {
   type LeaderboardEntry,
   type LeinwandScene,
   type LeinwandSettings,
-  type PairingBoard,
   type Player,
   type TeamLeaderboardEntry,
   type Tournament,
@@ -17,6 +16,7 @@ import {
   type AutoClosedNotice,
 } from './api'
 import { BoardOverview, type BoardOverviewStats } from './BoardOverview'
+import { DevicesOverview } from './DevicesOverview'
 import { LogoPanel } from './LogoPanel'
 import { DatePicker } from './DatePicker'
 import { GamePanel } from './GamePanel'
@@ -693,14 +693,10 @@ export function EventDetailView({
 
         {section === 'devices' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={panelStyle()}>
-              <div style={panelHeadStyle()}>
-                <h2 style={panelTitleStyle}>Tablet pairen</h2>
-              </div>
-              <div style={{ padding: '0.9rem 1.1rem' }}>
-                <PairingQrCodes eventId={event.id} />
-              </div>
-            </div>
+            {/* P1-32: Tablets pro Board. Tablets wählen ihr Board selbst über die Nummer (P1-31, E-36) –
+                der frühere Bereich „Tablet pairen“ mit QR-Code ist entfallen. */}
+            <DevicesOverview eventId={event.id} />
+            <h3 style={{ ...sectionHeadingStyle(), margin: '0.6rem 0 0' }}>Board-Monitore (Stufe 2)</h3>
             <div style={panelStyle()}>
               <div style={panelHeadStyle()}>
                 <h2 style={panelTitleStyle}>Board-Monitor öffnen</h2>
@@ -717,7 +713,7 @@ export function EventDetailView({
             </div>
             <div style={panelStyle()}>
               <div style={panelHeadStyle()}>
-                <h2 style={panelTitleStyle}>Geräte</h2>
+                <h2 style={panelTitleStyle}>Gekoppelte Board-Monitore</h2>
               </div>
               <DeviceList eventId={event.id} />
             </div>
@@ -1665,73 +1661,6 @@ function LeinwandControls({ eventId }: { eventId: string }) {
 }
 
 /**
- * QR-Codes for pairing a Tablet or Board-Monitor to this event (project
- * plan: "QR-Code-Pairing") - scan with the device's camera to jump straight
- * to its pairing screen instead of typing the URL in by hand. Tablet only -
- * Board-Monitors get set up once per board and left alone, not scanned
- * repeatedly the way a Tablet handed between players/boards would be.
- *
- * The address to encode can't just be window.location.origin: the Regie is
- * routinely opened via "localhost" on the server PC itself, which a real
- * device obviously can't reach. Now that the backend serves the built
- * frontend itself (one process, one port - see Program.cs), the current
- * origin is authoritative whenever it isn't literally "localhost". For that
- * localhost case, the backend's own network interfaces are queried
- * (GET /api/server-info) to find its LAN address automatically - no manual
- * entry, ever.
- */
-/**
- * "Optional: Pairing per QR-Code - Board-Name auf dem Notebook anzeigen, mit
- * dem Tablet scannen, fertig." (project plan 3.1) - picking a board here
- * swaps the generic tablet QR for one carrying `&board=<id>`, which
- * DevicePairing's own presetBoardId flow (main.tsx) already turns into a
- * one-tap "Board X übernehmen?" confirmation, so scanning it pairs that
- * exact board without the scorer hunting for it in the Tablet's own list.
- */
-function PairingQrCodes({ eventId }: { eventId: string }) {
-  const serverOrigin = useServerOrigin()
-  const [boards, setBoards] = useState<PairingBoard[]>([])
-  const [selectedBoardId, setSelectedBoardId] = useState('')
-
-  useEffect(() => {
-    api
-      .getPairingBoards(eventId)
-      .then(setBoards)
-      .catch(() => {})
-  }, [eventId])
-
-  if (!serverOrigin) return <p>Ermittle LAN-Adresse…</p>
-
-  const tabletUrl = selectedBoardId
-    ? `${serverOrigin}/?tablet=${eventId}&board=${selectedBoardId}`
-    : `${serverOrigin}/?tablet=${eventId}`
-
-  return (
-    <div style={{ textAlign: 'center' }}>
-      {boards.length > 0 && (
-        <label style={{ display: 'block', maxWidth: '20rem', margin: '0 auto 0.8rem', fontSize: '0.85rem' }}>
-          Board (optional)
-          <select value={selectedBoardId} onChange={(e) => setSelectedBoardId(e.target.value)}>
-            <option value="">Beliebiges Board - Auswahl auf dem Tablet</option>
-            {boards.map((board) => (
-              <option key={board.id} value={board.id}>
-                {board.name ?? `Board ${board.number}`}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <QrCode value={tabletUrl} />
-      <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: TEXT_FAINT }}>
-        {selectedBoardId
-          ? 'Direkt für dieses Board - mit dem Tablet scannen, fertig.'
-          : 'Zum direkten Pairing mit einem bestimmten Board: hier auswählen, oder QR-Code auf dem jeweiligen Board-Monitor scannen.'}
-      </p>
-    </div>
-  )
-}
-
-/**
  * Direct link (plus QR code, for consistency with Tablet pairing) to this
  * event's Board-Monitor picker - unlike a Tablet, a laptop opening the
  * monitor view is typically navigated to directly rather than scanning its
@@ -1899,6 +1828,7 @@ function UnassignedDevices({ eventId, boards }: { eventId: string; boards: Board
   )
 }
 
+/** Gekoppelte Board-Monitore (Stufe 2). Tablets stehen in der Geräteübersicht (P1-32). */
 function DeviceList({ eventId }: { eventId: string }) {
   const [devices, setDevices] = useState<DeviceStatus[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -1906,7 +1836,7 @@ function DeviceList({ eventId }: { eventId: string }) {
   const reload = () => {
     api
       .listDevices(eventId)
-      .then(setDevices)
+      .then((list) => setDevices(list.filter((d) => d.type === 'Monitor')))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
   }
 
@@ -1925,7 +1855,7 @@ function DeviceList({ eventId }: { eventId: string }) {
           {error}
         </p>
       )}
-      {devices && devices.length === 0 && <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0 1.1rem 0.9rem' }}>Keine Geräte gepairt.</p>}
+      {devices && devices.length === 0 && <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0 1.1rem 0.9rem' }}>Keine Board-Monitore gekoppelt.</p>}
       {devices && devices.length > 0 && (
         <table style={tableStyle()}>
           <thead>

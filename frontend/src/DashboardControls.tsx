@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { api, type Announcement, type DashboardInfo, type EventDetail, type LeinwandStartValues, type Ticker } from './api'
+import {
+  api,
+  LEINWAND_MAX_SECONDS,
+  LEINWAND_MIN_SECONDS,
+  type Announcement,
+  type DashboardInfo,
+  type EventDetail,
+  type LeinwandStartValues,
+  type LeinwandView,
+  type Ticker,
+} from './api'
 import { fillCountdown } from './tablet/Ticker'
 import { DANGER, TEXT_FAINT, TEXT_MUTED, buttonStyle, panelHeadStyle, panelStyle, sectionHeadingStyle } from './theme'
 
@@ -214,15 +224,37 @@ function AnnouncementPanel({ eventId, running, onChanged }: { eventId: string; r
   )
 }
 
-function LeinwandControls({ eventId }: { eventId: string }) {
+const VIEW_LABELS: Record<LeinwandView, string> = { welcome: 'Welcome', leaderboard: 'Rangliste' }
+
+/**
+ * Leinwand-Steuerung (P3-02, Paket 4): „Leinwand zeigt“ (genau eine
+ * Ansicht, P4-31/P5-11), Tempo 2–15 s, Schrittweite, Pause und Ausgabe
+ * TV/Beamer (P4-03, P4-40). Wirkt sofort auf der Leinwand. Steht auf der
+ * Startseite und im Reiter „Leinwand“.
+ */
+export function LeinwandControls({ eventId }: { eventId: string }) {
   const [values, setValues] = useState<LeinwandStartValues | null>(null)
+  const [view, setView] = useState<LeinwandView>('welcome')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api
-      .getLeinwandSettings(eventId)
-      .then((s) => setValues({ output: s.output ?? 'TV', scrollSeconds: s.scrollSeconds ?? 8, scrollStepRows: s.scrollStepRows ?? 5, paused: s.paused ?? false }))
-      .catch(() => {})
+    let cancelled = false
+    const load = () =>
+      api
+        .getLeinwandSettings(eventId)
+        .then((s) => {
+          if (cancelled) return
+          setValues({ output: s.output ?? 'TV', scrollSeconds: s.scrollSeconds ?? 8, scrollStepRows: s.scrollStepRows ?? 5, paused: s.paused ?? false })
+          setView(s.view ?? 'welcome')
+        })
+        .catch(() => {})
+    load()
+    // Startseite und Reiter „Leinwand“ können beide offen sein – gleich halten.
+    const timer = setInterval(load, POLL_MS)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
   }, [eventId])
 
   const save = async (next: LeinwandStartValues) => {
@@ -235,35 +267,81 @@ function LeinwandControls({ eventId }: { eventId: string }) {
     }
   }
 
+  const show = async (next: LeinwandView) => {
+    setView(next)
+    setError(null)
+    try {
+      await api.setLeinwandView(eventId, next)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  const label = { fontSize: '0.85rem', minWidth: '5.5rem' }
+
   return (
     <div style={panelStyle()} data-testid="leinwand-controls">
       <div style={panelHeadStyle()}>
         <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600 }}>Leinwand-Steuerung</h2>
-        <span style={{ fontSize: '0.75rem', color: TEXT_FAINT }}>wirkt ab Paket 4</span>
+        <a href={`${window.location.origin}/?leinwand=${eventId}`} target="_blank" rel="noreferrer" style={{ fontSize: '0.78rem', color: TEXT_MUTED }}>
+          Leinwand öffnen ↗
+        </a>
       </div>
       {values && (
         <div style={{ padding: '0.9rem 1.1rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontSize: '0.85rem', minWidth: '5rem' }}>Tempo</span>
-            <button type="button" onClick={() => save({ ...values, scrollSeconds: Math.min(120, values.scrollSeconds + 1) })} data-testid="leinwand-slower">
+            <span style={label}>Leinwand zeigt</span>
+            {(Object.keys(VIEW_LABELS) as LeinwandView[]).map((v) => (
+              <button key={v} type="button" className={view === v ? 'primary' : undefined} onClick={() => show(v)} data-testid={`leinwand-view-${v}`}>
+                {VIEW_LABELS[v]}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span style={label}>Tempo</span>
+            <button
+              type="button"
+              disabled={values.scrollSeconds >= LEINWAND_MAX_SECONDS}
+              onClick={() => save({ ...values, scrollSeconds: Math.min(LEINWAND_MAX_SECONDS, values.scrollSeconds + 1) })}
+              data-testid="leinwand-slower"
+            >
               langsamer
             </button>
-            <strong data-testid="leinwand-seconds">{values.scrollSeconds} s</strong>
-            <button type="button" onClick={() => save({ ...values, scrollSeconds: Math.max(2, values.scrollSeconds - 1) })}>
+            <strong data-testid="leinwand-seconds" style={{ minWidth: '2.6rem', textAlign: 'center' }}>
+              {values.scrollSeconds} s
+            </strong>
+            <button
+              type="button"
+              disabled={values.scrollSeconds <= LEINWAND_MIN_SECONDS}
+              onClick={() => save({ ...values, scrollSeconds: Math.max(LEINWAND_MIN_SECONDS, values.scrollSeconds - 1) })}
+              data-testid="leinwand-faster"
+            >
               schneller
             </button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontSize: '0.85rem', minWidth: '5rem' }}>Rangliste</span>
+            <span style={label}>Schrittweite</span>
+            <button type="button" disabled={values.scrollStepRows <= 1} onClick={() => save({ ...values, scrollStepRows: values.scrollStepRows - 1 })}>
+              −
+            </button>
+            <strong data-testid="leinwand-step" style={{ minWidth: '4.6rem', textAlign: 'center' }}>
+              {values.scrollStepRows} {values.scrollStepRows === 1 ? 'Zeile' : 'Zeilen'}
+            </strong>
+            <button type="button" disabled={values.scrollStepRows >= 13} onClick={() => save({ ...values, scrollStepRows: values.scrollStepRows + 1 })}>
+              +
+            </button>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span style={label}>Rangliste</span>
             <button type="button" onClick={() => save({ ...values, paused: !values.paused })} data-testid="leinwand-pause">
               {values.paused ? 'Weiter' : 'Pause'}
             </button>
             {values.paused && <span style={{ color: '#f4c52d', fontSize: '0.8rem', fontWeight: 700 }}>angehalten</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontSize: '0.85rem', minWidth: '5rem' }}>Ausgabe</span>
+            <span style={label}>Ausgabe</span>
             {(['TV', 'Beamer'] as const).map((o) => (
-              <button key={o} type="button" className={values.output === o ? 'primary' : undefined} onClick={() => save({ ...values, output: o })}>
+              <button key={o} type="button" className={values.output === o ? 'primary' : undefined} onClick={() => save({ ...values, output: o })} data-testid={`leinwand-output-${o}`}>
                 {o}
               </button>
             ))}

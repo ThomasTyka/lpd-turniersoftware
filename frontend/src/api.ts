@@ -156,11 +156,34 @@ export interface LeinwandSettings {
   activeScenes: LeinwandScene[]
   intervalSeconds: number
   pinnedScene: LeinwandScene | null
-  /** Leinwand-Startwerte (P1-21, P4-40) – angewendet ab Paket 4. */
+  /** Leinwand-Startwerte (P1-21, P4-40), angewendet von der Leinwand (Paket 4). */
   output?: 'TV' | 'Beamer'
   scrollSeconds?: number
   scrollStepRows?: number
   paused?: boolean
+  /** „Leinwand zeigt“ (P4-31, P5-11): genau eine Ansicht. */
+  view?: LeinwandView
+}
+
+/** Ansichten der Leinwand; Paket 5 ergänzt Turnierbaum, Spiele, Siegersheet (P5-11). */
+export type LeinwandView = 'welcome' | 'leaderboard'
+
+/** Tempo der Rangliste (P4-03). */
+export const LEINWAND_MIN_SECONDS = 2
+export const LEINWAND_MAX_SECONDS = 15
+
+/** Daten für Welcome (P4-31) und die Finallinie der Rangliste. */
+export interface LeinwandInfo {
+  eventName: string
+  eventDate: string
+  location: string
+  hasLogo: boolean
+  logoVersion: string | null
+  mode: 'Highscore' | 'X01' | null
+  rounds: number | null
+  bestOf: number | null
+  finalPlaces: number
+  finalHasStarted: boolean
 }
 
 export interface LeinwandStartValues {
@@ -526,7 +549,6 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(body),
     }),
-  /** P1-21: Leinwand-Startwerte (Ausgabe, Tempo, Schrittweite). */
   /** P3-10: Laufzeile der Tablets (ohne Anmeldung). */
   getTicker: async (eventId: string) => {
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/ticker`)
@@ -548,6 +570,7 @@ export const api = {
     }),
   /** P3-02: Kopfzeile und Meldungen der Startseite. */
   getDashboard: (eventId: string) => request<DashboardInfo>(`/api/events/${eventId}/dashboard`),
+  /** P1-21: Leinwand-Startwerte (Ausgabe, Tempo, Schrittweite). */
   setLeinwandStartValues: (eventId: string, body: LeinwandStartValues) =>
     request<LeinwandSettings>(`/api/events/${eventId}/leinwand-startwerte`, {
       method: 'PUT',
@@ -597,6 +620,17 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
+  /** P4-31/P5-11: was die Leinwand zeigt. */
+  setLeinwandView: (eventId: string, view: LeinwandView) =>
+    request<LeinwandSettings>(`/api/events/${eventId}/leinwand-view`, {
+      method: 'PUT',
+      body: JSON.stringify({ view }),
+    }),
+  getLeinwandInfo: async (eventId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/leinwand-info`)
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as LeinwandInfo
+  },
   getLeinwandLeaderboard: async (eventId: string) => {
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/leinwand-leaderboard`)
     // No Running qualification tournament reads the same as "nothing to

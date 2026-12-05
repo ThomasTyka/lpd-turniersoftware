@@ -6,8 +6,6 @@ import {
   type EventDetail,
   type GameSettings,
   type LeaderboardEntry,
-  type LeinwandScene,
-  type LeinwandSettings,
   type Player,
   type TeamLeaderboardEntry,
   type Tournament,
@@ -16,7 +14,7 @@ import {
   type AutoClosedNotice,
 } from './api'
 import { BoardOverview, type BoardOverviewStats } from './BoardOverview'
-import { DashboardControls } from './DashboardControls'
+import { DashboardControls, LeinwandControls } from './DashboardControls'
 import { DevicesOverview } from './DevicesOverview'
 import { useShowLegacyModes, useShowStage2Monitors } from './legacyModes'
 import { PlayerImportDialog } from './PlayerImportDialog'
@@ -721,13 +719,9 @@ export function EventDetailView({
         )}
 
         {section === 'leinwand' && (
-          <div style={panelStyle()}>
-            <div style={panelHeadStyle()}>
-              <h2 style={panelTitleStyle}>Leinwand</h2>
-            </div>
-            <div style={{ padding: '0.9rem 1.1rem' }}>
-              <LeinwandControls eventId={event.id} />
-            </div>
+          // Paket 4: „Leinwand zeigt“ + Steuerung (ersetzt den Szenen-Wechsel aus v1, E-34).
+          <div style={{ maxWidth: '40rem' }}>
+            <LeinwandControls eventId={event.id} />
           </div>
         )}
 
@@ -1605,94 +1599,6 @@ function TeamLeaderboard({
           </tbody>
         </table>
       )}
-    </div>
-  )
-}
-
-const SCENE_LABELS: Record<LeinwandScene, string> = {
-  scores: 'Live-Scores',
-  leaderboard: 'Vorrunden-Rangliste',
-}
-const ALL_SCENES: LeinwandScene[] = ['scores', 'leaderboard']
-
-/**
- * Regie-side control for the Leinwand's Szenen-System ("Playlists [...]
- * Steuerung vom Notebook", project plan 3.3) - which scenes rotate, how
- * often, and an optional pin to show just one scene (e.g. for the Finale).
- * Changes push live to the Leinwand via SignalR (see LeinwandEndpoints).
- */
-function LeinwandControls({ eventId }: { eventId: string }) {
-  const [settings, setSettings] = useState<LeinwandSettings | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    api
-      .getLeinwandSettings(eventId)
-      .then(setSettings)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-  }, [eventId])
-
-  const save = (next: LeinwandSettings) => {
-    setError(null)
-    api
-      .updateLeinwandSettings(eventId, next)
-      .then(setSettings)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-  }
-
-  if (!settings) return <p>{error ?? 'Lädt…'}</p>
-
-  const toggleScene = (scene: LeinwandScene) => {
-    const activeScenes = settings.activeScenes.includes(scene)
-      ? settings.activeScenes.filter((s) => s !== scene)
-      : [...settings.activeScenes, scene]
-    save({ ...settings, activeScenes })
-  }
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {error && (
-        <p role="alert" style={{ color: DANGER, margin: 0 }}>
-          {error}
-        </p>
-      )}
-      <div>
-        <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: TEXT_MUTED }}>Aktive Szenen (rotieren im Takt, sofern keine fixiert ist):</p>
-        <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap' }}>
-          {ALL_SCENES.map((scene) => (
-            <label key={scene} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
-              <input type="checkbox" checked={settings.activeScenes.includes(scene)} onChange={() => toggleScene(scene)} />
-              {SCENE_LABELS[scene]}
-            </label>
-          ))}
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.8rem' }}>
-          Takt (Sekunden)
-          <input
-            type="number"
-            min="1"
-            value={settings.intervalSeconds}
-            onChange={(e) => save({ ...settings, intervalSeconds: Number(e.target.value) })}
-            style={{ width: '5rem' }}
-          />
-        </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.8rem' }}>
-          Fixierte Szene
-          <select
-            value={settings.pinnedScene ?? ''}
-            onChange={(e) => save({ ...settings, pinnedScene: (e.target.value || null) as LeinwandScene | null })}
-          >
-            <option value="">Keine (Rotation)</option>
-            {ALL_SCENES.map((scene) => (
-              <option key={scene} value={scene}>
-                {SCENE_LABELS[scene]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
     </div>
   )
 }

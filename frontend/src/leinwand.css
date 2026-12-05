@@ -1,0 +1,187 @@
+/* Leinwand (Paket 4): Bühne 1920 × 1080, wird aufs Fenster skaliert.
+   Zwei Ausgaben (P4-40): TV = dunkel, Beamer = hell mit kräftigeren
+   Kontrasten, größerer Schrift und weniger Zeilen. */
+
+.lw-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.lw-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  font-family: var(--lpd-font);
+  --lw-bg: var(--lpd-bg-grad);
+  --lw-text: #f3f5f7;
+  --lw-text-2: #c9cfd5;
+  --lw-muted: #8f99a3;
+  --lw-line: #4a545e;
+  --lw-row-alt: rgba(255, 255, 255, 0.035);
+  --lw-cell: #1b2128;
+  --lw-cell-text: #c9cfd5;
+  --lw-title: var(--lpd-chrome);
+  background: var(--lw-bg);
+  color: var(--lw-text);
+}
+
+.lw-stage.beamer {
+  --lw-bg: linear-gradient(160deg, #ffffff, #eef0f2 60%, #e4e7ea);
+  --lw-text: #0d1014;
+  --lw-text-2: #1d232a;
+  --lw-muted: #4a525a;
+  --lw-line: #20262c;
+  --lw-row-alt: rgba(0, 0, 0, 0.05);
+  --lw-cell: #d9dde1;
+  --lw-cell-text: #14181d;
+  --lw-title: linear-gradient(180deg, #14181d, #3a4148);
+}
+
+.lw-title {
+  margin: 0;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  background: var(--lw-title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1;
+}
+
+.lw-stripe {
+  height: 10px;
+  background: var(--lpd-stripe);
+}
+
+/* Kundenlogo immer auf heller Fläche (D-04). */
+.lw-logo-plate {
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.lw-logo-plate img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Wechsel zwischen den Ansichten (P5-11: sanfte Überblendung). */
+.lw-view {
+  position: absolute;
+  inset: 0;
+  animation: lw-fade 0.8s ease-out;
+}
+
+@keyframes lw-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- Rangliste ---- */
+
+.lw-board-head {
+  display: grid;
+  align-items: end;
+  border-bottom: 5px solid var(--lpd-gold);
+  color: var(--lw-muted);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lw-row {
+  display: grid;
+  align-items: center;
+  border-bottom: 3px solid var(--lw-line);
+  box-sizing: border-box;
+}
+
+.lw-row:nth-child(even) {
+  background: var(--lw-row-alt);
+}
+
+/* Finallinie: unter dem letzten Finalplatz. */
+.lw-row.final-line {
+  border-bottom: 6px solid var(--lpd-gold);
+}
+
+.lw-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--lw-cell);
+  color: var(--lw-cell-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gewertete Spiele gold hinterlegt (P4-02). */
+.lw-cell.counted {
+  background: var(--lpd-gold-btn);
+  color: var(--lpd-on-gold);
+  font-weight: 900;
+}
+
+/* Spotlight bei Aufstieg in die Finalplätze (P4-04) – nur kurz, kein Dauereffekt. */
+.lw-row.spotlight {
+  animation: lw-spotlight 1.6s ease-in-out 4;
+}
+
+@keyframes lw-spotlight {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(244, 197, 45, 0);
+    background: transparent;
+  }
+  50% {
+    box-shadow: inset 0 0 0 5px #f4c52d, 0 0 40px rgba(244, 197, 45, 0.6);
+    background: rgba(244, 197, 45, 0.28);
+  }
+}
+
+/* ---- Welcome ---- */
+
+.lw-step {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+}
+
+.lw-step-num {
+  flex: none;
+  width: 108px;
+  height: 108px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: skewX(var(--lpd-skew));
+  background: var(--lpd-gold-btn);
+  color: var(--lpd-on-gold);
+  font-size: 76px;
+  font-weight: 900;
+  font-style: italic;
+  border-radius: 8px;
+}
+
+.lw-welcome-page {
+  position: absolute;
+  inset: 0;
+  animation: lw-fade 1.2s ease-out;
+}

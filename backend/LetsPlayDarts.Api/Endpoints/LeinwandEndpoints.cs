@@ -78,15 +78,60 @@ public static class LeinwandEndpoints
             return Results.Ok(dto);
         }).RequireAuthorization();
 
+        // P4-31/P5-11: „Leinwand zeigt“ – genau eine Ansicht, kein automatischer Wechsel.
+        events.MapPut("/leinwand-view", async (Guid eventId, LeinwandViewRequest request, DartsDbContext db, IHubContext<GameHub> hub) =>
+        {
+            var settings = await db.LeinwandSettings.FirstOrDefaultAsync(s => s.EventId == eventId);
+            if (settings is null)
+            {
+                if (await db.Events.FindAsync(eventId) is null)
+                    return Results.NotFound();
+                settings = new LeinwandSettings(eventId);
+                db.LeinwandSettings.Add(settings);
+            }
+
+            try
+            {
+                settings.SetView(request.View);
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(ex.Message);
+            }
+
+            await db.SaveChangesAsync();
+            var dto = ToDto(settings);
+            await hub.Clients.Group(GameHub.LeinwandGroupName(eventId)).SendAsync("leinwandSettingsUpdated", dto);
+            return Results.Ok(dto);
+        }).RequireAuthorization();
+
+        // Anonym – Daten für Welcome (P4-31) und Rangliste (Finallinie):
+        // Eventname, Datum, Ort, Logo und die Regeln des Turniers.
+        events.MapGet("/leinwand-info", async (Guid eventId, DartsDbContext db) =>
+        {
+            var ev = await db.Events.FindAsync(eventId);
+            if (ev is null)
+                return Results.NotFound();
+            var tournament = await CurrentTournamentAsync(db, eventId);
+            return Results.Ok(new LeinwandInfoDto(
+                ev.Name,
+                UtcTime.Of(ev.EventDate),
+                ev.Location,
+                ev.LogoPath is not null,
+                ev.LogoPath is null ? null : Path.GetFileName(ev.LogoPath),
+                tournament?.QualificationSettings.Mode.ToString(),
+                tournament?.QualificationSettings.Rounds,
+                tournament?.QualificationBestOf,
+                tournament?.FinalPlaces ?? Tournament.DefaultFinalPlaces,
+                tournament?.FinalHasStarted ?? false));
+        });
+
         // Anonymous - qualification leaderboard for the Leinwand's
-        // "Vorrunden-Rangliste" scene. Events can run multiple tournaments
-        // side by side; this picks whichever is currently Running, since
-        // that's the one spectators actually care about live.
+        // „Rangliste Vorrunde“. Bleibt auch nach „Vorrunde beenden“ sichtbar
+        // (Turnier dann FinalStarted/Finished).
         events.MapGet("/leinwand-leaderboard", async (Guid eventId, DartsDbContext db) =>
         {
-            var tournament = await db.Tournaments
-                .Where(t => EF.Property<Guid>(t, "EventId") == eventId && t.Status == TournamentStatus.Running)
-                .FirstOrDefaultAsync();
+            var tournament = await CurrentTournamentAsync(db, eventId);
             if (tournament is null)
                 return Results.NotFound();
 
@@ -98,9 +143,46 @@ public static class LeinwandEndpoints
         });
     }
 
+    /// <summary>
+    /// Das Turnier, das die Leinwand zeigt: das laufende, sonst das zuletzt
+    /// ins Finale gegangene bzw. beendete, sonst das noch nicht gestartete
+    /// (für die Regeln im Welcome). Pro Event gibt es in v2 nur eins.
+    /// </summary>
+    private static async Task<Tournament?> CurrentTournamentAsync(DartsDbContext db, Guid eventId)
+    {
+        var tournaments = await db.Tournaments
+            .Where(t => EF.Property<Guid>(t, "EventId") == eventId && t.Status != TournamentStatus.Cancelled)
+            .ToListAsync();
+        return tournaments
+            .OrderBy(t => t.Status switch
+            {
+                TournamentStatus.Running => 0,
+                TournamentStatus.FinalStarted => 1,
+                TournamentStatus.Finished => 2,
+                _ => 3,
+            })
+            .FirstOrDefault();
+    }
+
     private static LeinwandSettingsDto ToDto(LeinwandSettings settings) =>
-        new(settings.ActiveScenes, settings.IntervalSeconds, settings.PinnedScene, settings.Output, settings.ScrollSeconds, settings.ScrollStepRows, settings.Paused);
+        new(settings.ActiveScenes, settings.IntervalSeconds, settings.PinnedScene, settings.Output, settings.ScrollSeconds, settings.ScrollStepRows, settings.Paused, settings.View);
 }
+
+public record LeinwandViewRequest(string View);
+
+/// <param name="Mode">Spielart der Vorrunde (Highscore/X01), null ohne Turnier.</param>
+/// <param name="BestOf">„Beste X zählen“, null = alle Spiele zählen.</param>
+public record LeinwandInfoDto(
+    string EventName,
+    DateTime EventDate,
+    string Location,
+    bool HasLogo,
+    string? LogoVersion,
+    string? Mode,
+    int? Rounds,
+    int? BestOf,
+    int FinalPlaces,
+    bool FinalHasStarted);
 
 public record LeinwandSettingsDto(
     IReadOnlyList<string> ActiveScenes,
@@ -109,7 +191,8 @@ public record LeinwandSettingsDto(
     string Output,
     int ScrollSeconds,
     int ScrollStepRows,
-    bool Paused);
+    bool Paused,
+    string View);
 
 /// <param name="Paused">Leinwand-Steuerung „Pause“ (P3-02); weglassen = unverändert.</param>
 public record LeinwandStartValuesRequest(string Output, int ScrollSeconds, int ScrollStepRows, bool? Paused = null);

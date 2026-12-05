@@ -1,6 +1,6 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 05.12.2026 (Paket 4 Leinwand abgenommen 05.12.2026, Welcome-Gestaltung zurückgestellt nach Paket 6; Clips/Videos und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
@@ -118,7 +118,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
 | P3-01 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Rangliste lädt nach jedem Spielende und alle 5 s neu, Leinwand nach Spielende und alle 15 s; Startseite (Kopfzeile, Meldungen, Durchsage) alle 10 s. Langzeittest 1 h steht aus. |
-| P3-02 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Startseite: Kopfzeile (Spieler, Boards, Spiele laufen/beendet, Laufzeit ab erstem Spiel, Backup „—“ bis P1-08), Meldungen mit „Erledigt“, Board-Übersicht, Live-Rangliste mit Finallinie (Finalplätze) und 5 Nachrückern, Durchsage, Leinwand-Steuerung (langsamer/schneller, Pause, TV/Beamer – wirkt ab Paket 4), Kurzlinks, gold „Vorrunde beenden → K.O.-Runde“ (setzt „Finale gestartet“, öffnet Reiter Turnier). Rekorde in der Rangliste kommen mit P2-22. |
+| P3-02 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Startseite: Kopfzeile (Spieler, Boards, Spiele laufen/beendet, Laufzeit ab erstem Spiel, Backup „—“ bis P1-08), Meldungen mit „Erledigt“, Board-Übersicht, Live-Rangliste mit Finallinie (Finalplätze) und 5 Nachrückern, Durchsage, Leinwand-Steuerung (langsamer/schneller, Pause, TV/Beamer – wirkt seit Paket 4, dazu „Leinwand zeigt“ und Schrittweite), Kurzlinks, gold „Vorrunde beenden → K.O.-Runde“ (setzt „Finale gestartet“, öffnet Reiter Turnier). Rekorde in der Rangliste kommen mit P2-22. |
 | P3-03 | erledigt | Keine Handy-Benachrichtigungen – geprüft 05.12.2026. |
 | P3-04 | erledigt | Korrektur beendeter Spiele nur in der Turnierleitung (seit P2-14) – geprüft 05.12.2026. |
 | P3-10 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Laufzeile oben am Tablet, nur solange eine Meldung läuft. Rangfolge: Technik-Meldung (rot, „Turnierleitung bitte zu Board N“ ab 30 s Trennung, auf allen Tablets, bis wieder da oder „Erledigt“) vor Durchsage (gold); Rekorde mit P2-22. Board-Monitore: Stufe 2. |
@@ -130,16 +130,16 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P4-01 | offen | Geändert 28.11.: 43"-TV quer, Ersatz Beamer. v1: Leinwand dunkel, kein Hell-Modus, keine Finallinie. |
-| P4-02 | offen | Geändert 01.12. (E-28): einspaltig, Platz nach Summe der gewerteten Spiele, gewertete farbig + nächstbeste bis max. 10 Spiele, klein „X Spiele“, kräftige Trennlinien. v1: einspaltige Rangliste mit Spiel-Spalten (kommt dem neuen Stand nahe). |
-| P4-03 | offen | Seitenweises Blättern, Pause, Tempo per Tastatur. |
-| P4-04 | offen | Zeilen-Animation bei Platzwechsel; kein Spotlight. |
+| P4-01 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Leinwand als Bühne 1920 × 1080, wird auf jedes Fenster skaliert (43"-TV quer); Beamer über Ausgabe (P4-40). |
+| P4-02 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Einspaltig: Platz · Name · Summe der gewerteten Spiele · bis 10 Spiele absteigend, gewertete gold hinterlegt · klein „X Spiele“. Kräftige Trennlinien, Spaltenköpfe mit Goldlinie, Titel „RANGLISTE VORRUNDE“, LPD-Logo links, Kundenlogo rechts auf weißer Fläche. Keine festen Top 3, keine Dauereffekte. Goldene Finallinie unter dem letzten Finalplatz (E-45). Bleibt nach „Vorrunde beenden“ sichtbar. |
+| P4-03 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Schrittweises Weiterrücken um die Schrittweite (Standard 5 Zeilen) mit weichem Scrollen; Tempo 2–15 s, Schrittweite, Pause aus der Leinwand-Steuerung, wirken sofort. Am Ende einen Schritt stehen, dann Überblendung zurück zu Platz 1. Tastatur am Leinwand-PC entfällt (E-45). |
+| P4-04 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Spotlight: wer durch ein beendetes Spiel neu in die Finalplätze kommt, wird angesprungen und kurz gold hervorgehoben (ca. 6 s). Platzwechsel gleiten. Rekord-Einblendung kommt mit P2-22; bis dahin bleibt die 180-Einblendung. |
 | P4-05 | abweichend | Entfällt laut Entscheidung 28.11.2026, durch P4-41 abgedeckt. |
-| P4-40 | offen | Neu 28.11.: „Ausgabe: TV / Beamer“ für alle Leinwand-Ansichten, ersetzt hell/dunkel. |
-| P4-41 | offen | Neu 28.11., geändert 01.12. (E-28): nur einspaltig, zweispaltig entfällt. |
-| P4-42 | offen | Neu 28.11.: Zeilen/Schrift/Schrittweite je nach Ausgabe (TV 12–14 Zeilen). |
-| P4-30 | offen | Hochkant-Fassung für Board-Monitore: Stufe 2. |
-| P4-31 | offen | – |
+| P4-40 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Ausgabe TV (dunkel) / Beamer (hell, kräftigere Kontraste, größere Schrift, 10 statt 13 Zeilen, LPD-Logo dunkel) – umschaltbar auf der Startseite und im Reiter Leinwand, wirkt ohne Neuladen auf Welcome und Rangliste. Turnierbaum/Spiele/Siegersheet folgen mit Paket 5/6. |
+| P4-41 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Nur einspaltig. |
+| P4-42 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). TV 13 Zeilen, Beamer 10 Zeilen; Schrift wächst mit der Zeilenhöhe; Schrittweite höchstens eine Bildschirmseite. |
+| P4-30 | abweichend | Gestaltung als Browser-Ansicht umgesetzt (P4-31, erste Fassung); Neugestaltung nach Paket 6 (E-46). Das erzeugte Videofile beim Bereitstellen (P1-05) und der Loop hochkant auf den Board-Monitoren kommen mit dem Betriebsteil bzw. Stufe 2 (E-45). Vorbild-Video von Thomas fehlt noch im Repo. |
+| P4-31 | offen | Technik umgesetzt 05.12.2026 und abgenommen: „Leinwand zeigt: Welcome · Rangliste“ (E-45), Start mit Welcome, Daten aus Event und Turnier. **Gestaltung von Welcome und Regeln nicht abgenommen (Thomas 05.12.2026)** – wird nach Paket 6 neu abgestimmt (E-46). Bis dahin bleibt die erste Fassung als Platzhalter (Seite „Herzlich Willkommen“ / „Dein Weg ins Finale“, Wechsel alle 12 s). |
 
 ## Paket 5 – K.O.-Runden / Finale
 
@@ -222,6 +222,8 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | E-42 | P1 | offen | Gemeinsamer App-Schlüssel der Android-App, Geräte ohne Schlüssel bekommen kein Board – vorgemerkt mit P1-35, noch nicht bauen. |
 | E-43 | P3 | abweichend | Entfällt (Thomas 05.12.): kein eigener Port, Schutz über Anmeldung und Bildschirmschoner. |
 | E-44 | P1 | offen | Rückfallebene Ersatzlaptop gleich eingerichtet (Version, IP, Anmeldung, PIN, App-Schlüssel), Backup vom Stick mit Boardzuordnungen – bestätigt 05.12., vorgemerkt mit P1-08, noch nicht bauen. |
+| E-45 | P4 | erledigt | Leinwand Paket 4: „Leinwand zeigt“ (Welcome/Rangliste), Finallinie, TV 13 / Beamer 10 Zeilen, Tempo 2–15 s, Welcome als Browser-Ansicht, v1-Szenenwechsel/Board-Kacheln/Tastatur entfernt – umgesetzt und abgenommen 05.12.2026 (Welcome-Gestaltung siehe E-46). |
+| E-46 | P4 | offen | Welcome und Regeln (Gestaltung) gefallen nicht – zurückgestellt bis nach Paket 6, dann neu abstimmen (Thomas 05.12.2026). |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

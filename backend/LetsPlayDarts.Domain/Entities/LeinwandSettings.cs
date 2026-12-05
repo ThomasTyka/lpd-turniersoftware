@@ -41,12 +41,35 @@ public class LeinwandSettings
 
     public void SetPaused(bool paused) => Paused = paused;
 
+    /// <summary>Tempo der Rangliste 2–15 s (P4-03).</summary>
+    public const int MinScrollSeconds = 2;
+    public const int MaxScrollSeconds = 15;
+
+    // ---- „Leinwand zeigt“ (Paket 4, P4-31; Paket 5 ergänzt Turnierbaum,
+    //      Spiele, Siegersheet nach P5-11). Genau eine Ansicht ist aktiv,
+    //      kein automatischer Wechsel. Gespeichert im bisherigen Feld
+    //      PinnedScene, ohne Wert gilt „Welcome“. ----
+
+    public const string ViewWelcome = "welcome";
+    public const string ViewLeaderboard = "leaderboard";
+    public static readonly IReadOnlyList<string> Views = [ViewWelcome, ViewLeaderboard];
+
+    /// <summary>Was die Leinwand gerade zeigt (Standard Welcome, P4-31).</summary>
+    public string View => PinnedScene is { } scene && Views.Contains(scene) ? scene : ViewWelcome;
+
+    public void SetView(string view)
+    {
+        if (!Views.Contains(view))
+            throw new ArgumentException($"Unbekannte Leinwand-Ansicht „{view}“.", nameof(view));
+        PinnedScene = view;
+    }
+
     public void SetStartValues(string output, int scrollSeconds, int scrollStepRows)
     {
         if (output != OutputTv && output != OutputBeamer)
             throw new ArgumentException("Ausgabe muss „TV“ oder „Beamer“ sein.", nameof(output));
-        if (scrollSeconds is < 2 or > 120)
-            throw new ArgumentException("Das Tempo muss zwischen 2 und 120 Sekunden liegen.", nameof(scrollSeconds));
+        if (scrollSeconds is < MinScrollSeconds or > MaxScrollSeconds)
+            throw new ArgumentException($"Das Tempo muss zwischen {MinScrollSeconds} und {MaxScrollSeconds} Sekunden liegen.", nameof(scrollSeconds));
         if (scrollStepRows is < 1 or > 50)
             throw new ArgumentException("Die Schrittweite muss zwischen 1 und 50 Zeilen liegen.", nameof(scrollStepRows));
 

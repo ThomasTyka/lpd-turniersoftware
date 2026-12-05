@@ -1,138 +1,122 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { api, type Game, type LeaderboardEntry, type LeinwandSettings, type PairingBoard } from './api'
-import logo from './assets/logo-full-transparent.svg'
-import { AnimatedNumber, brandingColors, useBranding } from './LiveGameView'
+import { api, type Game, type LeaderboardEntry, type LeinwandInfo, type LeinwandSettings, type PairingBoard } from './api'
+import logoLight from './assets/logo-full-transparent.svg'
+import logoDark from './assets/logo-black-text-transparent-trimmed.png'
 import { createLiveConnection, retryUntilSuccess } from './realtime'
-import { SUCCESS } from './theme'
+import './leinwand.css'
 
-const DEFAULT_SETTINGS: LeinwandSettings = { activeScenes: ['scores', 'leaderboard'], intervalSeconds: 10, pinnedScene: null }
+/** Bühne der Leinwand (P4-01: 43"-TV quer, Ersatz Beamer). */
+const STAGE_W = 1920
+const STAGE_H = 1080
+
+const DEFAULT_SETTINGS: LeinwandSettings = {
+  activeScenes: [],
+  intervalSeconds: 10,
+  pinnedScene: null,
+  output: 'TV',
+  scrollSeconds: 8,
+  scrollStepRows: 5,
+  paused: false,
+  view: 'welcome',
+}
+
+/** Höchstens 10 Spiele pro Zeile (E-28). */
+const MAX_GAMES = 10
+/** Zeilen pro Bildschirm (P4-42: TV 12–14, Beamer weniger). */
+const ROWS = { TV: 13, Beamer: 10 } as const
+/** Welcome: Seite 1 „Willkommen“, Seite 2 „Dein Weg ins Finale“. */
+const WELCOME_PAGE_MS = 12000
 
 /**
- * Leinwand: a Szenen-System that rotates through configurable scenes on a
- * timer, or shows a single pinned scene (project plan 3.3: "Playlists:
- * Szenen rotieren automatisch im einstellbaren Takt - oder du schaltest
- * manuell um"), plus a full-screen highlight for a 180 throw. Settings are
- * controlled from the Regie and pushed live via SignalR
- * ("Steuerung vom Notebook") - only one shared Leinwand per event is
- * modeled for now, not multiple independently configured screens.
+ * Leinwand (Paket 4). Zeigt genau eine Ansicht, die die Turnierleitung
+ * wählt („Leinwand zeigt“, P4-31/P5-11): Welcome oder Rangliste Vorrunde.
+ * Ausgabe TV/Beamer, Tempo, Schrittweite und Pause kommen aus der
+ * Leinwand-Steuerung und wirken ohne Neuladen (P4-40, P4-03).
  *
- * No login required - same read-only, pairing-independent access as
- * LiveBoardView. Reached via ?leinwand=<eventId>.
- *
- * Uses a single shared SignalR connection joined to every board's group
- * plus the event's Leinwand group, rather than one connection per board
- * tile - N boards would otherwise mean N open WebSocket connections for
- * what's ultimately one screen.
+ * Ohne Anmeldung, über ?leinwand=<eventId>. Eine SignalR-Verbindung für
+ * alle Boards (für Ranglisten-Neuladen nach Spielende und die
+ * 180-Einblendung) plus die Leinwand-Gruppe des Events.
  */
 export function LeinwandView({ eventId }: { eventId: string }) {
-  const [boards, setBoards] = useState<PairingBoard[] | null>(null)
-  const [games, setGames] = useState<Record<string, Game | null>>({})
-  const [connectionState, setConnectionState] = useState<'connecting' | 'connected' | 'disconnected'>('connecting')
   const [settings, setSettings] = useState<LeinwandSettings>(DEFAULT_SETTINGS)
-  const [sceneIndex, setSceneIndex] = useState(0)
+  const [info, setInfo] = useState<LeinwandInfo | null>(null)
+  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null)
+  const [connectionState, setConnectionState] = useState<'connecting' | 'connected' | 'disconnected'>('connecting')
   const [highlight, setHighlight] = useState<{ playerName: string; score: number } | null>(null)
-  const [leaderboardRefreshSignal, setLeaderboardRefreshSignal] = useState(0)
-  const boardsRef = useRef<PairingBoard[]>([])
-  const [brandingRefreshSignal, setBrandingRefreshSignal] = useState(0)
-  const branding = useBranding(eventId, brandingRefreshSignal)
-  const { primary, secondary } = brandingColors(branding)
+  const scale = useStageScale()
+  const reloadRef = useRef<{ info: () => void; entries: () => void }>({ info: () => {}, entries: () => {} })
 
+  // Erste Abrufe mit Wiederholung (E-18), danach regelmäßig nachladen:
+  // Event- und Turnier-Einstellungen melden sich nicht live.
   useEffect(() => {
     let cancelled = false
-    retryUntilSuccess(() => api.getLeinwandSettings(eventId), () => cancelled).then((loaded) => {
-      if (!cancelled && loaded) setSettings(loaded)
+    retryUntilSuccess(() => api.getLeinwandSettings(eventId), () => cancelled).then((s) => {
+      if (!cancelled && s) setSettings(s)
     })
+    const loadInfo = () =>
+      api
+        .getLeinwandInfo(eventId)
+        .then((i) => !cancelled && setInfo(i))
+        .catch(() => {})
+    const loadEntries = () =>
+      api
+        .getLeinwandLeaderboard(eventId)
+        .then((e) => !cancelled && setEntries(e))
+        .catch(() => {})
+    retryUntilSuccess(() => api.getLeinwandInfo(eventId), () => cancelled).then((i) => {
+      if (!cancelled && i) setInfo(i)
+    })
+    retryUntilSuccess(() => api.getLeinwandLeaderboard(eventId), () => cancelled).then((e) => {
+      if (!cancelled && e) setEntries(e)
+    })
+    const infoTimer = setInterval(loadInfo, 30000)
+    const entriesTimer = setInterval(loadEntries, 15000)
+    reloadRef.current = { info: loadInfo, entries: loadEntries }
     return () => {
       cancelled = true
+      clearInterval(infoTimer)
+      clearInterval(entriesTimer)
     }
   }, [eventId])
 
   useEffect(() => {
     let cancelled = false
     let stop: (() => void) | null = null
+    const lastRoundCounts = new Map<string, number>()
+    let boards: PairingBoard[] = []
 
-    // Detects a 180 throw by comparing round-score counts against the
-    // previous game snapshot - same "who just threw" pattern as the
-    // Board-Monitor's reveal logic ("Highlight-Einblendungen: Bei einem
-    // 180er [...] wird automatisch eine Animation [...] gelegt").
+    // 180-Einblendung (bis P2-22 die Rekord-Einblendung bringt) und
+    // Ranglisten-Neuladen nach „Spiel beenden“ (P2-14).
     const applyUpdate = (game: Game) => {
-      setGames((prev) => {
-        const prevGame = prev[game.boardId]
-        const thrower = game.entries.find((entry) => {
-          const prevEntry = prevGame?.entries.find((p) => p.playerId === entry.playerId)
-          return prevEntry && entry.roundScores.length > prevEntry.roundScores.length
-        })
-        if (thrower) {
-          const lastScore = thrower.roundScores[thrower.roundScores.length - 1]
-          if (lastScore === 180) {
-            setHighlight({ playerName: thrower.playerName, score: lastScore })
-            setTimeout(() => setHighlight(null), 4000)
-          }
+      for (const entry of game.entries) {
+        const key = `${game.id}:${entry.playerId}`
+        const before = lastRoundCounts.get(key)
+        lastRoundCounts.set(key, entry.roundScores.length)
+        if (before !== undefined && entry.roundScores.length > before && entry.roundScores[entry.roundScores.length - 1] === 180) {
+          setHighlight({ playerName: entry.playerName, score: 180 })
+          setTimeout(() => setHighlight(null), 4000)
         }
-        // Old system reloaded its Vorrunden-Rangliste the moment any
-        // game in the event finished (MQTT "game finished" message),
-        // not on a fixed timer - this is the SignalR equivalent, reusing
-        // the connection already open for the Scores scene rather than
-        // giving LeaderboardScene a second one of its own. Fires on
-        // *any* update to a Finished game, not just the transition into
-        // it - a correction to an already-finished game's score also
-        // changes the leaderboard, but wouldn't otherwise trigger this
-        // (prevGame.status was already 'Finished' too), leaving it to
-        // wait out the rest of the 15s poll instead of updating - and
-        // animating - right away.
-        // Rangliste erst nach „Spiel beenden“ neu laden (P2-14).
-        if (game.closedAt) {
-          setLeaderboardRefreshSignal((n) => n + 1)
-        }
-        return { ...prev, [game.boardId]: game }
-      })
+      }
+      if (game.closedAt) reloadRef.current.entries()
     }
 
-    const loadGames = (boards: PairingBoard[]) =>
-      Promise.all(
-        boards.map((board) =>
-          api.getCurrentGameForBoard(board.id).then((game) => {
-            if (!cancelled) setGames((prev) => ({ ...prev, [board.id]: game }))
-          }),
-        ),
-      )
-
-    // Boards are fetched first (retried until it works, E-18), and the
-    // SignalR connection only created once they're in - not in parallel.
-    // JoinBoard needs the board list, and starting the connection before
-    // it's ready would let the handshake win the race: joining would run
-    // against an empty list, join nothing, and silently miss every update.
-    retryUntilSuccess(() => api.getPairingBoards(eventId), () => cancelled).then(async (loaded) => {
+    retryUntilSuccess(() => api.getPairingBoards(eventId), () => cancelled).then((loaded) => {
       if (cancelled || !loaded) return
-      setBoards(loaded)
-      boardsRef.current = loaded
-      await retryUntilSuccess(() => loadGames(loaded), () => cancelled)
-      if (cancelled) return
-
+      boards = loaded
       stop = createLiveConnection({
         setup: (connection) => {
           connection.on('gameUpdated', applyUpdate)
           connection.on('gameStarted', applyUpdate)
           connection.on('leinwandSettingsUpdated', (updated: LeinwandSettings) => setSettings(updated))
-          // Backend pushes this whenever the Regie changes branding colors or
-          // uploads a new logo, since the Leinwand's own useBranding fetch
-          // otherwise only runs once on mount - without this, a Leinwand that's
-          // already open (common - the TV often runs all day) would keep
-          // showing the old/no logo until someone manually reloads it.
-          connection.on('brandingUpdated', () => setBrandingRefreshSignal((n) => n + 1))
+          connection.on('brandingUpdated', () => reloadRef.current.info())
         },
-        // After every (re)connect: rejoin all groups and reload everything
-        // that may have changed while disconnected (E-18).
+        // Nach jedem (Neu-)Verbinden alles neu laden (E-18).
         onConnected: async (connection) => {
-          await Promise.all([
-            ...boardsRef.current.map((b) => connection.invoke('JoinBoard', b.id)),
-            connection.invoke('JoinLeinwand', eventId),
-          ])
-          await loadGames(boardsRef.current)
-          const latestSettings = await api.getLeinwandSettings(eventId)
-          if (!cancelled) setSettings(latestSettings)
-          setLeaderboardRefreshSignal((n) => n + 1)
-          setBrandingRefreshSignal((n) => n + 1)
+          await Promise.all([...boards.map((b) => connection.invoke('JoinBoard', b.id)), connection.invoke('JoinLeinwand', eventId)])
+          const latest = await api.getLeinwandSettings(eventId)
+          if (!cancelled) setSettings(latest)
+          reloadRef.current.info()
+          reloadRef.current.entries()
         },
         onStateChange: (state) => {
           if (!cancelled) setConnectionState(state)
@@ -146,417 +130,438 @@ export function LeinwandView({ eventId }: { eventId: string }) {
     }
   }, [eventId])
 
-  // Rotates through the active scenes on the configured interval, unless
-  // a scene is pinned ("du schaltest manuell um, z. B. fürs Finale: nur
-  // das Finale, groß").
-  useEffect(() => {
-    setSceneIndex(0)
-    if (settings.pinnedScene || settings.activeScenes.length <= 1) return
-    const interval = setInterval(() => {
-      setSceneIndex((i) => (i + 1) % settings.activeScenes.length)
-    }, settings.intervalSeconds * 1000)
-    return () => clearInterval(interval)
-  }, [settings])
-
-  const currentScene = settings.pinnedScene ?? settings.activeScenes[sceneIndex % Math.max(settings.activeScenes.length, 1)] ?? 'scores'
+  const output = settings.output === 'Beamer' ? 'Beamer' : 'TV'
+  const view = settings.view ?? 'welcome'
+  const logoVersion = info?.hasLogo ? (info.logoVersion ?? 'x') : null
+  const customerLogo = logoVersion ? api.logoUrl(eventId, logoVersion) : null
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.5rem',
-        padding: '2.5rem 3rem',
-        background: secondary,
-        color: primary,
-        fontFamily: 'var(--lpd-font)',
-      }}
-    >
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.2rem', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-          <img src={branding?.hasLogo ? api.logoUrl(eventId, branding.logoVersion) : logo} alt="Logo" height={64} />
-          <h1 style={{ margin: 0, fontSize: '1.4rem' }}>{branding?.name}</h1>
-        </div>
-        <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.7 }}>
-          Verbindung: {connectionState === 'connected' ? 'live' : connectionState === 'connecting' ? 'verbinde…' : 'getrennt'}
-        </p>
-      </header>
-      <div key={currentScene} className="lpd-fade-in-slow">
-        {currentScene === 'leaderboard' ? (
-          <LeaderboardScene eventId={eventId} accent={primary} refreshSignal={leaderboardRefreshSignal} />
-        ) : (
-          <ScoresScene boards={boards} games={games} accent={primary} />
-        )}
-      </div>
-      {highlight && <HighlightOverlay playerName={highlight.playerName} score={highlight.score} />}
-    </main>
-  )
-}
-
-function ScoresScene({
-  boards,
-  games,
-  accent,
-}: {
-  boards: PairingBoard[] | null
-  games: Record<string, Game | null>
-  accent: string
-}) {
-  return (
-    <>
-      {boards === null && <p>Lädt…</p>}
-      {boards !== null && boards.length === 0 && <p>Keine Boards für dieses Event vorhanden.</p>}
+    <div className="lw-root" data-testid="leinwand">
       <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '1.2rem',
-        }}
+        className={`lw-stage ${output === 'Beamer' ? 'beamer' : 'tv'}`}
+        data-output={output}
+        style={{ transform: `translate(${scale.x}px, ${scale.y}px) scale(${scale.s})` }}
       >
-        {boards?.map((board) => (
-          <BoardTile key={board.id} board={board} game={games[board.id]} accent={accent} />
-        ))}
-      </div>
-    </>
-  )
-}
-
-function BoardTile({ board, game, accent }: { board: PairingBoard; game: Game | null | undefined; accent: string }) {
-  const standings = game ? [...game.entries].sort((a, b) => b.total - a.total) : []
-
-  return (
-    <section
-      style={{
-        border: `1px solid ${accent}55`,
-        background: 'rgba(255,255,255,0.04)',
-        borderRadius: '0.75rem',
-        padding: '1.2rem 1.4rem',
-      }}
-    >
-      <h2 style={{ margin: '0 0 0.6rem', fontSize: '1.1rem' }}>{board.name ?? `Board ${board.number}`}</h2>
-      {!game && <p style={{ margin: 0, opacity: 0.7 }}>Kein aktives Spiel.</p>}
-      {game && (
-        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-          {standings.map((entry, i) => (
-            <li key={entry.playerId} style={{ display: 'flex', justifyContent: 'space-between', fontWeight: i === 0 ? 700 : 400 }}>
-              <span>{entry.playerName}</span>
-              <span style={{ fontVariantNumeric: 'tabular-nums', color: 'white' }}>{entry.total}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  )
-}
-
-// Max game-score columns shown per player - old system's default, now
-// live-adjustable via the 'm'/'n' keys below, same as
-// scoreboard-table-client.tsx's maxDisplayOfPlayedGames.
-const MAX_GAME_COLUMNS_DEFAULT = 10
-const PLAYERS_PER_PAGE = 12
-const PAGE_ROTATE_MS_DEFAULT = 5000
-const TOAST_DURATION_MS = 1500
-const FLIP_DURATION_MS = 500
-
-/**
- * FLIP technique (First/Last/Invert/Play): when a player's rank shifts up
- * or down within the currently visible page (a game finished, the score
- * changed, the sort order changed), the row doesn't just jump to its new
- * spot - it's caught at its old screen position via a CSS transform, then
- * eased across to the new one. Deliberately scoped to *within one page*:
- * a page turn (see PLAYERS_PER_PAGE/PAGE_ROTATE_MS) remounts the whole
- * table via its own `key={page}`, so this only ever has to reconcile the
- * same roughly-12 rows against themselves, never rows entering/leaving a
- * page (those just fade in with the page like before).
- */
-function useLeaderboardRowFlip(orderKey: string) {
-  const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map())
-  const prevRectsRef = useRef<Map<string, DOMRect>>(new Map())
-  const isFirstRunRef = useRef(true)
-
-  useLayoutEffect(() => {
-    const nextRects = new Map<string, DOMRect>()
-    rowRefs.current.forEach((el, key) => nextRects.set(key, el.getBoundingClientRect()))
-
-    if (!isFirstRunRef.current) {
-      const prevRects = prevRectsRef.current
-      const toAnimate: { el: HTMLTableRowElement; deltaY: number }[] = []
-      rowRefs.current.forEach((el, key) => {
-        const prev = prevRects.get(key)
-        const next = nextRects.get(key)
-        if (!prev || !next) return
-        const deltaY = prev.top - next.top
-        if (deltaY === 0) return
-        el.style.transition = 'none'
-        el.style.transform = `translateY(${deltaY}px)`
-        toAnimate.push({ el, deltaY })
-      })
-      if (toAnimate.length > 0) {
-        // Reading a layout property (getBoundingClientRect above) forces
-        // layout, but not a paint - without an actual frame boundary here,
-        // the browser can still coalesce the "jump back" and the "ease to
-        // 0" below into a single style change and skip the animation
-        // entirely. requestAnimationFrame guarantees that boundary.
-        requestAnimationFrame(() => {
-          for (const { el } of toAnimate) {
-            // A slight overshoot-and-settle ("back-out") instead of a flat
-            // ease - reads more like a TV leaderboard reveal (Eurovision-
-            // style) than a plain UI reorder.
-            el.style.transition = `transform ${FLIP_DURATION_MS}ms cubic-bezier(0.34, 1.56, 0.64, 1)`
-            el.style.transform = ''
-          }
-        })
-      }
-    }
-
-    isFirstRunRef.current = false
-    prevRectsRef.current = nextRects
-  }, [orderKey])
-
-  const setRowRef = (key: string) => (el: HTMLTableRowElement | null) => {
-    if (el) rowRefs.current.set(key, el)
-    else rowRefs.current.delete(key)
-  }
-
-  return setRowRef
-}
-
-const FLASH_DURATION_MS = 900
-
-/**
- * Player ids whose total Highscore just changed, for a brief highlight
- * flash - the FLIP hook above only knows about DOM positions, not score
- * values, so this tracks the previous score per player separately and
- * diffs against it whenever a fresh `entries` array comes in.
- */
-function useScoreFlash(entries: LeaderboardEntry[]): Set<string> {
-  const [flashingIds, setFlashingIds] = useState<Set<string>>(new Set())
-  const prevScoresRef = useRef<Map<string, number>>(new Map())
-
-  useEffect(() => {
-    const prevScores = prevScoresRef.current
-    const changed = new Set<string>()
-    for (const entry of entries) {
-      const prev = prevScores.get(entry.playerId)
-      if (prev !== undefined && prev !== entry.score) changed.add(entry.playerId)
-    }
-    prevScoresRef.current = new Map(entries.map((e) => [e.playerId, e.score]))
-    if (changed.size === 0) return
-    setFlashingIds(changed)
-    const timeout = setTimeout(() => setFlashingIds(new Set()), FLASH_DURATION_MS)
-    return () => clearTimeout(timeout)
-  }, [entries])
-
-  return flashingIds
-}
-
-function LeaderboardScene({ eventId, accent, refreshSignal }: { eventId: string; accent: string; refreshSignal: number }) {
-  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null)
-  const [page, setPage] = useState(0)
-  const [maxColumns, setMaxColumns] = useState(MAX_GAME_COLUMNS_DEFAULT)
-  const [isPaused, setIsPaused] = useState(false)
-  const [rotateMs, setRotateMs] = useState(PAGE_ROTATE_MS_DEFAULT)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const showToast = (message: string) => {
-    setToastMessage(message)
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current)
-    toastTimeoutRef.current = setTimeout(() => setToastMessage(null), TOAST_DURATION_MS)
-  }
-  useEffect(() => () => {
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current)
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    const load = () =>
-      api
-        .getLeinwandLeaderboard(eventId)
-        .then((result) => {
-          if (!cancelled) setEntries(result)
-        })
-        .catch(() => {})
-    load()
-    const interval = setInterval(load, 15000)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-    }
-    // refreshSignal bumps whenever any game in the event finishes (see
-    // LeinwandView) - reloads right away instead of waiting out the rest
-    // of the 15s poll interval, matching the old system's MQTT-driven
-    // "game finished" reload.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId, refreshSignal])
-
-  const sorted = entries ? [...entries].sort((a, b) => b.score - a.score) : []
-  const totalPages = Math.max(1, Math.ceil(sorted.length / PLAYERS_PER_PAGE))
-
-  useEffect(() => {
-    setPage(0)
-  }, [sorted.length])
-
-  useEffect(() => {
-    if (totalPages <= 1 || isPaused) return
-    const interval = setInterval(() => setPage((p) => (p + 1) % totalPages), rotateMs)
-    return () => clearInterval(interval)
-  }, [totalPages, isPaused, rotateMs])
-
-  // Keyboard controls for whoever's operating the screen - same shortcuts
-  // as the old system's scoreboard-table-client.tsx: arrows to page/adjust
-  // the rotation timer by hand, space to pause auto-rotation, m/n to show
-  // more/fewer per-game columns. A toast confirms each change since there's
-  // no other feedback on a screen nobody's looking at up close.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') {
-        setPage((p) => (p + 1) % totalPages)
-      } else if (event.key === 'ArrowLeft') {
-        setPage((p) => (p - 1 + totalPages) % totalPages)
-      } else if (event.key === 'ArrowUp') {
-        setRotateMs((prev) => {
-          const next = prev + 1000
-          showToast(`Timer: ${next / 1000} Sekunden`)
-          return next
-        })
-      } else if (event.key === 'ArrowDown') {
-        setRotateMs((prev) => {
-          const next = Math.max(prev - 1000, 1000)
-          showToast(`Timer: ${next / 1000} Sekunden`)
-          return next
-        })
-      } else if (event.key === ' ') {
-        event.preventDefault()
-        setIsPaused((prev) => {
-          const next = !prev
-          showToast(next ? 'Pause' : 'Fortsetzen')
-          return next
-        })
-      } else if (event.key === 'm') {
-        setMaxColumns((prev) => {
-          const next = prev + 1
-          showToast(`Max. angezeigte Spiele: ${next}`)
-          return next
-        })
-      } else if (event.key === 'n') {
-        setMaxColumns((prev) => {
-          const next = Math.max(prev - 1, 1)
-          showToast(`Max. angezeigte Spiele: ${next}`)
-          return next
-        })
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [totalPages])
-
-  const columnCount = Math.min(maxColumns, sorted.reduce((max, e) => Math.max(max, e.gamesPlayed), 0))
-  const pageEntries = sorted.slice(page * PLAYERS_PER_PAGE, (page + 1) * PLAYERS_PER_PAGE)
-  const setRowRef = useLeaderboardRowFlip(pageEntries.map((e) => e.playerId).join(','))
-  const flashingIds = useScoreFlash(sorted)
-
-  return (
-    <div>
-      <h2 style={{ margin: '0 0 0.8rem', fontSize: '1.3rem' }}>Vorrunden-Rangliste</h2>
-      {toastMessage && (
-        <div
-          className="lpd-fade-in"
-          style={{
-            position: 'fixed',
-            bottom: '1.2rem',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'rgba(11,10,9,0.9)',
-            border: `1px solid ${accent}`,
-            borderRadius: '0.5rem',
-            padding: '0.5rem 1.1rem',
-            fontSize: '0.9rem',
-            zIndex: 20,
-          }}
-        >
-          {toastMessage}
-        </div>
-      )}
-      {entries === null && <p>Lädt…</p>}
-      {entries !== null && entries.length === 0 && <p style={{ opacity: 0.7 }}>Keine laufende Vorrunde.</p>}
-      {sorted.length > 0 && (
-        <div key={page} className="lpd-fade-in-slow" style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontVariantNumeric: 'tabular-nums' }}>
-            <thead>
-              <tr>
-                <th style={{ textAlign: 'left', padding: '0.4rem 0.8rem', opacity: 0.7, fontWeight: 400, fontSize: '0.9rem' }}>Spieler</th>
-                {Array.from({ length: columnCount }, (_, i) => (
-                  <th key={i} style={{ padding: '0.4rem 0.5rem' }} />
-                ))}
-                <th style={{ textAlign: 'right', padding: '0.4rem 0.8rem', opacity: 0.7, fontWeight: 400, fontSize: '0.9rem' }}>Highscore</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageEntries.map((entry, i) => {
-                const isLeader = page === 0 && i === 0
-                const isFlashing = flashingIds.has(entry.playerId)
-                return (
-                <tr
-                  key={entry.playerId}
-                  ref={setRowRef(entry.playerId)}
-                  className={isFlashing ? 'lpd-leaderboard-flash' : undefined}
-                  style={{
-                    borderTop: 'rgba(255,255,255,0.08) 1px solid',
-                    ...(isLeader
-                      ? { boxShadow: `inset 0 0 0 1px #f7c202, 0 0 0.6rem rgba(247,194,2,0.35)`, background: 'rgba(247,194,2,0.06)' }
-                      : {}),
-                    ...({ '--lpd-flash-color': accent } as React.CSSProperties),
-                  }}
-                >
-                  <td style={{ padding: '0.5rem 0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {isLeader && '🏆 '}
-                    {page * PLAYERS_PER_PAGE + i + 1}. {entry.playerName}
-                  </td>
-                  {Array.from({ length: columnCount }, (_, col) => {
-                    const score = entry.gameScores[col]
-                    // Highlights however many games actually count toward
-                    // this tournament's Highscore column - its own
-                    // qualificationBestOf setting - rather than the old
-                    // system's hardcoded "always the best 3 columns",
-                    // which didn't actually track its equivalent bestOfX
-                    // setting and could highlight the wrong number of
-                    // games whenever that wasn't exactly 3.
-                    const isCounted = col < entry.gamesCounted && score !== undefined
-                    return (
-                      <td
-                        key={col}
-                        style={{
-                          textAlign: 'center',
-                          padding: '0.35rem 0.5rem',
-                          borderRadius: '0.3rem',
-                          fontWeight: isCounted ? 700 : 400,
-                          background: isCounted ? `${accent}33` : 'transparent',
-                          color: isCounted ? accent : 'white',
-                          opacity: score === undefined ? 0.35 : 1,
-                        }}
-                      >
-                        {score ?? '/'}
-                      </td>
-                    )
-                  })}
-                  <td style={{ textAlign: 'right', padding: '0.5rem 0.8rem', fontWeight: 700, fontSize: '1.1rem' }}>
-                    <AnimatedNumber value={entry.score} from={entry.score} />
-                  </td>
-                </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {totalPages > 1 && (
-            <p style={{ margin: '0.6rem 0 0', textAlign: 'right', fontSize: '0.78rem', opacity: 0.6 }}>
-              Seite {page + 1}/{totalPages}
-            </p>
+        <div key={view} className="lw-view" data-view={view}>
+          {view === 'leaderboard' ? (
+            <LeaderboardView entries={entries} info={info} settings={settings} output={output} customerLogo={customerLogo} />
+          ) : (
+            <WelcomeView info={info} output={output} customerLogo={customerLogo} />
           )}
         </div>
+        {connectionState === 'disconnected' && (
+          <div
+            title="Verbindung zum Laptop getrennt"
+            style={{ position: 'absolute', top: 22, right: 22, width: 18, height: 18, borderRadius: '50%', background: '#d0103a' }}
+          />
+        )}
+        {highlight && <HighlightOverlay playerName={highlight.playerName} score={highlight.score} />}
+      </div>
+    </div>
+  )
+}
+
+/** Skaliert die 1920×1080-Bühne aufs Fenster (mittig, Seitenverhältnis bleibt). */
+function useStageScale() {
+  const compute = () => {
+    const s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H)
+    return { s, x: (window.innerWidth - STAGE_W * s) / 2, y: (window.innerHeight - STAGE_H * s) / 2 }
+  }
+  const [scale, setScale] = useState(compute)
+  useEffect(() => {
+    const onResize = () => setScale(compute())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return scale
+}
+
+function LpdLogo({ output, height }: { output: 'TV' | 'Beamer'; height: number }) {
+  // LPD-Logo hell auf dunklem Grund, dunkel auf hellem Grund (D-04).
+  return <img src={output === 'Beamer' ? logoDark : logoLight} alt="Let's Play Darts" style={{ height, display: 'block' }} />
+}
+
+function CustomerLogo({ src, height, width }: { src: string | null; height: number; width: number }) {
+  if (!src) return <div style={{ width }} />
+  return (
+    <div className="lw-logo-plate" style={{ height, width, boxSizing: 'border-box' }}>
+      <img src={src} alt="Kundenlogo" />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Rangliste Vorrunde (P4-02, P4-03, P4-04, P4-41, P4-42, E-25, E-28)
+// ---------------------------------------------------------------------------
+
+const HEADER_H = 150
+const COLUMN_HEAD_H = 54
+const SIDE_PAD = 40
+const BOTTOM_PAD = 26
+const LIST_H = STAGE_H - 10 - HEADER_H - COLUMN_HEAD_H - BOTTOM_PAD
+
+function LeaderboardView({
+  entries,
+  info,
+  settings,
+  output,
+  customerLogo,
+}: {
+  entries: LeaderboardEntry[] | null
+  info: LeinwandInfo | null
+  settings: LeinwandSettings
+  output: 'TV' | 'Beamer'
+  customerLogo: string | null
+}) {
+  const rows = ROWS[output]
+  const rowH = Math.floor(LIST_H / rows)
+  const sorted = entries ? [...entries].sort((a, b) => b.score - a.score) : []
+  const finalPlaces = info?.finalPlaces ?? 16
+  const step = Math.max(1, Math.min(settings.scrollStepRows ?? 5, rows))
+  const seconds = settings.scrollSeconds ?? 8
+  const paused = settings.paused ?? false
+  const maxOffset = Math.max(0, sorted.length - rows)
+
+  const spotlight = useFinalSpotlight(sorted, finalPlaces)
+  const { offset, fading } = useStepScroll({ maxOffset, step, seconds, paused, focusRow: spotlight.focusRow })
+  const setRowRef = useRowFlip(sorted.map((e) => e.playerId).join(','))
+
+  // Spalten: Platz · Name · Summe · 10 Spiele · „X Spiele“
+  const fontScale = output === 'Beamer' ? 1.12 : 1
+  const gameW = output === 'Beamer' ? 88 : 84
+  const columns = `110px minmax(0, 1fr) 170px repeat(${MAX_GAMES}, ${gameW}px) 120px`
+  const gap = output === 'Beamer' ? 8 : 10
+
+  return (
+    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="lw-stripe" />
+      <header
+        style={{
+          height: HEADER_H,
+          padding: `0 ${SIDE_PAD}px`,
+          display: 'grid',
+          gridTemplateColumns: '340px 1fr 340px',
+          alignItems: 'center',
+        }}
+      >
+        <LpdLogo output={output} height={96} />
+        <h1 className="lw-title" style={{ fontSize: 88, textAlign: 'center' }} data-testid="leinwand-title">
+          RANGLISTE VORRUNDE
+        </h1>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <CustomerLogo src={customerLogo} height={112} width={300} />
+        </div>
+      </header>
+
+      <div style={{ padding: `0 ${SIDE_PAD}px`, flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <div className="lw-board-head" style={{ height: COLUMN_HEAD_H, gridTemplateColumns: columns, columnGap: gap, fontSize: 30 * fontScale, paddingBottom: 6 }}>
+          <span style={{ textAlign: 'center' }}>Platz</span>
+          <span>Name</span>
+          <span style={{ textAlign: 'right', paddingRight: 14 }}>Summe</span>
+          <span style={{ gridColumn: `span ${MAX_GAMES}`, textAlign: 'center' }}>
+            {info?.bestOf ? `Gewertet: beste ${info.bestOf}` : 'Spiele'}
+          </span>
+          <span />
+        </div>
+
+        {entries === null && <EmptyNote text="Lädt …" />}
+        {entries !== null && sorted.length === 0 && <EmptyNote text="Noch keine beendeten Spiele" />}
+
+        {sorted.length > 0 && (
+          <div style={{ height: rowH * rows, overflow: 'hidden', position: 'relative' }}>
+            <div
+              data-testid="leinwand-rows"
+              data-offset={offset}
+              style={{
+                transform: `translateY(${-offset * rowH}px)`,
+                transition: fading ? 'none' : 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)',
+                opacity: fading ? 0 : 1,
+              }}
+            >
+              {sorted.map((entry, i) => {
+                const place = i + 1
+                const games = entry.gameScores.slice(0, MAX_GAMES)
+                const classes = ['lw-row']
+                if (place === finalPlaces && sorted.length > finalPlaces) classes.push('final-line')
+                if (spotlight.ids.has(entry.playerId)) classes.push('spotlight')
+                return (
+                  <div
+                    key={entry.playerId}
+                    ref={setRowRef(entry.playerId)}
+                    className={classes.join(' ')}
+                    data-testid="leinwand-row"
+                    style={{ height: rowH, gridTemplateColumns: columns, columnGap: gap }}
+                  >
+                    <span style={{ textAlign: 'center', fontSize: rowH * 0.56 * fontScale, fontWeight: 900, fontStyle: 'italic', color: 'var(--lw-text-2)' }}>
+                      {place}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: rowH * 0.6 * fontScale,
+                        fontWeight: 800,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {entry.playerName}
+                    </span>
+                    <span
+                      style={{
+                        textAlign: 'right',
+                        paddingRight: 14,
+                        fontSize: rowH * 0.66 * fontScale,
+                        fontWeight: 900,
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {entry.score}
+                    </span>
+                    {Array.from({ length: MAX_GAMES }, (_, col) => {
+                      const score = games[col]
+                      if (score === undefined) return <span key={col} />
+                      return (
+                        <span
+                          key={col}
+                          className={`lw-cell${col < entry.gamesCounted ? ' counted' : ''}`}
+                          style={{ height: rowH * 0.72, fontSize: rowH * 0.46 * fontScale }}
+                        >
+                          {score}
+                        </span>
+                      )
+                    })}
+                    <span style={{ fontSize: rowH * 0.34 * fontScale, color: 'var(--lw-muted)', fontWeight: 700, whiteSpace: 'nowrap', textAlign: 'right' }}>
+                      {entry.gamesPlayed} {entry.gamesPlayed === 1 ? 'Spiel' : 'Spiele'}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EmptyNote({ text }: { text: string }) {
+  return <p style={{ margin: '80px 0 0', textAlign: 'center', fontSize: 54, fontWeight: 700, color: 'var(--lw-muted)' }}>{text}</p>
+}
+
+/**
+ * Schrittweises Blättern (P4-03): alle `seconds` um `step` Zeilen weiter,
+ * am Ende kurz stehen bleiben, dann (mit Überblendung) wieder bei Platz 1.
+ * Pause hält an der aktuellen Stelle. `focusRow` (Spotlight) springt so,
+ * dass diese Zeile sichtbar ist, und bleibt dort einen Schritt stehen.
+ */
+function useStepScroll({
+  maxOffset,
+  step,
+  seconds,
+  paused,
+  focusRow,
+}: {
+  maxOffset: number
+  step: number
+  seconds: number
+  paused: boolean
+  focusRow: { row: number; at: number } | null
+}) {
+  const [offset, setOffset] = useState(0)
+  const [fading, setFading] = useState(false)
+  const holdRef = useRef(0)
+
+  // Liste kürzer geworden → nicht hinter dem Ende stehen.
+  useEffect(() => {
+    setOffset((o) => Math.min(o, maxOffset))
+  }, [maxOffset])
+
+  useEffect(() => {
+    if (!focusRow) return
+    holdRef.current = 1
+    setOffset(Math.max(0, Math.min(maxOffset, focusRow.row - 2)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRow?.at])
+
+  useEffect(() => {
+    if (paused || maxOffset === 0) return
+    const timer = setInterval(() => {
+      if (holdRef.current > 0) {
+        holdRef.current -= 1
+        return
+      }
+      setOffset((o) => {
+        if (o >= maxOffset) {
+          // Ende erreicht und eine Runde gestanden → zurück zu Platz 1.
+          setFading(true)
+          setTimeout(() => setFading(false), 450)
+          return 0
+        }
+        const next = Math.min(maxOffset, o + step)
+        // Am Ende einen zusätzlichen Schritt stehen bleiben.
+        if (next >= maxOffset) holdRef.current = 1
+        return next
+      })
+    }, seconds * 1000)
+    return () => clearInterval(timer)
+  }, [paused, maxOffset, step, seconds])
+
+  return { offset: Math.min(offset, maxOffset), fading }
+}
+
+/**
+ * Spotlight (P4-04): wer durch ein beendetes Spiel neu in die Finalplätze
+ * kommt, wird kurz gold hervorgehoben (kein Dauereffekt).
+ */
+function useFinalSpotlight(sorted: LeaderboardEntry[], finalPlaces: number) {
+  const [ids, setIds] = useState<Set<string>>(new Set())
+  const [focusRow, setFocusRow] = useState<{ row: number; at: number } | null>(null)
+  const prevRanks = useRef<Map<string, number> | null>(null)
+  const key = sorted.map((e) => `${e.playerId}:${e.score}`).join(',')
+
+  useEffect(() => {
+    const before = prevRanks.current
+    // Erst vergleichen, wenn eine Rangliste da war (sonst wäre beim ersten Laden jeder „aufgestiegen“).
+    if (before === null && sorted.length === 0) return
+    const ranks = new Map(sorted.map((e, i) => [e.playerId, i + 1]))
+    prevRanks.current = ranks
+    if (!before) return
+    const risen = sorted
+      .map((e, i) => ({ id: e.playerId, rank: i + 1 }))
+      .filter(({ id, rank }) => rank <= finalPlaces && (before.get(id) === undefined || before.get(id)! > finalPlaces))
+    if (risen.length === 0) return
+    setIds(new Set(risen.map((r) => r.id)))
+    setFocusRow({ row: risen[0].rank - 1, at: Date.now() })
+    const timer = setTimeout(() => setIds(new Set()), 6500)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, finalPlaces])
+
+  return { ids, focusRow }
+}
+
+/**
+ * Platzwechsel gleiten (FLIP): eine Zeile, die nach einem beendeten Spiel
+ * den Platz wechselt, rutscht von der alten an die neue Stelle.
+ */
+function useRowFlip(orderKey: string) {
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  const prevTops = useRef<Map<string, number>>(new Map())
+
+  useLayoutEffect(() => {
+    const nextTops = new Map<string, number>()
+    rowRefs.current.forEach((el, id) => nextTops.set(id, el.offsetTop))
+    const moved: HTMLDivElement[] = []
+    rowRefs.current.forEach((el, id) => {
+      const before = prevTops.current.get(id)
+      const after = nextTops.get(id)
+      if (before === undefined || after === undefined || before === after) return
+      el.style.transition = 'none'
+      el.style.transform = `translateY(${before - after}px)`
+      moved.push(el)
+    })
+    if (moved.length > 0) {
+      requestAnimationFrame(() => {
+        for (const el of moved) {
+          el.style.transition = 'transform 0.9s cubic-bezier(0.34, 1.3, 0.64, 1)'
+          el.style.transform = ''
+        }
+      })
+    }
+    prevTops.current = nextTops
+  }, [orderKey])
+
+  return (id: string) => (el: HTMLDivElement | null) => {
+    if (el) rowRefs.current.set(id, el)
+    else rowRefs.current.delete(id)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Welcome (P4-31; Gestaltung erste Fassung zur Abstimmung, P4-30)
+// ---------------------------------------------------------------------------
+
+function WelcomeView({ info, output, customerLogo }: { info: LeinwandInfo | null; output: 'TV' | 'Beamer'; customerLogo: string | null }) {
+  const [page, setPage] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setPage((p) => (p + 1) % 2), WELCOME_PAGE_MS)
+    return () => clearInterval(timer)
+  }, [])
+
+  if (!info) return null
+  return (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      <div className="lw-stripe" />
+      <div key={page} className="lw-welcome-page" data-testid={`welcome-page-${page + 1}`} style={{ top: 10, bottom: 10 }}>
+        {page === 0 ? <WelcomePage info={info} output={output} customerLogo={customerLogo} /> : <WayToFinalPage info={info} output={output} customerLogo={customerLogo} />}
+      </div>
+      <div className="lw-stripe" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} />
+    </div>
+  )
+}
+
+function formatEventDate(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
+function WelcomePage({ info, output, customerLogo }: { info: LeinwandInfo; output: 'TV' | 'Beamer'; customerLogo: string | null }) {
+  const subline = [formatEventDate(info.eventDate), info.location].filter(Boolean).join(' · ')
+  return (
+    <div style={{ height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 34, textAlign: 'center', padding: '0 120px' }}>
+      <LpdLogo output={output} height={150} />
+      <h1 className="lw-title" style={{ fontSize: 150 }}>
+        HERZLICH WILLKOMMEN
+      </h1>
+      <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1.05, color: 'var(--lw-text)' }}>{info.eventName}</div>
+      {subline && <div style={{ fontSize: 46, fontWeight: 700, color: 'var(--lw-muted)' }}>{subline}</div>}
+      {customerLogo && (
+        <div style={{ marginTop: 14 }}>
+          <CustomerLogo src={customerLogo} height={210} width={520} />
+        </div>
       )}
+    </div>
+  )
+}
+
+function WayToFinalPage({ info, output, customerLogo }: { info: LeinwandInfo; output: 'TV' | 'Beamer'; customerLogo: string | null }) {
+  const modeName = info.mode === 'X01' ? 'X01' : 'HIGHSCORE'
+  const steps: { title: string; text: string }[] = [
+    {
+      title: modeName,
+      text: info.rounds ? `${info.rounds} Runden × 3 Darts – so viele Punkte wie möglich` : '3 Darts pro Runde',
+    },
+    { title: 'SO OFT DU MÖCHTEST', text: 'Spiel so viele Runden, wie du willst' },
+    {
+      title: info.bestOf ? `DEINE BESTEN ${info.bestOf} ZÄHLEN` : 'ALLE SPIELE ZÄHLEN',
+      text: info.bestOf ? `Die Summe deiner ${info.bestOf} besten Spiele ergibt deinen Platz` : 'Die Summe aller Spiele ergibt deinen Platz',
+    },
+    { title: `TOP ${info.finalPlaces} INS FINALE`, text: 'Im Finale geht es im K.O.-Modus um den Sieg' },
+  ]
+  return (
+    <div style={{ height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', padding: '40px 140px 46px' }}>
+      <h1 className="lw-title" style={{ fontSize: 116, textAlign: 'center' }}>
+        DEIN WEG INS FINALE
+      </h1>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 30 }}>
+        {steps.map((step, i) => (
+          <div key={step.title} className="lw-step">
+            <div className="lw-step-num">
+              <span style={{ transform: 'skewX(8deg)' }}>{i + 1}</span>
+            </div>
+            <div>
+              <div style={{ fontSize: 70, fontWeight: 900, fontStyle: 'italic', lineHeight: 1, color: 'var(--lw-text)' }}>{step.title}</div>
+              <div style={{ fontSize: 42, fontWeight: 700, color: 'var(--lw-muted)', marginTop: 6 }}>{step.text}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <LpdLogo output={output} height={80} />
+        <div style={{ fontSize: 40, fontWeight: 800, color: 'var(--lw-text-2)', textAlign: 'center' }}>{info.eventName}</div>
+        <CustomerLogo src={customerLogo} height={100} width={270} />
+      </div>
     </div>
   )
 }
@@ -566,21 +571,21 @@ function HighlightOverlay({ playerName, score }: { playerName: string; score: nu
     <div
       className="lpd-pop-in"
       style={{
-        position: 'fixed',
+        position: 'absolute',
         inset: 0,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '1rem',
-        background: 'rgba(11, 10, 9, 0.92)',
+        gap: 20,
+        background: 'rgba(5, 6, 8, 0.94)',
         zIndex: 10,
       }}
     >
-      <p className="lpd-pulse" style={{ fontSize: 'clamp(4rem, 16vw, 10rem)', fontWeight: 700, margin: 0, color: SUCCESS, lineHeight: 1 }}>
+      <p className="lpd-pulse" style={{ fontSize: 300, fontWeight: 900, fontStyle: 'italic', margin: 0, color: '#f4c52d', lineHeight: 1 }}>
         {score}!
       </p>
-      <p style={{ fontSize: 'clamp(1.5rem, 5vw, 3rem)', margin: 0 }}>{playerName}</p>
+      <p style={{ fontSize: 110, fontWeight: 800, margin: 0, color: '#f3f5f7' }}>{playerName}</p>
     </div>
   )
 }

@@ -108,7 +108,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | P2-16 | offen | Am Board-Monitor: Stufe 2. Kommt mit den Clips. |
 | P2-17 | offen | Kommt später – Videodateien für 100+ und 180 fehlen noch (Thomas 02.12.). Platz im Code: `useThrowReveal` in `GameScreen.tsx`. |
 | P2-20 | offen | Konfetti (`useThrowConfetti`), `useCountUp`, `useGameFinishedTrophy` vorhanden. |
-| P2-21 | offen | – |
+| P2-21 | offen | Clip-Dateien geliefert 05.12.2026 (`frontend/public/media/`): 100+ v8 (2,0 s), 180 v2 (3,0 s, Flights im Clip, Einschlag ca. 1,2 s). Einbau steht aus. |
 | P2-22 | offen | Nur 180-Einblendung auf der Leinwand. |
 | P2-30 | offen | **Stufe 2.** Großer aktiver Spieler + Liste in Wurfreihenfolge (andere Optik). Vor Stufe 2 für 2 × 27" neu beschreiben. |
 | P2-31 | offen | **Stufe 2.** Ruhebild Logo + QR; Haltezeit ab „Spiel beenden“ (E-07). |

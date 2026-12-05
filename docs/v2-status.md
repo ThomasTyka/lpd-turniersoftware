@@ -124,7 +124,7 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | P3-10 | offen | Stufe 1: nur auf Tablets; Board-Monitore: Stufe 2. |
 | P3-11 | offen | – |
 | P3-12 | offen | – |
-| P3-13 | offen | Neu 05.12. (E-41): keine Anmeldung, Bildschirmschoner mit PIN 4719, sofort von Hand aktivierbar. Vorgemerkt, noch nicht bauen. v1/v2 heute: Anmeldung mit Benutzer/Passwort. |
+| P3-13 | offen | Geändert 05.12. (E-41): Anmeldung bleibt, Turnierleitung nur am Laptop (E-43), Bildschirmschoner mit PIN 4719 kommt zusätzlich. Vorgemerkt, noch nicht bauen. |
 
 ## Paket 4 – Leinwand und Welcome
 
@@ -218,7 +218,10 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | E-38 | P1 | offen | Updates nur über freigegebene Versionen, Lese-Zugang (P1-17, P1-18). |
 | E-39 | P1c | erledigt | Kein „Übernehmen“: belegtes Board erst frei, wenn das Tablet dort aus ist – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
 | E-40 | P1c | erledigt | Bereich „Board-Monitore (Stufe 2)“ im Reiter Geräte hinter Schalter „Board-Monitore (Stufe 2) anzeigen“ (Standard aus) – umgesetzt 05.12.2026 mit Paket 1b, abgenommen 05.12.2026. |
-| E-41 | P3 | offen | Anmeldung entfällt, Bildschirmschoner mit PIN 4719 (P3-13) – vorgemerkt, noch nicht bauen. |
+| E-41 | P3 | offen | Geändert 05.12.: Anmeldung bleibt, Turnierleitung nur am Laptop (E-43), Bildschirmschoner mit PIN 4719 zusätzlich (P3-13) – vorgemerkt. |
+| E-42 | P1 | offen | Gemeinsamer App-Schlüssel der Android-App, Geräte ohne Schlüssel bekommen kein Board – vorgemerkt mit P1-35, noch nicht bauen. |
+| E-43 | P3 | offen | Turnierleitung nur am Event-Laptop selbst erreichbar – vorgemerkt, noch nicht bauen. |
+| E-44 | P1 | offen | Rückfallebene Ersatzlaptop gleich eingerichtet (Version, IP, Anmeldung, PIN, App-Schlüssel), Backup vom Stick mit Boardzuordnungen – bestätigt 05.12., vorgemerkt mit P1-08, noch nicht bauen. |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

@@ -9,13 +9,13 @@ Vorhanden:
 |---|---|
 | `LPD-Tablet-Spiel-final.html` / `.png` | **Verbindliche Vorlage** Tablet im Spiel (P2-01 bis P2-05), 6 und 10 Spieler, Stand 01.12.2026. Ohne Schnellwahl-Zeile, EINTRAGEN gold, KORRIGIEREN grau/silber. Schrift in der Vorschau nur Ersatz (Barlow Condensed lokal einbinden). |
 | `LPD-Tablet-Ablauf-final.html` / `.png` | **Verbindliche Vorlage** Tablet: Neues Spiel (P2-06, P2-07), Korrigieren (P2-09), Siegerehrung (P2-12, P2-13), Spiel abbrechen (P2-11). Stand 01.12.2026, freigegeben 02.12.2026. Keine grünen Knöpfe; Abbruch löscht das Spiel komplett. |
+| `frontend/public/media/LPD-Clip-100plus-v8-nur-Effekte-1080x1920.mp4` | Highscore-Clip 100–179 (P2-20/21), 2,0 s, 1080 × 1920, 30 fps, ohne Ton, 1,9 MB. Geliefert 05.12.2026. |
+| `frontend/public/media/LPD-Clip-180-v2-nur-Effekte-1080x1920.mp4` | Clip 180 (P2-20/21), 3,0 s, 1080 × 1920, 30 fps, ohne Ton, 3,7 MB. Enthält die drei Flights selbst (fliegen nacheinander ein, Zähler 60 → 120 → 180), Einschlag bei ca. 1,2 s. Geliefert 05.12.2026. |
 
 Erwartet (Bereitstellung durch Thomas):
 
 | Datei | Zweck | Ablage |
 |---|---|---|
-| `LPD-Clip-100plus-v8-nur-Effekte-1080x1920.mp4` | Highscore-Clip 100–179 (P2-20/21) | `frontend/public/media/` |
-| `LPD-Clip-180-v2-nur-Effekte-1080x1920.mp4` | Clip 180 (P2-20/21) | `frontend/public/media/` |
 | `LPD-Siegersheet-Leinwand-Vorschau-v3.mp4` | Vorschau Siegersheet quer (P6-05) | `docs/assets/` |
 | `LPD-Siegersheet-Leinwand-zwei-Dritte-v3.mp4` | Vorschau quer, zwei Dritte | `docs/assets/` |
 | `LPD-Siegersheet-Monitor-hochkant-v3.mp4` | Vorschau hochkant | `docs/assets/` |

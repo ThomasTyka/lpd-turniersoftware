@@ -64,6 +64,8 @@ public static class LeinwandEndpoints
             try
             {
                 settings.SetStartValues(request.Output, request.ScrollSeconds, request.ScrollStepRows);
+                if (request.Paused is { } paused)
+                    settings.SetPaused(paused);
             }
             catch (ArgumentException ex)
             {
@@ -97,7 +99,7 @@ public static class LeinwandEndpoints
     }
 
     private static LeinwandSettingsDto ToDto(LeinwandSettings settings) =>
-        new(settings.ActiveScenes, settings.IntervalSeconds, settings.PinnedScene, settings.Output, settings.ScrollSeconds, settings.ScrollStepRows);
+        new(settings.ActiveScenes, settings.IntervalSeconds, settings.PinnedScene, settings.Output, settings.ScrollSeconds, settings.ScrollStepRows, settings.Paused);
 }
 
 public record LeinwandSettingsDto(
@@ -106,8 +108,10 @@ public record LeinwandSettingsDto(
     string? PinnedScene,
     string Output,
     int ScrollSeconds,
-    int ScrollStepRows);
+    int ScrollStepRows,
+    bool Paused);
 
-public record LeinwandStartValuesRequest(string Output, int ScrollSeconds, int ScrollStepRows);
+/// <param name="Paused">Leinwand-Steuerung „Pause“ (P3-02); weglassen = unverändert.</param>
+public record LeinwandStartValuesRequest(string Output, int ScrollSeconds, int ScrollStepRows, bool? Paused = null);
 
 public record LeinwandSettingsRequest(IReadOnlyList<string> ActiveScenes, int IntervalSeconds, string? PinnedScene);

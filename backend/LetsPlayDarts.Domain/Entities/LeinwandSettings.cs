@@ -36,6 +36,11 @@ public class LeinwandSettings
     /// <summary>Schrittweite der Rangliste: Zeilen pro Schritt.</summary>
     public int ScrollStepRows { get; private set; } = 5;
 
+    /// <summary>Rangliste auf der Leinwand angehalten (Leinwand-Steuerung P3-02, angewendet ab Paket 4).</summary>
+    public bool Paused { get; private set; }
+
+    public void SetPaused(bool paused) => Paused = paused;
+
     public void SetStartValues(string output, int scrollSeconds, int scrollStepRows)
     {
         if (output != OutputTv && output != OutputBeamer)

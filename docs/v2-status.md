@@ -117,14 +117,14 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P3-01 | offen | Rangliste/Leinwand aktualisieren bei Spielende automatisch (+ 15 s Abfrage). |
-| P3-02 | offen | Dashboard mit Kennzahlen und Board-Übersicht. |
-| P3-03 | offen | Keine Handy-Benachrichtigungen (erfüllt, Prüfung bei Paketabschluss). |
-| P3-04 | offen | Turnierleitung kann korrigieren; Tablet derzeit auch. |
-| P3-10 | offen | Stufe 1: nur auf Tablets; Board-Monitore: Stufe 2. |
-| P3-11 | offen | – |
-| P3-12 | offen | – |
-| P3-13 | offen | Geändert 05.12. (E-41): Anmeldung bleibt, Turnierleitung nur am Laptop (E-43), Bildschirmschoner mit PIN 4719 kommt zusätzlich. Vorgemerkt, noch nicht bauen. |
+| P3-01 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Rangliste lädt nach jedem Spielende und alle 5 s neu, Leinwand nach Spielende und alle 15 s; Startseite (Kopfzeile, Meldungen, Durchsage) alle 10 s. Langzeittest 1 h steht aus. |
+| P3-02 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Startseite: Kopfzeile (Spieler, Boards, Spiele laufen/beendet, Laufzeit ab erstem Spiel, Backup „—“ bis P1-08), Meldungen mit „Erledigt“, Board-Übersicht, Live-Rangliste mit Finallinie (Finalplätze) und 5 Nachrückern, Durchsage, Leinwand-Steuerung (langsamer/schneller, Pause, TV/Beamer – wirkt ab Paket 4), Kurzlinks, gold „Vorrunde beenden → K.O.-Runde“ (setzt „Finale gestartet“, öffnet Reiter Turnier). Rekorde in der Rangliste kommen mit P2-22. |
+| P3-03 | erledigt | Keine Handy-Benachrichtigungen – geprüft 05.12.2026. |
+| P3-04 | erledigt | Korrektur beendeter Spiele nur in der Turnierleitung (seit P2-14) – geprüft 05.12.2026. |
+| P3-10 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Laufzeile oben am Tablet, nur solange eine Meldung läuft. Rangfolge: Technik-Meldung (rot, „Turnierleitung bitte zu Board N“ ab 30 s Trennung, auf allen Tablets, bis wieder da oder „Erledigt“) vor Durchsage (gold); Rekorde mit P2-22. Board-Monitore: Stufe 2. |
+| P3-11 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Fest 120 px/s (gemessen: 1232 px in 10,27 s), unabhängig von der Textlänge. |
+| P3-12 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Durchsage-Feld: Freitext, Vorlagen „Ende der Vorrunde um … Uhr“ und „… in … Minuten“ (Countdown), „3× durchlaufen“ oder „stehen lassen bis Beenden“, gold „Durchsage senden“, „Beenden“. Live an alle Tablets, auch nach Neuverbinden. |
+| P3-13 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Bildschirmschoner: nach 3 min ohne Bedienung, sofort per Knopf „Sperren“ (unten rechts) oder Strg+Alt+L; Entsperren nur mit PIN 4719; bleibt nach Neuladen gesperrt; Anmeldung bleibt (E-41). Zeigt LPD-Logo und Uhrzeit (Eventname nicht, da auf allen Seiten der Turnierleitung). |
 
 ## Paket 4 – Leinwand und Welcome
 
@@ -218,9 +218,9 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | E-38 | P1 | offen | Updates nur über freigegebene Versionen, Lese-Zugang (P1-17, P1-18). |
 | E-39 | P1c | erledigt | Kein „Übernehmen“: belegtes Board erst frei, wenn das Tablet dort aus ist – umgesetzt 05.12.2026, abgenommen 05.12.2026. |
 | E-40 | P1c | erledigt | Bereich „Board-Monitore (Stufe 2)“ im Reiter Geräte hinter Schalter „Board-Monitore (Stufe 2) anzeigen“ (Standard aus) – umgesetzt 05.12.2026 mit Paket 1b, abgenommen 05.12.2026. |
-| E-41 | P3 | offen | Geändert 05.12.: Anmeldung bleibt, Turnierleitung nur am Laptop (E-43), Bildschirmschoner mit PIN 4719 zusätzlich (P3-13) – vorgemerkt. |
+| E-41 | P3 | erledigt | Anmeldung bleibt (einfaches Passwort reicht), Bildschirmschoner mit PIN 4719 (P3-13) umgesetzt und abgenommen 05.12.2026; E-43 entfällt. |
 | E-42 | P1 | offen | Gemeinsamer App-Schlüssel der Android-App, Geräte ohne Schlüssel bekommen kein Board – vorgemerkt mit P1-35, noch nicht bauen. |
-| E-43 | P3 | offen | Turnierleitung nur am Event-Laptop selbst erreichbar – vorgemerkt, noch nicht bauen. |
+| E-43 | P3 | abweichend | Entfällt (Thomas 05.12.): kein eigener Port, Schutz über Anmeldung und Bildschirmschoner. |
 | E-44 | P1 | offen | Rückfallebene Ersatzlaptop gleich eingerichtet (Version, IP, Anmeldung, PIN, App-Schlüssel), Backup vom Stick mit Boardzuordnungen – bestätigt 05.12., vorgemerkt mit P1-08, noch nicht bauen. |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
@@ -230,3 +230,4 @@ Stand 02.12.2026 (Paket 2 Tablet abgenommen 02.12.2026; Clips/Videos und Stufe 2
 | F-01 | P5 | erledigt | Endet ein K.O.-Spiel durch eine Eingabe am Tablet, wird der K.O.-Baum nicht weitergeschaltet (Tablet-Endpunkt `turns` ruft die K.O.-/Gruppen-Auswertung nicht auf, nur die Eingabe über die Turnierleitung).  **Behoben 02.12.** (vorgezogen nach Paket 2): Tablet-Wurf und Tablet-Korrektur schalten K.O.-Baum und Gruppe weiter (`ApplyBracketProgressAsync`), Tests in `TabletPaket2Tests.cs`. |
 | F-02 | P2 | abweichend | Prüfung „Spieler spielt schon an einem anderen Board“ (`players/busy`, `FindPlayerAlreadyInProgressAsync`) berücksichtigt laufende Spiele aller Events statt nur des aktiven Events.  **Geprüft 02.12.:** kein echter Fehler, Spieler-IDs sind pro Event eindeutig. Neue Belegungsabfrage für das Tablet trotzdem auf das Event begrenzt. |
 | F-03 | P1c | erledigt | Gekoppelte Tablets und Board-Monitore meldeten sich bei jedem Laden kurz als „wartet auf Zuweisung“ (45 s in der Liste der Turnierleitung), weil `DevicePairing.tsx` „Kopplung wird noch abgefragt“ wie „nicht gekoppelt“ behandelte. Gefunden 02.12. beim Test von P1-34. **Behoben:** Meldung und Zuweisungs-Abfrage nur noch bei sicher ungekoppeltem Gerät. Abgenommen (Thomas, Test am Tablet). |
+| F-04 | P1c/P3 | erledigt | Zeitangaben aus der Datenbank kamen ohne UTC-Kennzeichen beim Browser an und wurden eine Stunde falsch angezeigt (Geräteprotokoll Paket 1c, Countdown der Durchsage). Gefunden 05.12. beim Test von Paket 3. **Behoben:** Protokoll, Laufzeile und Startseite liefern UTC (`UtcTime`). Abgenommen 05.12.2026. |

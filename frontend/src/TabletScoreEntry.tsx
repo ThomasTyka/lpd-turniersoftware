@@ -15,6 +15,7 @@ import { CorrectionScreen } from './tablet/CorrectionScreen'
 import { GameScreen } from './tablet/GameScreen'
 import { NewGameScreen } from './tablet/NewGameScreen'
 import { RejectedTurnBanner, StatusBadge, TabletFrame } from './tablet/TabletParts'
+import { Ticker, TICKER_UPDATED_EVENT } from './tablet/Ticker'
 
 /**
  * Tablet am Board (Paket 2, P2-01 bis P2-15) – eine Ansicht für alle Events.
@@ -181,6 +182,8 @@ export function TabletScoreEntry({
         connection.on('gameUpdated', (updated: Game) => setGame((shown) => (shown && shown.id !== updated.id ? shown : forTablet(updated))))
         connection.on('gameStarted', (started: Game) => setGame(started))
         connection.on('gameCancelled', () => setGame(null))
+        // P3-10: neue Durchsage / Technik-Meldung → Laufzeile lädt neu.
+        connection.on('tickerUpdated', () => window.dispatchEvent(new Event(TICKER_UPDATED_EVENT)))
       },
       onConnected: async (connection) => {
         // War das Tablet aus/offline, kann sein Board inzwischen ein anderes
@@ -194,6 +197,7 @@ export function TabletScoreEntry({
         }
         connectionRef.current = connection
         await connection.invoke('JoinBoard', boardId)
+        await connection.invoke('JoinEvent', eventId)
         await connection.invoke('RegisterDevice', clientDeviceId)
         await refresh()
         flushQueue()
@@ -315,6 +319,7 @@ export function TabletScoreEntry({
   return (
     <TabletFrame>
       <div className="t-stripe" />
+      <Ticker eventId={eventId} />
       <StatusBadge connectionState={connectionState} offline={offline} queue={queue} />
       {queue[0]?.rejection && <RejectedTurnBanner turn={queue[0]} onRetry={retryRejected} onDiscard={discardRejected} />}
       {screen}

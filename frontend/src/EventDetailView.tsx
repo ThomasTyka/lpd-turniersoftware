@@ -16,6 +16,7 @@ import {
   type AutoClosedNotice,
 } from './api'
 import { BoardOverview, type BoardOverviewStats } from './BoardOverview'
+import { DashboardControls } from './DashboardControls'
 import { DevicesOverview } from './DevicesOverview'
 import { useShowLegacyModes, useShowStage2Monitors } from './legacyModes'
 import { PlayerImportDialog } from './PlayerImportDialog'
@@ -405,6 +406,7 @@ function DashboardTabs({
             eventId={event.id}
             tournamentId={event.tournaments[0].id}
             qualificationBestOf={event.tournaments[0].qualificationBestOf}
+            finalPlaces={event.tournaments[0].finalPlaces}
             refreshSignal={leaderboardRefreshSignal}
             onBestOfSaved={onBestOfSaved}
           />
@@ -559,6 +561,8 @@ export function EventDetailView({
               </div>
             )}
             <AutoClosedNotices eventId={event.id} />
+            {/* P3-02/P3-10/P3-12: Kopfzeile, Meldungen, Durchsage, Leinwand-Steuerung, Vorrunde beenden */}
+            <DashboardControls event={event} onGoTo={setSection} onChanged={reload} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(11rem, 1fr))', gap: '0.8rem' }}>
               <StatTile label="Boards live" value={stats ? `${stats.boardsLive}` : '—'} unit={stats ? `/ ${stats.boardsTotal}` : undefined} />
               <StatTile label="Geräte online" value={stats ? `${stats.devicesOnline}` : '—'} unit={stats ? `/ ${stats.devicesTotal}` : undefined} />
@@ -1195,6 +1199,7 @@ function TournamentTabs({
               eventId={event.id}
               tournamentId={tournament.id}
               qualificationBestOf={tournament.qualificationBestOf}
+              finalPlaces={tournament.finalPlaces}
               refreshSignal={leaderboardRefreshSignal}
               onBestOfSaved={onChanged}
             />
@@ -1437,12 +1442,15 @@ function Leaderboard({
   qualificationBestOf,
   refreshSignal,
   onBestOfSaved,
+  finalPlaces,
 }: {
   eventId: string
   tournamentId: string
   qualificationBestOf: number | null
   refreshSignal: number
   onBestOfSaved?: () => void
+  /** P3-02: Finallinie nach so vielen Plätzen, danach 5 Nachrücker. */
+  finalPlaces?: number
 }) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null)
   const [bestOf, setBestOf] = useState(qualificationBestOf ? String(qualificationBestOf) : '')
@@ -1513,9 +1521,20 @@ function Leaderboard({
           </thead>
           <tbody>
             {entries.map((entry, i) => (
-              <tr key={entry.playerId}>
+              <tr
+                key={entry.playerId}
+                data-testid="leaderboard-row"
+                style={finalPlaces && i === finalPlaces - 1 ? { borderBottom: '3px solid #f4c52d' } : undefined}
+              >
                 <td style={{ ...tdStyle(), color: i === 0 ? undefined : TEXT_FAINT, fontWeight: 700 }}>{i + 1}</td>
-                <td style={tdStyle()}>{entry.playerName}</td>
+                <td style={tdStyle()}>
+                  {entry.playerName}
+                  {finalPlaces !== undefined && i >= finalPlaces && i < finalPlaces + 5 && (
+                    <span data-testid="substitute" style={{ marginLeft: '0.5rem', fontSize: '0.7rem', color: '#f4c52d', fontWeight: 700 }}>
+                      Nachrücker
+                    </span>
+                  )}
+                </td>
                 <td style={{ ...tdStyle(), textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{entry.score}</td>
                 <td style={{ ...tdStyle(), textAlign: 'right', color: TEXT_FAINT, fontSize: '0.78rem' }}>
                   {entry.gamesCounted}/{entry.gamesPlayed}

@@ -84,6 +84,9 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("BoardId")
                         .HasColumnType("TEXT");
 
@@ -114,6 +117,21 @@ namespace LetsPlayDarts.Infrastructure.Migrations
             modelBuilder.Entity("LetsPlayDarts.Domain.Entities.Event", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("AnnouncementId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AnnouncementRepeat")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("AnnouncementStartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AnnouncementTargetAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AnnouncementText")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CustomerName")
@@ -293,6 +311,9 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<string>("Output")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Paused")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("PinnedScene")
                         .HasColumnType("TEXT");

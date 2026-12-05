@@ -25,6 +25,15 @@ public class DeviceConnectionLog
 
     public DateTime? ReconnectedAt { get; private set; }
 
+    /// <summary>
+    /// Die Turnierleitung hat die Technik-Meldung zu diesem Abbruch quittiert
+    /// (P3-10) – sie läuft dann nicht mehr auf den Tablets, auch wenn das Gerät
+    /// noch offline ist.
+    /// </summary>
+    public DateTime? AcknowledgedAt { get; private set; }
+
+    public void Acknowledge(DateTime at) => AcknowledgedAt ??= at;
+
     private DeviceConnectionLog()
     {
     }

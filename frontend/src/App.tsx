@@ -6,6 +6,7 @@ import { ConfirmDeleteButton } from './ConfirmDeleteButton'
 import { EventForm } from './EventForm'
 import { EventDetailView, type Section } from './EventDetailView'
 import { LoginForm } from './LoginForm'
+import { ScreenLock } from './ScreenLock'
 import { Sidebar } from './Sidebar'
 import { UpdateButton } from './UpdateButton'
 import {
@@ -226,7 +227,7 @@ function SortableTh({
   )
 }
 
-function App() {
+function AppContent() {
   const [loggedIn, setLoggedIn] = useState(() => getToken() !== null)
   const [events, setEvents] = useState<EventSummary[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -428,6 +429,16 @@ function App() {
         </div>
       </main>
     </div>
+  )
+}
+
+/** Turnierleitung mit Bildschirmschoner (P3-13). */
+function App() {
+  return (
+    <>
+      <AppContent />
+      <ScreenLock />
+    </>
   )
 }
 

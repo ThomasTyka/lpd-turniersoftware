@@ -364,6 +364,48 @@
   color: var(--lpd-danger);
 }
 
+/* Laufzeile (P3-10/11): liegt über der obersten Zeile, nur solange eine Meldung läuft */
+.t-ticker {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  height: 62px;
+  z-index: 15;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  background: #0b0e12;
+  border-bottom: 3px solid #f4c52d;
+}
+
+.t-ticker-technical {
+  background: #2a1618;
+  border-bottom-color: #d0103a;
+}
+
+.t-ticker-text {
+  display: inline-block;
+  font-size: 38px;
+  font-weight: 800;
+  font-style: italic;
+  color: #ffd23a;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+  will-change: transform;
+}
+
+.t-ticker-technical .t-ticker-text {
+  color: #ffb3b3;
+}
+
+@keyframes t-ticker {
+  from { transform: translateX(var(--t-from)); }
+  to { transform: translateX(var(--t-to)); }
+}
+
 /* „WELCHES BOARD?“ (P1-31) */
 .t-pick-value {
   flex: none;

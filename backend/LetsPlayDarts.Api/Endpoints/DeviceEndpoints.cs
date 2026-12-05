@@ -101,7 +101,7 @@ public static class DeviceEndpoints
                     var offlineSince = online
                         ? null
                         : logs.Where(l => l.ClientDeviceId == tablet.ClientDeviceId && l.ReconnectedAt == null)
-                            .Select(l => (DateTime?)l.DisconnectedAt)
+                            .Select(l => (DateTime?)UtcTime.Of(l.DisconnectedAt))
                             .OrderByDescending(t => t)
                             .FirstOrDefault();
                     dto = new TabletOverviewDto(
@@ -111,7 +111,7 @@ public static class DeviceEndpoints
                         online ? Quality(latency, recent) : null,
                         boardLogs.Count,
                         recent,
-                        boardLogs.Select(l => (DateTime?)l.DisconnectedAt).OrderByDescending(t => t).FirstOrDefault(),
+                        boardLogs.Select(l => (DateTime?)UtcTime.Of(l.DisconnectedAt)).OrderByDescending(t => t).FirstOrDefault(),
                         offlineSince);
                 }
                 return new BoardDeviceOverviewDto(b.Id, b.Number, b.Name ?? $"Board {b.Number}", dto);
@@ -141,8 +141,8 @@ public static class DeviceEndpoints
                     known ? info.Number : null,
                     known ? info.Name : "Board (gelöscht)",
                     l.Type,
-                    l.DisconnectedAt,
-                    l.ReconnectedAt,
+                    UtcTime.Of(l.DisconnectedAt),
+                    UtcTime.Of(l.ReconnectedAt),
                     l.ReconnectedAt is { } back ? (int)Math.Round((back - l.DisconnectedAt).TotalSeconds) : null);
             }));
         }).RequireAuthorization();

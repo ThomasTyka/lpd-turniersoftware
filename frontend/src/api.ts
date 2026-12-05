@@ -160,12 +160,48 @@ export interface LeinwandSettings {
   output?: 'TV' | 'Beamer'
   scrollSeconds?: number
   scrollStepRows?: number
+  paused?: boolean
 }
 
 export interface LeinwandStartValues {
   output: 'TV' | 'Beamer'
   scrollSeconds: number
   scrollStepRows: number
+  /** Leinwand-Steuerung „Pause“ (P3-02); weglassen = unverändert. */
+  paused?: boolean
+}
+
+/** P3-12: laufende Durchsage. `text` kann {countdown} enthalten (Zielzeit targetAt). */
+export interface Announcement {
+  id: string
+  text: string
+  /** Wie oft sie durchläuft; null = stehen lassen bis „Beenden“. */
+  repeat: number | null
+  targetAt: string | null
+  startedAt: string
+}
+
+/** P3-10: Technik-Meldung, z. B. „Turnierleitung bitte zu Board 4“. */
+export interface TechnicalMessage {
+  id: string
+  boardNumber: number
+  text: string
+  since: string
+}
+
+export interface Ticker {
+  eventName: string
+  announcement: Announcement | null
+  technical: TechnicalMessage[]
+}
+
+export interface DashboardInfo {
+  players: number
+  boards: number
+  gamesRunning: number
+  gamesFinished: number
+  firstGameStartedAt: string | null
+  technical: TechnicalMessage[]
 }
 
 export interface GameSettings {
@@ -491,6 +527,27 @@ export const api = {
       body: JSON.stringify(body),
     }),
   /** P1-21: Leinwand-Startwerte (Ausgabe, Tempo, Schrittweite). */
+  /** P3-10: Laufzeile der Tablets (ohne Anmeldung). */
+  getTicker: async (eventId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/ticker`)
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as Ticker
+  },
+  /** P3-12: Durchsage senden ({countdown} im Text braucht targetAt). */
+  startAnnouncement: (eventId: string, body: { text: string; repeat: number | null; targetAt: string | null }) =>
+    request<Announcement>(`/api/events/${eventId}/announcement`, { method: 'PUT', body: JSON.stringify(body) }),
+  endAnnouncement: (eventId: string) =>
+    fetch(`${API_BASE_URL}/api/events/${eventId}/announcement`, {
+      method: 'DELETE',
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }),
+  acknowledgeTechnicalMessage: (eventId: string, id: string) =>
+    fetch(`${API_BASE_URL}/api/events/${eventId}/technical-messages/${id}/acknowledge`, {
+      method: 'POST',
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    }),
+  /** P3-02: Kopfzeile und Meldungen der Startseite. */
+  getDashboard: (eventId: string) => request<DashboardInfo>(`/api/events/${eventId}/dashboard`),
   setLeinwandStartValues: (eventId: string, body: LeinwandStartValues) =>
     request<LeinwandSettings>(`/api/events/${eventId}/leinwand-startwerte`, {
       method: 'PUT',

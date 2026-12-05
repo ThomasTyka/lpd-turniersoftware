@@ -24,6 +24,12 @@ public class GameHub(
 
     public static string LeinwandGroupName(Guid eventId) => $"leinwand-{eventId}";
 
+    /// <summary>Alle Tablets eines Events – für die Laufzeile (P3-10).</summary>
+    public static string EventGroupName(Guid eventId) => $"event-{eventId}";
+
+    public Task JoinEvent(Guid eventId) =>
+        Groups.AddToGroupAsync(Context.ConnectionId, EventGroupName(eventId));
+
     public Task JoinGame(Guid gameId) =>
         Groups.AddToGroupAsync(Context.ConnectionId, GroupName(gameId));
 

@@ -56,6 +56,54 @@ public partial class Event
         Note = string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
+    // ---- Durchsage (P3-12) – läuft in der Laufzeile aller Tablets (P3-10) ----
+
+    public const int MaxAnnouncementLength = 300;
+
+    /// <summary>Platzhalter im Durchsage-Text, den die Tablets durch den Countdown ersetzen („in 12 Minuten“).</summary>
+    public const string CountdownPlaceholder = "{countdown}";
+
+    /// <summary>Kennung der laufenden Durchsage (wechselt bei jeder neuen); null = keine Durchsage.</summary>
+    public Guid? AnnouncementId { get; private set; }
+
+    public string? AnnouncementText { get; private set; }
+
+    /// <summary>Wie oft sie durchläuft (z. B. 3); null = stehen lassen bis „Beenden“.</summary>
+    public int? AnnouncementRepeat { get; private set; }
+
+    /// <summary>Zielzeit für den Countdown-Platzhalter, sonst null.</summary>
+    public DateTime? AnnouncementTargetAt { get; private set; }
+
+    public DateTime? AnnouncementStartedAt { get; private set; }
+
+    public void StartAnnouncement(string text, int? repeat, DateTime? targetAt, DateTime now)
+    {
+        var trimmed = text?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+            throw new ArgumentException("Die Durchsage darf nicht leer sein.", nameof(text));
+        if (trimmed.Length > MaxAnnouncementLength)
+            throw new ArgumentException($"Die Durchsage darf höchstens {MaxAnnouncementLength} Zeichen lang sein.", nameof(text));
+        if (repeat is < 1 or > 20)
+            throw new ArgumentException("Die Wiederholung muss zwischen 1 und 20 liegen.", nameof(repeat));
+        if (trimmed.Contains(CountdownPlaceholder) && targetAt is null)
+            throw new ArgumentException("Für den Countdown fehlt die Zielzeit.", nameof(targetAt));
+
+        AnnouncementId = Guid.NewGuid();
+        AnnouncementText = trimmed;
+        AnnouncementRepeat = repeat;
+        AnnouncementTargetAt = targetAt;
+        AnnouncementStartedAt = now;
+    }
+
+    public void EndAnnouncement()
+    {
+        AnnouncementId = null;
+        AnnouncementText = null;
+        AnnouncementRepeat = null;
+        AnnouncementTargetAt = null;
+        AnnouncementStartedAt = null;
+    }
+
     private readonly List<Player> _players = [];
     public IReadOnlyCollection<Player> Players => _players;
 

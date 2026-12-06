@@ -59,9 +59,9 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | P1-11 | erledigt | 06.12. (E-53): Wartebildschirm „Gleich geht's los …“ (kein Event aktiv) bzw. „Gleich fliegen die Pfeile …“ (Laptop nicht erreichbar) für `?tablet=current`, `?boardmonitor=current` und neu `?leinwand=current`; Abfrage alle 5 s ohne Zeitlimit, Umschalten/Deaktivieren wirkt spätestens nach 5 s. Im Browser geprüft (Event deaktiviert, Container gestoppt, wieder gestartet). |
 | P1-12 | abweichend | Entfällt laut E-32 (keine Kundenfarben; Logo wird bei jedem Neuverbinden neu geladen). |
 | P1-13 | in Arbeit | Logos, Lottie und seit Schritt 1 Barlow lokal; Videos fehlen (Schritt 3), Vorladen auf den Sticks: Stufe 2. |
-| P1-14 | offen | Neu 28.11.: v1/v2 getrennt (Ordner, Docker-Daten), beide Port 8080, immer nur eine aktiv. |
-| P1-15 | offen | Neu 28.11.: Desktop-Symbole „LPD alt starten“ / „LPD neu starten“, Anzeige „v1“/„v2“ in der Turnierleitung. |
-| P1-16 | offen | Neu 28.11.: erst Büro-Testaufbau, Event-Laptop erst nach dem 03.12.2026. |
+| P1-14 | erledigt (Büro-Probe mit echter v1 offen) | 06.12.: v2 als eigenes Docker-Projekt `lpd-v2` mit Daten in `C:\LPD\daten-v2` (P1-02), v1 behält Ordner und Volume. Umschalten stoppt die andere Version (stop, nicht down). Geprüft mit zwei Testinstanzen auf 8081: immer nur eine läuft, Daten der anderen unverändert. |
+| P1-15 | abweichend (E-55) | 06.12.: `scripts\lpd-umschalten.ps1` + `scripts\desktop-symbole-anlegen.ps1` mit Icons; Umschalten im Test 5–6 s. v2 zeigt groß „v2“; v1 bleibt unverändert und zeigt kein „v1“ (E-55). Offen: Doppelklick-Probe am Büro-Testaufbau mit echter v1 durch Thomas. |
+| P1-16 | offen | Neu 28.11.: erst Büro-Testaufbau, Event-Laptop erst nach dem 03.12.2026. Werkzeuge stehen (P1-14/15, Anleitung Betrieb); Einrichtung am Büro-Testaufbau steht aus. |
 | P1-17 | offen | Neu 02.12.: Updates nur über freigegebene Versionen (Tags), Anzeige installierte/verfügbare Version. Vor erstem Event-Einsatz von v2. |
 | P1-18 | offen | Neu 02.12.: Event-Laptops nur mit Lese-Zugang zum privaten Repository, Anleitung zum Sperren. Vor erstem Event-Einsatz von v2. |
 

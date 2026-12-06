@@ -142,3 +142,37 @@ Es ist nie mehr als ein Laptop gleichzeitig an (E-27).
    - Nach etwa 10 Sekunden steht dort „Backup geladen“.
 4. Die Tablets verbinden sich von selbst neu und spielen weiter.
 
+## LPD alt und LPD neu nebeneinander (P1-14, P1-15, E-55)
+
+v1 und v2 liegen getrennt auf dem Laptop. Beide laufen auf Port 8080 und 192.168.0.10, aber **immer nur eine**. Die Tablets brauchen keine Änderung.
+
+| | Ordner | Daten |
+|---|---|---|
+| LPD alt (v1) | bisheriger Ordner der v1 | Docker-Volume der v1 (bleibt, wie es ist) |
+| LPD neu (v2) | z. B. `C:\LPD\v2` | `C:\LPD\daten-v2` |
+
+### Einmalig pro Laptop: Desktop-Symbole anlegen
+
+Im Ordner der v2 eine PowerShell öffnen, den Ordner der v1 einsetzen und ausführen:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\desktop-symbole-anlegen.ps1 -V1Ordner "<Ordner der v1>"
+```
+
+Auf dem Desktop erscheinen **„LPD alt starten“** (graues „v1“) und **„LPD neu starten“** (goldenes „v2“). An der v1 selbst wird nichts verändert.
+
+### Umschalten
+
+Doppelklick auf das gewünschte Symbol. Ein kleines Fenster zeigt die Schritte:
+
+1. Docker prüfen. Ist Docker aus, wird Docker Desktop gestartet.
+2. Die andere Version stoppen. Sie bleibt auch nach einem Neustart des Laptops aus.
+3. Die gewählte Version starten und warten, bis die Turnierleitung antwortet.
+4. Die Turnierleitung im Browser öffnen. Das Fenster zeigt groß, welche Version läuft, z. B. „LPD NEU (v2) läuft“.
+
+Das dauert normalerweise unter 10 Sekunden, beim allerersten Start der v2 länger, weil sie dann einmal gebaut wird. Die Tablets verbinden sich danach von selbst neu.
+
+Bei einem Fehler, zum Beispiel wenn der Ordner nicht gefunden wird oder der Port belegt ist, bleibt das Fenster mit einer Meldung offen.
+
+Woran man die Version erkennt: Die v2 zeigt in der Turnierleitung groß das goldene **„v2“**. Die v1 hat das nicht.
+

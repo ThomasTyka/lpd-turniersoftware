@@ -1195,7 +1195,10 @@ export const api = {
       throw new Error(typeof message === 'string' ? message : `API returned ${response.status}`)
     }
   },
-  triggerUpdate: () => request<UpdateStatus>('/api/admin/update', { method: 'POST' }),
+  /** P1-17: neueste freigegebene Version im Drive-Ordner „Updates“ suchen. */
+  checkUpdate: () => request<UpdateStatus>('/api/admin/update/check', { method: 'POST' }),
+  /** P1-17: genau diese freigegebene Version installieren. */
+  installUpdate: (version: string) => request<UpdateStatus>('/api/admin/update/install', { method: 'POST', body: JSON.stringify({ version }) }),
   getUpdateStatus: () => request<UpdateStatus>('/api/admin/update/status'),
 }
 
@@ -1229,4 +1232,8 @@ export interface UpdateStatus {
   state: UpdateState
   message: string | null
   at: string | null
+  /** Neueste freigegebene, neuere Version (null = keine bzw. noch nicht gesucht). */
+  available: string | null
+  /** Laufende Version („entwicklung“ im Büro). */
+  installed: string | null
 }

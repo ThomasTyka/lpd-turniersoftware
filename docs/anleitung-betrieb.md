@@ -176,3 +176,55 @@ Bei einem Fehler, zum Beispiel wenn der Ordner nicht gefunden wird oder der Port
 
 Woran man die Version erkennt: Die v2 zeigt in der Turnierleitung groß das goldene **„v2“**. Die v1 hat das nicht.
 
+## Updates (P1-17, E-56)
+
+Event-Laptops bekommen neue Versionen nur als **freigegebene Update-Datei** über den Event-Drive. Es gibt kein GitHub auf den Laptops und kein Bauen auf dem Laptop.
+
+### Version freigeben (Büro)
+
+1. Thomas sagt, welcher Stand als Version freigegeben wird, z. B. „v2.1.0 freigeben“.
+2. Im Ordner der v2 im Büro wird gebaut:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\update-datei-erstellen.ps1 -Version v2.1.0
+   ```
+
+   Das ergibt **`G:\Meine Ablage\Updates\LPD-v2.1.0.lpdupdate`**. Die Datei ist etwa 150 MB groß und enthält das fertige Programm, die Skripte und eine Prüfsumme. Eine Nummer, die es schon gibt, wird nie überschrieben.
+3. Drive lädt die Datei hoch. Fertig.
+
+### Update am Event-Laptop
+
+1. Den Laptop kurz ins Internet bringen und warten, bis Drive den Ordner „Updates“ abgeglichen hat.
+2. In der Turnierleitung unten links auf **„Nach Update suchen“** klicken. Dort steht dann z. B. „Installiert: v2.0.0 · Verfügbar: v2.1.0“.
+3. **„v2.1.0 installieren“** klicken.
+   - Die Datei wird geprüft, das Programm geladen und die Software neu gestartet.
+   - Nach etwa einer Minute lädt die Turnierleitung neu und zeigt „Installiert: v2.1.0“.
+   - Daten, Logos, Videos und Zugangsdaten bleiben unberührt. Die vorherige Version bleibt als Rückfall in Docker.
+4. Ist die Datei noch nicht ganz von Drive geladen, kommt „Die Update-Datei ist unvollständig …“. Dann kurz warten und noch einmal versuchen.
+
+### Einmalig pro Laptop: Update-Helfer automatisch starten
+
+```powershell
+schtasks /Create /TN "LPD Update-Helfer" /SC ONLOGON /RL LIMITED /F /TR "powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File <v2-Ordner>\scripts\update-watcher.ps1"
+```
+
+```powershell
+schtasks /Run /TN "LPD Update-Helfer"
+```
+
+### Erstinstallation auf einem neuen Laptop
+
+1. Die neueste Update-Datei aus `G:\Meine Ablage\Updates` nach `C:\LPD\v2` kopieren, in `.zip` umbenennen und dort entpacken.
+2. `docker\.env` (Zugangsdaten) von einem eingerichteten Laptop nach `C:\LPD\v2\docker\` kopieren. Alle Laptops haben die gleichen Zugangsdaten (E-44).
+3. In `C:\LPD\v2` eine PowerShell öffnen und installieren:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\update-watcher.ps1 -Datei "G:\Meine Ablage\Updates\LPD-v2.1.0.lpdupdate"
+   ```
+
+4. Danach einrichten wie oben beschrieben:
+   - Update-Helfer und Backup-Helfer automatisch starten,
+   - Stick als `L:` einrichten,
+   - Desktop-Symbole anlegen,
+   - in der Turnierleitung den Event-Ordner wählen.
+

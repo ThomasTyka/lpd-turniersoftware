@@ -62,8 +62,8 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | P1-14 | erledigt (Büro-Probe mit echter v1 offen) | 06.12.: v2 als eigenes Docker-Projekt `lpd-v2` mit Daten in `C:\LPD\daten-v2` (P1-02), v1 behält Ordner und Volume. Umschalten stoppt die andere Version (stop, nicht down). Geprüft mit zwei Testinstanzen auf 8081: immer nur eine läuft, Daten der anderen unverändert. |
 | P1-15 | abweichend (E-55) | 06.12.: `scripts\lpd-umschalten.ps1` + `scripts\desktop-symbole-anlegen.ps1` mit Icons; Umschalten im Test 5–6 s. v2 zeigt groß „v2“; v1 bleibt unverändert und zeigt kein „v1“ (E-55). Offen: Doppelklick-Probe am Büro-Testaufbau mit echter v1 durch Thomas. |
 | P1-16 | offen | Neu 28.11.: erst Büro-Testaufbau, Event-Laptop erst nach dem 03.12.2026. Werkzeuge stehen (P1-14/15, Anleitung Betrieb); Einrichtung am Büro-Testaufbau steht aus. |
-| P1-17 | offen | Neu 02.12.: Updates nur über freigegebene Versionen (Tags), Anzeige installierte/verfügbare Version. Vor erstem Event-Einsatz von v2. |
-| P1-18 | offen | Neu 02.12.: Event-Laptops nur mit Lese-Zugang zum privaten Repository, Anleitung zum Sperren. Vor erstem Event-Einsatz von v2. |
+| P1-17 | erledigt (abweichend, E-56) | 06.12.: Updates über Update-Dateien `LPD-v2.X.Y.lpdupdate` im Drive-Ordner „Updates“ statt GitHub-Tags. `scripts\update-datei-erstellen.ps1` (Büro, nur nach Freigabe), Update-Helfer `scripts\update-watcher.ps1` neu (Suchen/Installieren, Prüfsumme, `docker load`, Neustart, Rückfall-Version bleibt), Version fest im Programm (`/api/version`), Seitenleiste „Installiert / Verfügbar“. Test auf 8081 mit Test-Laptop-Ordner: Erstinstallation v2.0.0, Suche findet v2.1.0, Installation in < 10 s, Daten bleiben, abgeschnittene Datei wird abgelehnt. Erste echte Freigabe (v2.0.0) steht aus. |
+| P1-18 | entfällt (E-56) | 06.12.: Event-Laptops greifen nicht mehr auf GitHub zu; Updates kommen über den Event-Drive (P1-17). |
 
 ## Paket 1b – Event vorbereiten & Import
 

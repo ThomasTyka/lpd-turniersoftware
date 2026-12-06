@@ -2,11 +2,17 @@
 name: lpd-v2
 services:
   app:
+    # P1-17: Event-Laptops bekommen das fertige Image aus der Update-Datei
+    # (docker load); LPD_VERSION steht in der .env neben dieser Datei.
+    # Im Büro ohne .env: wird als „entwicklung“ gebaut.
+    image: lpd-turniersoftware:${LPD_VERSION:-entwicklung}
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        LPD_VERSION: ${LPD_VERSION:-entwicklung}
     ports:
-      - "8080:8080"
+      - "${LPD_PORT:-8080}:8080"
     env_file:
       - docker/.env
     environment:

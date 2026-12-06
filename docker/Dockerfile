@@ -23,6 +23,9 @@ COPY --from=backend-build /app/backend/LetsPlayDarts.Api ./
 # expects this exact relative layout - two levels above the api folder.
 COPY --from=frontend-build /src/frontend/dist /app/frontend/dist
 
+# P1-17: freigegebene Version (z. B. v2.1.0), beim Bauen der Update-Datei gesetzt.
+ARG LPD_VERSION=entwicklung
+ENV LPD_VERSION=$LPD_VERSION
 ENV ASPNETCORE_URLS=http://+:8080
 ENV ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 8080

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useEventStatusChange } from './ActivateEventDialog'
+import { ExportToFolderButton } from './EventFolderPanel'
 import {
   api,
   type Board,
@@ -622,6 +623,7 @@ export function EventDetailView({
 
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: `1px solid ${BORDER}`, paddingTop: '1.1rem' }}>
                 <EventStatusControls eventId={event.id} eventName={event.name} status={event.status} onChanged={reload} />
+                <ExportToFolderButton eventId={event.id} packageStand={event.packageStand} onExported={reload} />
                 <div style={{ marginLeft: 'auto' }}>
                   <ConfirmDeleteButton label="Event löschen" size="sm" onConfirm={() => api.deleteEvent(eventId).then(onBack)} />
                 </div>

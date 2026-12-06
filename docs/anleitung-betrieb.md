@@ -53,3 +53,42 @@ Liegt im Zielordner schon eine Datenbank, bricht das Skript ab und überschreibt
    ```
 
 Testumgebung (nur Büro): gleiches Skript mit `-Volume lpd-v2-test_testdaten -Ziel C:\LPD\daten-v2-test -ComposeDatei docker-compose.test.yml -Projekt lpd-v2-test`.
+
+## Events bereitstellen und laden (P1-05, P1-06, E-12)
+
+Events werden zu Hause vorbereitet und als **eine Datei** über Google Drive auf die Event-Laptops gebracht. Jeder Laptop kann jedes Event laden.
+
+### Einmalig pro Rechner: Event-Ordner wählen
+
+1. Turnierleitung in **Chrome** (oder Edge) direkt am Rechner öffnen (`http://localhost:8080`).
+2. In der Eventliste im Bereich **„Im Event-Ordner“** auf **„Event-Ordner wählen“** klicken.
+3. Den Drive-Ordner **`G:\Meine Ablage\LPD Events`** auswählen und Chrome den Zugriff erlauben.
+   - Am besten „Bei jedem Besuch erlauben“ wählen.
+   - Sonst fragt Chrome nach jedem Neustart einmal nach. Dann einfach „Zugriff erlauben“ klicken.
+
+### Event bereitstellen (zu Hause)
+
+1. Event öffnen, Reiter **„Event“**.
+2. **„In Event-Ordner exportieren“** klicken.
+   - Die Datei `JJJJ-MM-TT_Eventname.lpdevent` landet im Ordner, und Drive lädt sie hoch.
+   - Darüber steht der Stand (Datum, Uhrzeit).
+3. Bei Änderungen (z. B. Nachmeldungen) einfach noch einmal exportieren. Die Datei wird ersetzt.
+
+In der Datei stecken Einstellungen, Turnier, Spieler, Teams, Boards, Leinwand-Einstellungen, Logo und Welcome-Video, aber keine Spielstände.
+
+### Event am Laptop laden
+
+1. Den Laptop kurz ins Internet bringen, damit Drive die Dateien holt.
+2. In der Eventliste zeigt **„Im Event-Ordner“** alle Event-Dateien mit „Stand der Datei“. Daneben steht, wie es auf dem Laptop aussieht:
+   - „Noch nicht geladen“
+   - „Geladen, gleicher Stand“
+   - „Neuerer Stand in der Datei“
+   - „Laptop hat neueren Stand“
+3. **„Laden“** bzw. **„Aktualisieren“** klicken.
+   - Gibt es das Event schon, kommt eine Rückfrage.
+   - Wurden auf dem Laptop schon Spiele gespielt, warnt sie deutlich: Die Spiele gehen beim Überschreiben verloren.
+   - Status (aktiv usw.) und gekoppelte Tablets bleiben erhalten.
+4. Ein neu geladenes Event steht unter „In Vorbereitung“. Aktivieren wie gewohnt über „Status ändern“.
+
+Ist der Ordner nicht erreichbar (Drive läuft nicht), steht dort ein Hinweis. Die Turnierleitung läuft trotzdem normal.
+

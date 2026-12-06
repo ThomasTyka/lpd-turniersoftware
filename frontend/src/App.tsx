@@ -5,6 +5,7 @@ import { useEventStatusChange } from './ActivateEventDialog'
 import { api, getToken, UnauthorizedError, type EventSummary } from './api'
 import { ConfirmDeleteButton } from './ConfirmDeleteButton'
 import { EventForm } from './EventForm'
+import { EventFolderPanel } from './EventFolderPanel'
 import { EventDetailView, type Section } from './EventDetailView'
 import { LoginForm } from './LoginForm'
 import { ScreenLock } from './ScreenLock'
@@ -310,6 +311,8 @@ function AppContent() {
         onBack={() => {
           setSelectedEventId(null)
           setSelectedEventSection(undefined)
+          // Status, Name oder Stand der Event-Datei können sich geändert haben.
+          reload()
         }}
         onLogout={() => {
           api.logout()
@@ -434,6 +437,12 @@ function AppContent() {
             <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0.9rem 1.1rem', margin: 0 }}>Keine Events vorhanden.</p>
           </div>
         )}
+        {/* Frischer Laptop: Events kommen aus dem Event-Ordner (P1-06). */}
+        {!error && events.length === 0 && (
+          <div style={{ marginTop: '1.1rem' }}>
+            <EventFolderPanel events={events} onLoaded={reload} />
+          </div>
+        )}
         {events.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
             {/* P1-04: genau ein aktives Event, darunter Vorbereitung und Archiv. */}
@@ -460,6 +469,7 @@ function AppContent() {
                 renderTable(draftEvents)
               )}
             </section>
+            <EventFolderPanel events={events} onLoaded={reload} />
             <section data-testid="events-archive" style={panelStyle()}>
               <button
                 type="button"

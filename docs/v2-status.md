@@ -50,8 +50,8 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | P1-02 | teilweise | 06.12.: Daten liegen im festen Ordner `C:\LPD\daten-v2` (Docker-Projekt `lpd-v2`, `restart: unless-stopped`); Umzug aus dem alten Volume mit `scripts\daten-umziehen.ps1` (Anleitung `docs/anleitung-betrieb.md`). Testumgebung 8081 umgezogen nach `C:\LPD\daten-v2-test`, Lasttest 20 Boards parallel ohne Fehler, Datenbank-Prüfung ok. Offen: Autostart von Docker Desktop in der Anleitung (P1-03/P1-18). |
 | P1-03 | offen | Port 8080 im Code; Doku nennt 5289/5173; Firewall/feste IP nicht dokumentiert. |
 | P1-04 | erledigt | 06.12. (E-52): Aktivieren bei schon aktivem Event nur mit Rückfrage (Eventliste und Event-Ansicht; Server lehnt ohne Bestätigung mit 409 ab), bisher aktives Event kommt ins Archiv. Eventliste in Aktives Event / In Vorbereitung / Archiv. Test `BetriebTests`. |
-| P1-05 | offen | – (E-12) |
-| P1-06 | offen | – |
+| P1-05 | erledigt | 06.12. (E-12 Nachtrag): Knopf „In Event-Ordner exportieren“ in der Event-Ansicht schreibt `JJJJ-MM-TT_Name.lpdevent` direkt in den gewählten Ordner, Stand wird angezeigt. Datei: Manifest + Teil-Datenbank + Logo/Welcome-Video. Test `BetriebTests`. |
+| P1-06 | erledigt | 06.12.: Eventliste „Im Event-Ordner“ mit Stand der Datei und Vergleich zum Laptop; „Laden“/„Aktualisieren“, Überschreiben nach Rückfrage (Warnung bei gespielten Spielen), Status und Tablet-Kopplung bleiben. Im Browser geprüft (Chrome-Testordner statt Ordnerdialog); am echten Laptop mit Drive noch zu prüfen. |
 | P1-07 | abweichend | Geändert 06.12.2026 (Thomas, E-51): kein automatisches Hochladen (am Event kein Internet). Kunden-PDF vor Ort lokal speichern oder später abrufen; jedes Event bleibt mit allen Daten auf dem Laptop und im Backup. |
 | P1-08 | offen | – (E-11, Laufwerk `L:`) |
 | P1-09 | erledigt | Mit E-18 umgesetzt: Neuverbinden ohne Zeitlimit für alle Geräte (`frontend/src/realtime.ts`), Boardnummer bleibt. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |

@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using LetsPlayDarts.Domain.Enums;
 
 namespace LetsPlayDarts.Domain.Entities;
@@ -64,6 +64,14 @@ public partial class Event
 
     /// <summary>Optionale Notiz fürs Team (P1-20), erscheint im Dashboard der Turnierleitung.</summary>
     public string? Note { get; private set; }
+
+    /// <summary>
+    /// P1-05/06: Stand der Event-Datei (UTC) – beim Exportieren der
+    /// Zeitpunkt des Exports, beim Laden der Stand der geladenen Datei.
+    /// </summary>
+    public DateTime? PackageStand { get; private set; }
+
+    public void SetPackageStand(DateTime? stand) => PackageStand = stand;
 
     public const int MaxNoteLength = 2000;
 

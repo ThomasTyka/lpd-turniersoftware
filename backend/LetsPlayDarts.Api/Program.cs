@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using LetsPlayDarts.Api.Auth;
 using LetsPlayDarts.Api.Endpoints;
 using LetsPlayDarts.Api.Knockout;
@@ -111,6 +111,7 @@ app.MapGameClosingEndpoints();
 app.MapTickerEndpoints();
 app.MapReportEndpoints();
 app.MapRecordEndpoints();
+app.MapPackageEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
 if (Directory.Exists(frontendDistPath))

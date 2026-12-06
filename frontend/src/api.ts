@@ -40,6 +40,8 @@ export interface EventSummary {
   welcomeVideoPath?: string | null
   /** Notiz fürs Team (P1-20). */
   note: string | null
+  /** P1-05/06: Stand der Event-Datei (Export bzw. geladene Datei), UTC. */
+  packageStand?: string | null
 }
 
 export interface EventBranding {
@@ -517,6 +519,23 @@ export interface ImportPlayersResult {
   teamsInEvent: number
 }
 
+/** P1-06: Das Event aus der Datei gibt es auf diesem Laptop schon. */
+export class PackageConflictError extends Error {
+  eventId: string
+  eventName: string
+  existingStand: string | null
+  fileStand: string
+  gameCount: number
+  constructor(body: { eventId: string; name: string; existingStand: string | null; fileStand: string; gameCount: number }) {
+    super(`„${body.name}“ ist schon auf diesem Laptop.`)
+    this.eventId = body.eventId
+    this.eventName = body.name
+    this.existingStand = body.existingStand
+    this.fileStand = body.fileStand
+    this.gameCount = body.gameCount
+  }
+}
+
 /** P1-04: Aktivieren abgelehnt, weil schon ein anderes Event aktiv ist. */
 export class ActiveEventConflictError extends Error {
   activeEventId: string
@@ -689,6 +708,39 @@ export const api = {
   },
   logoUrl: (eventId: string, version?: string | null) =>
     version ? `${API_BASE_URL}/api/events/${eventId}/logo?v=${encodeURIComponent(version)}` : `${API_BASE_URL}/api/events/${eventId}/logo`,
+  /** P1-05: Event-Datei erzeugen; die Antwort wird direkt in den Event-Ordner geschrieben. */
+  exportPackage: async (eventId: string) => {
+    const token = getToken()
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/package`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (response.status === 401) {
+      clearToken()
+      throw new UnauthorizedError('Nicht angemeldet')
+    }
+    if (!response.ok) throw new Error(`Export fehlgeschlagen (${response.status})`)
+    return response
+  },
+  /** P1-06: Event-Datei laden. Gibt es das Event schon, ohne overwrite → PackageConflictError. */
+  importPackage: async (file: Blob, overwrite: boolean) => {
+    const token = getToken()
+    const response = await fetch(`${API_BASE_URL}/api/events/package${overwrite ? '?overwrite=true' : ''}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: file,
+    })
+    if (response.status === 401) {
+      clearToken()
+      throw new UnauthorizedError('Nicht angemeldet')
+    }
+    if (response.status === 409) throw new PackageConflictError(await response.json())
+    if (!response.ok) {
+      const message = await response.json().catch(() => null)
+      throw new Error(typeof message === 'string' ? message : `Laden fehlgeschlagen (${response.status})`)
+    }
+    return (await response.json()) as { eventId: string; name: string; stand: string | null; replaced: boolean }
+  },
   getCurrentEventId: async () => {
     const response = await fetch(`${API_BASE_URL}/api/events/current`)
     if (response.status === 404) return null

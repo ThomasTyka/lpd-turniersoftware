@@ -161,6 +161,9 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("PackageStand")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("PlannedBoardCount")
                         .HasColumnType("INTEGER");
 

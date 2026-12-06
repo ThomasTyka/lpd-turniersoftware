@@ -51,6 +51,11 @@ function describeSizes(sizes: number[]) {
   return min === max ? `à ${min} Spieler` : `à ${min}–${max} Spieler`
 }
 
+/** P6-10: Kunden-PDF in neuem Fenster öffnen, der Druckdialog kommt von selbst („Als PDF speichern“). */
+export function openReport(eventId: string) {
+  window.open(`${window.location.origin}/?bericht=${eventId}&print=1`, '_blank')
+}
+
 // ---------------------------------------------------------------------------
 
 /**
@@ -132,6 +137,9 @@ export function KoPanel({ event, tournament }: { event: EventDetail; tournament:
               </span>
             )}
             <span style={{ flex: 1 }} />
+            <button type="button" onClick={() => openReport(event.id)}>
+              Kunden-PDF
+            </button>
             {!ko.rounds.some((r) => r.locked) && (
               <button
                 type="button"
@@ -435,7 +443,11 @@ function RoundColumn({
       <div style={{ padding: '0.7rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
         {heats.map((h) => (
           <div key={h.heat} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {heats.length > 1 && <span style={{ fontSize: '0.72rem', color: TEXT_FAINT, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Durchgang {h.heat}</span>}
+            {heats.length > 1 && (
+              <span style={{ fontSize: '0.72rem', color: TEXT_FAINT, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                {isLast ? `${heatTitle(h.heat)} (${h.heat === 1 ? 'zuerst' : 'danach'})` : `Durchgang ${h.heat}`}
+              </span>
+            )}
             {round.games
               .filter((g) => g.heat === h.heat)
               .map((game) => (

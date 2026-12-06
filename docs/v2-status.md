@@ -1,6 +1,6 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 05.12.2026 (Paket 5 K.O.-Runden umgesetzt, Abnahme offen; Paket 4 abgenommen, Welcome-Gestaltung zurückgestellt nach Paket 6; Clips/Videos und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 06.12.2026 (Paket 6 Siegersheet und Kunden-PDF umgesetzt, Abnahme offen; Paket 5 umgesetzt; Welcome-Gestaltung zurückgestellt nach Paket 6; Clips/Rekorde und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
@@ -138,8 +138,8 @@ Stand 05.12.2026 (Paket 5 K.O.-Runden umgesetzt, Abnahme offen; Paket 4 abgenomm
 | P4-40 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Ausgabe TV (dunkel) / Beamer (hell, kräftigere Kontraste, größere Schrift, 10 statt 13 Zeilen, LPD-Logo dunkel) – umschaltbar auf der Startseite und im Reiter Leinwand, wirkt ohne Neuladen auf Welcome und Rangliste. Turnierbaum/Spiele/Siegersheet folgen mit Paket 5/6. |
 | P4-41 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Nur einspaltig. |
 | P4-42 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). TV 13 Zeilen, Beamer 10 Zeilen; Schrift wächst mit der Zeilenhöhe; Schrittweite höchstens eine Bildschirmseite. |
-| P4-30 | abweichend | Gestaltung als Browser-Ansicht umgesetzt (P4-31, erste Fassung); Neugestaltung nach Paket 6 (E-46). Das erzeugte Videofile beim Bereitstellen (P1-05) und der Loop hochkant auf den Board-Monitoren kommen mit dem Betriebsteil bzw. Stufe 2 (E-45). Vorbild-Video von Thomas fehlt noch im Repo. |
-| P4-31 | offen | Technik umgesetzt 05.12.2026 und abgenommen: „Leinwand zeigt: Welcome · Rangliste“ (E-45), Start mit Welcome, Daten aus Event und Turnier. **Gestaltung von Welcome und Regeln nicht abgenommen (Thomas 05.12.2026)** – wird nach Paket 6 neu abgestimmt (E-46). Bis dahin bleibt die erste Fassung als Platzhalter (Seite „Herzlich Willkommen“ / „Dein Weg ins Finale“, Wechsel alle 12 s). |
+| P4-30 | abweichend | Geändert 06.12.2026 (Thomas, E-46): Die Software erzeugt kein Welcome-Video; Thomas erstellt es selbst (ChatGPT) und lädt es pro Event hoch (Reiter „Logo & Welcome“, MP4 1920 × 1080, bis 500 MB). Hochkant-Fassung für Board-Monitore: Stufe 2. Umgesetzt 06.12.2026, Abnahme durch Thomas offen. |
+| P4-31 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. „Leinwand zeigt → Welcome“ spielt das hochgeladene Welcome-Video ohne Ton in Endlosschleife (offline vom Laptop); ohne Video die einfache Ersatzanzeige (Willkommen / Dein Weg ins Finale). |
 
 ## Paket 5 – K.O.-Runden / Finale
 
@@ -163,16 +163,16 @@ Stand 05.12.2026 (Paket 5 K.O.-Runden umgesetzt, Abnahme offen; Paket 4 abgenomm
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P6-01 | offen | Einfaches Podest (`?siegerehrung=`). |
-| P6-02 | offen | – |
-| P6-03 | offen | Heute nur Sieger des Spiels um Platz 3. |
+| P6-01 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Leinwand: 5. Ansicht „Siegersheet“ (von Hand über „Leinwand zeigt“). Video ohne Text + Einblendung von Kundenlogo, LPD-Logo, Eventname 2-zeilig Chrom, „DIE SIEGER“ gold und Namen auf den Podesten, synchron zur Videozeit. Board-Monitore: Stufe 2 (P6-04). (E-48) |
+| P6-02 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Ablauf aus dem Render-Skript v3 (Bokeh, Podeste 3 → 2 → 1 mit Nachfedern, Spots, Lichtblitz, Pokal, Funkenfontänen, Goldregen); Namen steigen nach dem Podest ein, Glanz läuft alle 4 s über die Namen. Nach 10 s bleibt das letzte Bild stehen. |
+| P6-03 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Ohne Spiel um Platz 3 stehen beide Semi-Final-Verlierer untereinander auf Podest 3 (auch im PDF). |
 | P6-04 | offen | **Stufe 2.** |
-| P6-05 | offen | – |
-| P6-10 | offen | – |
-| P6-11 | offen | – |
-| P6-12 | offen | – |
-| P6-13 | offen | – |
-| P6-14 | offen | Seit E-20 werden Zeitpunkt und Board je Tablet-Wurf gespeichert (`TurnSubmissions`); Würfe aus der Turnierleitung noch ohne. Anzeige fehlt. |
+| P6-05 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. `frontend/public/media/LPD-Siegersheet-Leinwand-ohne-Text-v3.mp4` (1920 × 1080, 10 s, 4,9 MB), gerendert mit `docs/assets/Siegersheet-render_v3-ohne-Text.py` (ORI=L). Hochkant-Fassung kommt mit Stufe 2. |
+| P6-10 | abweichend | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Knopf „Kunden-PDF“ (Startseite, Reiter K.O.-Runden, Turnier beendet) öffnet den Bericht mit Druckdialog; „Als PDF speichern“ übernimmt den Dateinamen `<Eventname>_Ihr-Abend.pdf`. Formulierungen aus dem Muster. Ablage im Drive-Ordner kommt mit P1-07 (E-48). |
+| P6-11 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Titelseite dunkel: Kundenlogo auf heller Fläche, LPD-Logo hell, „Was für ein Abend!“ gold, Claim „Emotions for all“ (Bild), Eventname groß, Kunde · Datum · Ort, Treppchen, Zeile „X Teilnehmer · Y Spiele · Z× 180 · Danke für einen großartigen Abend!“. |
+| P6-12 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Innenseiten hell mit Kopfzeile (Kundenlogo · Eventname + „Was für ein Abend!“ · LPD-Logo dunkel) und Fußzeile (LPD-Streifen, drei Farbpunkte, „Let’s Play Darts“, „Emotions for all“ rot kursiv, letsplaydarts.de, Seitenzahl im goldenen Kästchen). |
+| P6-13 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. „Der Weg zum Pokal“ (Gruppenkarten mit Punkten, 1-gegen-1-Karten mit Satzstand und Einzelsätzen, Gewinner oben mit 🏆, Final hervorgehoben, Ablauf-Satz aus den K.O.-Einstellungen) · „Die großen Momente“ (6 Kacheln, höchstes Ergebnis, höchster Wurf, alle 180er mit Board und Uhrzeit) · „Alle Heldinnen und Helden“ (gelbe Finalplätze, rote Finallinie mit Hinweiszeile, 34 Zeilen je Seite) · „Jeder Wurf zählt“ (alphabetisch nach Nachname, Spielreihenfolge, gewertete gold, mehrzeilig, Umbruch nach Platzbedarf). Geprüft mit 18 und 30 Spielern (bis 19 Spiele pro Spieler). |
+| P6-14 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Tablet-Würfe seit E-20 mit Zeit und Board; neu auch Eingaben aus der Turnierleitung. Anzeige in der 180er-Liste und beim höchsten Wurf (ohne Eintrag: Spielbeginn). |
 
 ## Entscheidungen 15.11.2026 (E-xx)
 
@@ -223,8 +223,11 @@ Stand 05.12.2026 (Paket 5 K.O.-Runden umgesetzt, Abnahme offen; Paket 4 abgenomm
 | E-43 | P3 | abweichend | Entfällt (Thomas 05.12.): kein eigener Port, Schutz über Anmeldung und Bildschirmschoner. |
 | E-44 | P1 | offen | Rückfallebene Ersatzlaptop gleich eingerichtet (Version, IP, Anmeldung, PIN, App-Schlüssel), Backup vom Stick mit Boardzuordnungen – bestätigt 05.12., vorgemerkt mit P1-08, noch nicht bauen. |
 | E-45 | P4 | erledigt | Leinwand Paket 4: „Leinwand zeigt“ (Welcome/Rangliste), Finallinie, TV 13 / Beamer 10 Zeilen, Tempo 2–15 s, Welcome als Browser-Ansicht, v1-Szenenwechsel/Board-Kacheln/Tastatur entfernt – umgesetzt und abgenommen 05.12.2026 (Welcome-Gestaltung siehe E-46). |
-| E-46 | P4 | offen | Welcome und Regeln (Gestaltung) gefallen nicht – zurückgestellt bis nach Paket 6, dann neu abstimmen (Thomas 05.12.2026). |
+| E-46 | P4 | erledigt | Welcome: kein Generieren in der Software – Thomas lädt sein fertiges Video pro Event hoch (06.12.2026), Leinwand spielt es in Schleife; Ersatzanzeige nur ohne Video. Migration `Paket6WelcomeVideo`. Umgesetzt 06.12.2026, Abnahme offen. |
 | E-47 | P5 | erledigt | K.O. neu aufgebaut (einheitliches K.O.-Spiel), fester Baum, über Kreuz nach Gruppen mit 2 weiter, Gleichstand unter Weitergekommenen → besserer Vorrunden-Platz; v1-Bereiche K.O./Gruppen, „aktuelle Phase“, K.O.-Würfe in der Turnierleitung, Gleichstand von Hand und `?bracket=` entfernt – umgesetzt 05.12.2026, Abnahme offen. |
+| E-48 | P6 | erledigt | Siegersheet-Video ohne Text + Einblendungen, ein Leinwand-Video, dunkel auch im Beamer-Modus; Kunden-PDF über den Druckdialog des Browsers nach dem Muster; Podest-Seite `?siegerehrung=` entfernt – umgesetzt 06.12.2026, Abnahme offen. |
+| E-49 | P4–P6 | erledigt | Kundenlogo oben im Siegersheet, LPD-Logo unten rechts; Turniername als Titel der Leinwand-Ansichten; Platz 3 eigene Spalte, Final allein und hervorgehoben – umgesetzt 06.12.2026, Abnahme offen. |
+| E-50 | P1/P6 | erledigt | Logo-Aufbereitung: Rand weg, hell/dunkel erkannt, passende Darstellung überall, Logofarben gespeichert (fürs Welcome); Reiter „Logo“ mit Vorschau, Umstellen, Innenabstand, „Neu aufbereiten“. Migration `Paket6LogoAufbereitung`. Umgesetzt 06.12.2026, Abnahme offen. |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

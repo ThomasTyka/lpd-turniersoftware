@@ -36,6 +36,8 @@ export interface EventSummary {
   primaryColor: string | null
   secondaryColor: string | null
   logoPath: string | null
+  /** E-46: hochgeladenes Welcome-Video (null = keins). */
+  welcomeVideoPath?: string | null
   /** Notiz fürs Team (P1-20). */
   note: string | null
 }
@@ -46,6 +48,8 @@ export interface EventBranding {
   secondaryColor: string | null
   hasLogo: boolean
   logoVersion: string | null
+  /** E-50: Darstellung des Logos als JSON (siehe logoAnalysis.ts). */
+  logoStyle?: string | null
 }
 
 export interface Player {
@@ -166,7 +170,7 @@ export interface LeinwandSettings {
 }
 
 /** Ansichten der Leinwand; Paket 5 ergänzt Turnierbaum, Spiele, Siegersheet (P5-11). */
-export type LeinwandView = 'welcome' | 'leaderboard' | 'bracket' | 'games'
+export type LeinwandView = 'welcome' | 'leaderboard' | 'bracket' | 'games' | 'ceremony'
 
 /** Tempo der Rangliste (P4-03). */
 export const LEINWAND_MIN_SECONDS = 2
@@ -179,6 +183,9 @@ export interface LeinwandInfo {
   location: string
   hasLogo: boolean
   logoVersion: string | null
+  logoStyle: string | null
+  /** E-46: Kennung des hochgeladenen Welcome-Videos (null = Ersatzanzeige). */
+  welcomeVideoVersion: string | null
   mode: 'Highscore' | 'X01' | null
   rounds: number | null
   bestOf: number | null
@@ -411,6 +418,53 @@ export interface KoAssignment {
   } | null
 }
 
+/** Paket 6: Daten für das Kunden-PDF „Ihr Abend“ (P6-10 bis P6-14). */
+export interface ReportHighlight {
+  playerName: string
+  score: number
+  count: number
+  at: string
+}
+
+export interface ReportPlayerGames {
+  playerId: string
+  name: string
+  lastName: string
+  firstName: string
+  rank: number
+  games: { score: number; counted: boolean }[]
+}
+
+export interface Report {
+  eventName: string
+  customerName: string
+  eventDate: string
+  location: string
+  hasLogo: boolean
+  logoVersion: string | null
+  logoStyle: string | null
+  mode: string
+  rounds: number | null
+  bestOf: number | null
+  finalPlaces: number
+  participants: number
+  games: number
+  throws: number
+  oneEighties: number
+  averageGame: number
+  boards: number
+  firstGameAt: string | null
+  lastGameAt: string | null
+  highestGame: ReportHighlight | null
+  highestThrow: ReportHighlight | null
+  oneEightyList: { playerName: string; boardNumber: number; at: string }[]
+  ranking: { rank: number; name: string; total: number; best: number[]; games: number }[]
+  allGames: ReportPlayerGames[]
+  ko: KoState
+  koLegs: { koGameId: string; legNumber: number; scores: { playerId: string; total: number; shootout: number[] }[] }[]
+  qualificationThrows: number
+}
+
 export interface TeamPlayer {
   playerId: string
   playerName: string
@@ -555,6 +609,46 @@ export const api = {
     formData.append('file', file)
     return requestForm<EventSummary>(`/api/events/${eventId}/logo`, formData)
   },
+  /** E-50: aufbereitete Fassung (PNG) und Darstellung speichern. */
+  uploadLogoDisplay: (eventId: string, png: Blob, style: string) => {
+    const formData = new FormData()
+    formData.append('file', png, 'logo.png')
+    formData.append('style', style)
+    return requestForm<EventSummary>(`/api/events/${eventId}/logo/display`, formData)
+  },
+  /** E-46: Welcome-Video hochladen (MP4, mit Fortschritt). */
+  uploadWelcomeVideo: (eventId: string, file: File, onProgress: (share: number) => void) =>
+    new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('PUT', `${API_BASE_URL}/api/events/${eventId}/welcome-video`)
+      const token = getToken()
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      xhr.setRequestHeader('Content-Type', 'video/mp4')
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total)
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve()
+        else {
+          let message = `Hochladen fehlgeschlagen (${xhr.status})`
+          try {
+            const parsed = JSON.parse(xhr.responseText)
+            if (typeof parsed === 'string') message = parsed
+          } catch {
+            /* Text bleibt */
+          }
+          reject(new Error(message))
+        }
+      }
+      xhr.onerror = () => reject(new Error('Keine Verbindung zum Laptop.'))
+      xhr.send(file)
+    }),
+  deleteWelcomeVideo: (eventId: string) =>
+    fetch(`${API_BASE_URL}/api/events/${eventId}/welcome-video`, { method: 'DELETE', headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} }),
+  welcomeVideoUrl: (eventId: string, version?: string | null) =>
+    `${API_BASE_URL}/api/events/${eventId}/welcome-video${version ? `?v=${encodeURIComponent(version)}` : ''}`,
+  setLogoStyle: (eventId: string, style: string) =>
+    request<EventSummary>(`/api/events/${eventId}/logo/style`, { method: 'PUT', body: JSON.stringify({ style }) }),
+  originalLogoUrl: (eventId: string, version?: string | null) =>
+    `${API_BASE_URL}/api/events/${eventId}/logo?original=true${version ? `&v=${encodeURIComponent(version)}` : ''}`,
   /** P1-22: zugeordnete Zeilen importieren; Antwort mit Zusammenfassung und Gründen. */
   importPlayerRows: (eventId: string, rows: ImportPlayerRow[]) =>
     request<ImportPlayersResult>(`/api/events/${eventId}/players/import-rows`, {
@@ -753,6 +847,8 @@ export const api = {
     }),
   resetGameTurns: (tournamentId: string, gameId: string) =>
     request<Game>(`/api/tournaments/${tournamentId}/games/${gameId}/turns/reset`, { method: 'POST' }),
+  /** Paket 6: Kunden-PDF (angemeldet). */
+  getReport: (eventId: string) => request<Report>(`/api/events/${eventId}/report`),
   // ---- Paket 5: K.O.-Runden ----
   getKo: async (eventId: string, withLegs = false) => {
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/ko${withLegs ? '?legs=true' : ''}`)

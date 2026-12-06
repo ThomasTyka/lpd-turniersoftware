@@ -103,7 +103,11 @@ public static class GameEndpoints
 
             try
             {
+                var entry = game.Entries.FirstOrDefault(e => e.PlayerId == request.PlayerId);
+                var roundIndex = entry is null ? 0 : entry.RoundScores.Count + entry.ShootoutScores.Count;
                 game.RecordTurn(request.PlayerId, request.Score);
+                // P6-14: Zeit und Board auch für Eingaben aus der Turnierleitung (Tablet: TabletTurnHandler).
+                db.TurnSubmissions.Add(new TurnSubmission(Guid.NewGuid(), game.Id, request.PlayerId, game.BoardId, Guid.Empty, roundIndex, request.Score));
                 await db.SaveChangesAsync();
                 var dto = await ToDtoAsync(game, db);
                 await hub.Clients.Group(GameHub.GroupName(id)).SendAsync("gameUpdated", dto);

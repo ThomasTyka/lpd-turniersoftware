@@ -10,6 +10,7 @@ import {
   type LeinwandView,
   type Ticker,
 } from './api'
+import { openReport } from './KoPanel'
 import { fillCountdown } from './tablet/Ticker'
 import { DANGER, TEXT_FAINT, TEXT_MUTED, buttonStyle, panelHeadStyle, panelStyle, sectionHeadingStyle } from './theme'
 
@@ -114,6 +115,10 @@ export function DashboardControls({
         </button>
         <button type="button" onClick={() => onGoTo('tournaments')}>
           Spiele &amp; Einstellungen
+        </button>
+        {/* P6-10: Kunden-PDF nach dem Event */}
+        <button type="button" onClick={() => openReport(event.id)} data-testid="open-report">
+          Kunden-PDF
         </button>
         <div style={{ marginLeft: 'auto' }}>
           {tournament && <EndQualificationButton eventId={event.id} status={tournament.status} tournamentId={tournament.id} onDone={() => { onChanged(); onGoTo('tournaments') }} />}
@@ -224,7 +229,7 @@ function AnnouncementPanel({ eventId, running, onChanged }: { eventId: string; r
   )
 }
 
-const VIEW_LABELS: Record<LeinwandView, string> = { welcome: 'Welcome', leaderboard: 'Rangliste', bracket: 'Turnierbaum', games: 'Spiele' }
+const VIEW_LABELS: Record<LeinwandView, string> = { welcome: 'Welcome', leaderboard: 'Rangliste', bracket: 'Turnierbaum', games: 'Spiele', ceremony: 'Siegersheet' }
 
 /**
  * Leinwand-Steuerung (P3-02, Paket 4): „Leinwand zeigt“ (genau eine

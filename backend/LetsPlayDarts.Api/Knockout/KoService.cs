@@ -381,7 +381,8 @@ public static class KoService
                     g.Id,
                     g.RoundNumber,
                     g.Position,
-                    g.IsThirdPlace ? KoPlanner.ThirdPlaceName : $"Spiel {g.Position + 1}",
+                    // Das Finale ist ein einzelnes Spiel – heißt „Final“, nicht „Spiel 1“.
+                    g.IsThirdPlace ? KoPlanner.ThirdPlaceName : round.Number == rounds.Count ? "Final" : $"Spiel {g.Position + 1}",
                     g.IsThirdPlace,
                     g.Heat,
                     g.BoardId,
@@ -451,7 +452,7 @@ public static class KoService
         return new GameKoInfoDto(
             ko.Id,
             roundName,
-            ko.IsThirdPlace ? null : $"Spiel {ko.Position + 1}",
+            ko.IsThirdPlace || round.Number == rounds.Count ? null : $"Spiel {ko.Position + 1}",
             !ko.IsThirdPlace && round.Number == rounds.Count,
             IsBestOfMatch(ko, round) ? round.BestOf : 1,
             game.LegNumber,

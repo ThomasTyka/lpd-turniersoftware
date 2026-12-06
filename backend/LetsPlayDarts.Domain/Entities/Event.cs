@@ -42,6 +42,26 @@ public partial class Event
     /// </summary>
     public string? LogoPath { get; private set; }
 
+    /// <summary>
+    /// Aufbereitete Fassung des Kundenlogos (Rand weg, PNG) – die zeigen
+    /// Tablet, Leinwand, Siegersheet und PDF (E-50). Null = Original zeigen.
+    /// </summary>
+    public string? LogoDisplayPath { get; private set; }
+
+    /// <summary>
+    /// Darstellung als JSON (E-50): erkannte und gewählte Art (helle Fläche /
+    /// direkt auf Schwarz / eigener Hintergrund), Innenabstand, Logofarben.
+    /// </summary>
+    public string? LogoStyle { get; private set; }
+
+    /// <summary>
+    /// Welcome-Video des Events (E-46, Thomas 06.12.2026): von Thomas fertig
+    /// erstellt und hochgeladen; die Leinwand spielt es bei „Welcome“ in Schleife.
+    /// </summary>
+    public string? WelcomeVideoPath { get; private set; }
+
+    public void SetWelcomeVideo(string? path) => WelcomeVideoPath = path;
+
     /// <summary>Optionale Notiz fürs Team (P1-20), erscheint im Dashboard der Turnierleitung.</summary>
     public string? Note { get; private set; }
 
@@ -256,6 +276,14 @@ public partial class Event
 
         LogoPath = logoPath;
     }
+
+    public void SetLogoDisplay(string? displayPath, string? styleJson)
+    {
+        LogoDisplayPath = displayPath;
+        LogoStyle = styleJson;
+    }
+
+    public void SetLogoStyle(string? styleJson) => LogoStyle = styleJson;
 
     /// <summary>
     /// Sets the event status directly, to any value, regardless of the

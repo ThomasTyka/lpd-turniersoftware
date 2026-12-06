@@ -12,13 +12,29 @@ const STAGE_W = 1920
 const HEADER_H = 150
 const SIDE = 40
 
-function Header({ title, lpdLogo, customerLogo }: { title: string; lpdLogo: React.ReactNode; customerLogo: React.ReactNode }) {
+/**
+ * Kopf der Leinwand-Ansichten (Thomas 06.12.2026): groß der Name des
+ * Turniers, klein darunter die Ansicht („Rangliste Vorrunde“, „Turnierbaum“ …).
+ * Lange Namen werden kleiner, damit sie zwischen die Logos passen.
+ */
+export function ViewTitle({ title, subtitle }: { title: string; subtitle: string }) {
+  const len = Math.max(1, title.length)
+  const size = Math.max(46, Math.min(84, Math.floor((1180 / len) * 1.75)))
   return (
-    <header style={{ height: HEADER_H, padding: `0 ${SIDE}px`, display: 'grid', gridTemplateColumns: '340px 1fr 340px', alignItems: 'center' }}>
-      {lpdLogo}
-      <h1 className="lw-title" style={{ fontSize: 88, textAlign: 'center' }}>
-        {title}
+    <div style={{ textAlign: 'center', minWidth: 0 }}>
+      <h1 className="lw-title" style={{ fontSize: size, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', paddingBottom: 4 }}>
+        {title.toUpperCase()}
       </h1>
+      <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.22em', color: 'var(--lpd-gold)', marginTop: 4 }}>{subtitle.toUpperCase()}</div>
+    </div>
+  )
+}
+
+function Header({ title, subtitle, lpdLogo, customerLogo }: { title: string; subtitle: string; lpdLogo: React.ReactNode; customerLogo: React.ReactNode }) {
+  return (
+    <header style={{ height: HEADER_H, padding: `0 ${SIDE}px`, display: 'grid', gridTemplateColumns: '340px minmax(0, 1fr) 340px', alignItems: 'center', gap: 20 }}>
+      {lpdLogo}
+      <ViewTitle title={title} subtitle={subtitle} />
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{customerLogo}</div>
     </header>
   )
@@ -43,30 +59,84 @@ function nameOf(game: KoGame, playerId: string) {
  * verteilt; offene Plätze zeigen ihre Herkunft („Sieger Spiel 3“),
  * Weitergekommene gold mit 🏆, Durchgang und Board klein.
  */
-export function BracketView({ ko, lpdLogo, customerLogo }: { ko: KoState | null; lpdLogo: React.ReactNode; customerLogo: React.ReactNode }) {
+export function BracketView({ ko, eventName, lpdLogo, customerLogo }: { ko: KoState | null; eventName: string; lpdLogo: React.ReactNode; customerLogo: React.ReactNode }) {
   const rounds = ko?.rounds ?? []
-  const listH = 1080 - 10 - HEADER_H - 70
-  const tallest = Math.max(1, ...rounds.map((r) => r.games.reduce((sum, g) => sum + g.slots.length + 0.9, 0)))
-  const rowH = Math.max(26, Math.min(64, Math.floor(listH / tallest)))
-  const colW = rounds.length ? Math.min(460, Math.floor((STAGE_W - 2 * SIDE - (rounds.length - 1) * 28) / rounds.length)) : 0
+  const lastNo = rounds.length
+  // Thomas 06.12.2026: Platz 3 bekommt eine eigene, schmalere Spalte zwischen
+  // Semi-Final und Final; das Finale steht allein am Ende, größer und gold.
+  const third = rounds[lastNo - 1]?.games.find((g) => g.isThirdPlace) ?? null
+  const final = rounds[lastNo - 1]?.games.find((g) => !g.isThirdPlace) ?? null
+  type Column = { key: string; title: string; games: KoGame[]; kind: 'round' | 'third' | 'final'; width: number }
+  const columns: Column[] = rounds.map((r) => ({
+    key: `r${r.number}`,
+    title: r.number === lastNo ? 'FINAL' : r.name.toUpperCase(),
+    games: r.number === lastNo ? (final ? [final] : []) : r.games,
+    kind: r.number === lastNo ? 'final' : 'round',
+    width: r.number === lastNo ? 1.15 : 1,
+  }))
+  if (third) columns.splice(columns.length - 1, 0, { key: 'third', title: '3RD PLACE', games: [third], kind: 'third', width: 0.85 })
+
+  // Platz für die Spiele: Bühne minus Streifen, Kopf, Spaltenkopf (56 + 10) und Rand unten (26).
+  const listH = 1080 - 10 - HEADER_H - 66 - 26
+  // Je Spiel: Kopfzeile (0,62 Zeilen) + Spielerzeilen, dazu ca. 20 px Rahmen/Abstand.
+  const rowH = Math.max(
+    24,
+    Math.min(
+      64,
+      ...columns
+        .filter((c) => c.kind === 'round')
+        .map((c) => Math.floor((listH - c.games.length * 20) / c.games.reduce((sum, g) => sum + g.slots.length + 0.62, 0))),
+    ),
+  )
+  const gap = 28
+  const units = columns.reduce((sum, c) => sum + c.width, 0)
+  const unitW = columns.length ? Math.min(460, Math.floor((STAGE_W - 2 * SIDE - (columns.length - 1) * gap) / units)) : 0
   const font = Math.round(rowH * 0.56)
 
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }} data-testid="leinwand-bracket">
       <div className="lw-stripe" />
-      <Header title="TURNIERBAUM" lpdLogo={lpdLogo} customerLogo={customerLogo} />
+      <Header title={eventName} subtitle="Turnierbaum" lpdLogo={lpdLogo} customerLogo={customerLogo} />
       {!ko?.configured ? (
         <p style={{ margin: '120px 0 0', textAlign: 'center', fontSize: 54, fontWeight: 700, color: 'var(--lw-muted)' }}>Der K.O.-Baum wird gerade erstellt …</p>
       ) : (
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 28, padding: `0 ${SIDE}px 26px` }}>
-          {rounds.map((round) => (
-            <div key={round.number} style={{ width: colW, display: 'flex', flexDirection: 'column' }}>
-              <div style={{ height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '4px solid var(--lpd-gold)', fontSize: 36, fontWeight: 900, fontStyle: 'italic', color: 'var(--lw-text)' }}>
-                {roundTitle(ko, round.number)}
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap, padding: `0 ${SIDE}px 26px` }}>
+          {columns.map((col) => (
+            <div key={col.key} style={{ width: Math.floor(unitW * col.width), display: 'flex', flexDirection: 'column' }}>
+              <div
+                style={{
+                  height: 56,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderBottom: `4px solid ${col.kind === 'third' ? 'var(--lw-line)' : 'var(--lpd-gold)'}`,
+                  fontSize: col.kind === 'final' ? 44 : col.kind === 'third' ? 30 : 36,
+                  fontWeight: 900,
+                  fontStyle: 'italic',
+                  color: col.kind === 'final' ? 'var(--lpd-gold)' : col.kind === 'third' ? 'var(--lw-muted)' : 'var(--lw-text)',
+                }}
+              >
+                {col.title}
               </div>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', paddingTop: 10 }}>
-                {round.games.map((game) => (
-                  <BracketGame key={game.id} game={game} rowH={rowH} font={font} />
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  // Platz 3 etwas unterhalb der Mitte – zwischen den beiden Halbfinals.
+                  justifyContent: col.kind === 'round' ? 'space-around' : 'center',
+                  paddingTop: col.kind === 'third' ? 120 : 10,
+                }}
+              >
+                {col.games.map((game) => (
+                  <BracketGame
+                    key={game.id}
+                    game={game}
+                    rowH={col.kind === 'final' ? Math.round(rowH * 1.35) : col.kind === 'third' ? Math.round(rowH * 0.9) : rowH}
+                    font={col.kind === 'final' ? Math.round(font * 1.35) : col.kind === 'third' ? Math.round(font * 0.9) : font}
+                    finalRound={col.kind !== 'round'}
+                    highlight={col.kind === 'final'}
+                  />
                 ))}
               </div>
             </div>
@@ -77,14 +147,15 @@ export function BracketView({ ko, lpdLogo, customerLogo }: { ko: KoState | null;
   )
 }
 
-function BracketGame({ game, rowH, font }: { game: KoGame; rowH: number; font: number }) {
+function BracketGame({ game, rowH, font, finalRound, highlight = false }: { game: KoGame; rowH: number; font: number; finalRound: boolean; highlight?: boolean }) {
   const wins = new Map(game.legWins.map((w) => [w.playerId, w.wins]))
   const live = game.started && !game.decided
   return (
     <div
       data-testid="bracket-game"
       style={{
-        border: `3px solid ${live ? 'var(--lpd-gold)' : 'var(--lw-line)'}`,
+        border: highlight ? '5px solid var(--lpd-gold)' : `3px solid ${live ? 'var(--lpd-gold)' : 'var(--lw-line)'}`,
+        boxShadow: highlight ? '0 0 40px rgba(244,197,45,.35)' : undefined,
         borderRadius: 8,
         overflow: 'hidden',
         background: 'var(--lw-row-alt)',
@@ -96,7 +167,8 @@ function BracketGame({ game, rowH, font }: { game: KoGame; rowH: number; font: n
         <span>
           {live ? 'LÄUFT · ' : ''}
           {game.boardNumber ? `BOARD ${game.boardNumber}` : ''}
-          {game.heat > 1 ? ` · D${game.heat}` : ''}
+          {/* Durchgang nur, wo es mehrere Spiele gibt – nicht im Finale (Platz 3 läuft dort vorher) */}
+          {game.heat > 1 && !finalRound ? ` · D${game.heat}` : ''}
         </span>
       </div>
       {game.slots.map((slot) => {
@@ -151,11 +223,13 @@ function gridFor(n: number): { cols: number; rows: number } {
  */
 export function GamesView({
   ko,
+  eventName,
   accents,
   lpdLogo,
   customerLogo,
 }: {
   ko: KoState | null
+  eventName: string
   accents: ThrowAccent[]
   lpdLogo: React.ReactNode
   customerLogo: React.ReactNode
@@ -168,7 +242,12 @@ export function GamesView({
   return (
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column' }} data-testid="leinwand-games">
       <div className="lw-stripe" />
-      <Header title={games.length === 1 && ko && games[0].round === ko.rounds.length && !games[0].isThirdPlace ? 'FINAL' : 'K.O.-RUNDE'} lpdLogo={lpdLogo} customerLogo={customerLogo} />
+      <Header
+        title={eventName}
+        subtitle={games.length === 1 && ko && games[0].round === ko.rounds.length && !games[0].isThirdPlace ? 'Final' : 'K.O.-Runde'}
+        lpdLogo={lpdLogo}
+        customerLogo={customerLogo}
+      />
       {games.length === 0 ? (
         <p style={{ margin: '120px 0 0', textAlign: 'center', fontSize: 54, fontWeight: 700, color: 'var(--lw-muted)' }}>Gleich geht es weiter …</p>
       ) : (

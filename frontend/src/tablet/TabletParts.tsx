@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { LogoBadge } from '../LogoBadge'
+import { parseLogoStyle } from '../logoAnalysis'
 import { api, type EventBranding } from '../api'
 import lpdLogo from '../assets/logo-full-transparent.svg'
 import { rejectionText, type PendingTurn } from '../pendingTurns'
@@ -34,9 +36,10 @@ export function TabletFrame({ children }: { children: ReactNode }) {
 /** Kundenlogo immer auf heller Fläche (D-04); ohne Logo bleibt der Platz leer. */
 export function CustomerLogo({ eventId, branding }: { eventId: string; branding: EventBranding | null }) {
   if (!branding?.hasLogo) return <div className="t-kl-empty" />
+  // E-50: aufbereitetes Logo in passender Darstellung.
   return (
-    <div className="t-kl">
-      <img src={api.logoUrl(eventId, branding.logoVersion)} alt="Kundenlogo" />
+    <div style={{ height: 44, display: 'flex', alignItems: 'center', minWidth: 0 }}>
+      <LogoBadge src={api.logoUrl(eventId, branding.logoVersion)} style={parseLogoStyle(branding.logoStyle)} height={44} maxWidth="100%" />
     </div>
   )
 }

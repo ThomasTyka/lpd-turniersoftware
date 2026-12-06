@@ -158,7 +158,7 @@ public static class KoEndpoints
             return Results.Ok(new KoAssignmentDto(true, new KoAssignmentGameDto(
                 next.Id,
                 roundName,
-                next.IsThirdPlace ? null : $"Spiel {next.Position + 1}",
+                next.IsThirdPlace || round.Number == rounds ? null : $"Spiel {next.Position + 1}",
                 !next.IsThirdPlace && round.Number == rounds,
                 KoService.IsBestOfMatch(next, round) ? round.BestOf : 1,
                 legs.Count + 1,

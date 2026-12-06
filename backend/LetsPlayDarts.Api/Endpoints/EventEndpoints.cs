@@ -14,6 +14,9 @@ public static class EventEndpoints
 {
     private static readonly string[] AllowedLogoContentTypes = ["image/png", "image/jpeg", "image/svg+xml"];
 
+    /// <summary>Welcome-Video höchstens 500 MB (E-46).</summary>
+    public const long MaxWelcomeVideoBytes = 500L * 1024 * 1024;
+
     /// <summary>Startwerte (Thomas 05.12.2026): Highscore, 5 Runden, beste 3; Finale Highscore 5 Runden.</summary>
     public const int DefaultRounds = 5;
     public const int DefaultBestOf = 3;
@@ -379,32 +382,135 @@ public static class EventEndpoints
             }
 
             var previousPath = eventEntity.LogoPath;
+            var previousDisplay = eventEntity.LogoDisplayPath;
             var relativePath = Path.Combine("logos", fileName).Replace('\\', '/');
             eventEntity.SetLogoPath(relativePath);
+            // Neues Original: die aufbereitete Fassung (E-50) liefert die Turnierleitung gleich nach.
+            eventEntity.SetLogoDisplay(null, null);
             await db.SaveChangesAsync();
 
-            if (previousPath is not null)
-            {
-                var previousFullPath = Path.GetFullPath(Path.Combine(uploadRoot, previousPath));
-                if (File.Exists(previousFullPath))
-                    File.Delete(previousFullPath);
-            }
+            DeleteUpload(uploadRoot, previousPath);
+            DeleteUpload(uploadRoot, previousDisplay);
 
             await hub.Clients.Group(GameHub.LeinwandGroupName(id)).SendAsync("brandingUpdated");
             return Results.Ok(eventEntity);
         }).DisableAntiforgery();
 
+        // E-50: aufbereitete Fassung (Rand weg, PNG) samt Darstellung als JSON.
+        // Die Auswertung läuft im Browser der Turnierleitung (offline, ohne Zusatzprogramme).
+        events.MapPost("/{id:guid}/logo/display", async (Guid id, HttpRequest http, DartsDbContext db, IConfiguration config, IHubContext<GameHub> hub) =>
+        {
+            var eventEntity = await db.Events.FindAsync(id);
+            if (eventEntity is null)
+                return Results.NotFound();
+            if (eventEntity.LogoPath is null)
+                return Results.BadRequest("Erst ein Logo hochladen.");
+            var form = await http.ReadFormAsync();
+            var file = form.Files["file"];
+            var style = form["style"].ToString();
+            if (file is null || file.Length == 0 || file.ContentType != "image/png")
+                return Results.BadRequest("Aufbereitetes Logo muss ein PNG sein.");
+            if (string.IsNullOrWhiteSpace(style) || style.Length > 4000)
+                return Results.BadRequest("Darstellung fehlt.");
+
+            var uploadRoot = config["Storage:UploadRoot"] ?? "uploads";
+            Directory.CreateDirectory(Path.Combine(uploadRoot, "logos"));
+            var fileName = $"{id}-display-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}.png";
+            await using (var stream = File.Create(Path.Combine(uploadRoot, "logos", fileName)))
+            {
+                await file.CopyToAsync(stream);
+            }
+            var previous = eventEntity.LogoDisplayPath;
+            eventEntity.SetLogoDisplay($"logos/{fileName}", style);
+            await db.SaveChangesAsync();
+            DeleteUpload(uploadRoot, previous);
+            await hub.Clients.Group(GameHub.LeinwandGroupName(id)).SendAsync("brandingUpdated");
+            return Results.Ok(eventEntity);
+        }).DisableAntiforgery();
+
+        // E-46: Welcome-Video hochladen (MP4, direkt als Body – große Dateien, kein Formular).
+        events.MapPut("/{id:guid}/welcome-video", async (Guid id, HttpRequest http, DartsDbContext db, IConfiguration config, IHubContext<GameHub> hub) =>
+        {
+            var eventEntity = await db.Events.FindAsync(id);
+            if (eventEntity is null)
+                return Results.NotFound();
+            if (http.ContentType != "video/mp4")
+                return Results.BadRequest("Das Welcome-Video muss eine MP4-Datei sein.");
+            var sizeFeature = http.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+            if (sizeFeature is { IsReadOnly: false })
+                sizeFeature.MaxRequestBodySize = MaxWelcomeVideoBytes;
+
+            var uploadRoot = config["Storage:UploadRoot"] ?? "uploads";
+            Directory.CreateDirectory(Path.Combine(uploadRoot, "welcome"));
+            var fileName = $"{id}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}.mp4";
+            var fullPath = Path.Combine(uploadRoot, "welcome", fileName);
+            await using (var stream = File.Create(fullPath))
+            {
+                await http.Body.CopyToAsync(stream);
+            }
+            if (new FileInfo(fullPath).Length == 0)
+            {
+                File.Delete(fullPath);
+                return Results.BadRequest("Die Datei ist leer.");
+            }
+            var previous = eventEntity.WelcomeVideoPath;
+            eventEntity.SetWelcomeVideo($"welcome/{fileName}");
+            await db.SaveChangesAsync();
+            DeleteUpload(uploadRoot, previous);
+            await hub.Clients.Group(GameHub.LeinwandGroupName(id)).SendAsync("brandingUpdated");
+            return Results.Ok(new { welcomeVideoVersion = fileName });
+        }).DisableAntiforgery();
+
+        events.MapDelete("/{id:guid}/welcome-video", async (Guid id, DartsDbContext db, IConfiguration config, IHubContext<GameHub> hub) =>
+        {
+            var eventEntity = await db.Events.FindAsync(id);
+            if (eventEntity is null)
+                return Results.NotFound();
+            var previous = eventEntity.WelcomeVideoPath;
+            eventEntity.SetWelcomeVideo(null);
+            await db.SaveChangesAsync();
+            DeleteUpload(config["Storage:UploadRoot"] ?? "uploads", previous);
+            await hub.Clients.Group(GameHub.LeinwandGroupName(id)).SendAsync("brandingUpdated");
+            return Results.NoContent();
+        });
+
+        // Anonym (Leinwand ohne Anmeldung); mit Range, damit das Video sauber läuft und springt.
+        app.MapGet("/api/events/{id:guid}/welcome-video", async (Guid id, DartsDbContext db, IConfiguration config) =>
+        {
+            var eventEntity = await db.Events.FindAsync(id);
+            if (eventEntity?.WelcomeVideoPath is null)
+                return Results.NotFound();
+            var fullPath = Path.GetFullPath(Path.Combine(config["Storage:UploadRoot"] ?? "uploads", eventEntity.WelcomeVideoPath));
+            return File.Exists(fullPath) ? Results.File(fullPath, "video/mp4", enableRangeProcessing: true) : Results.NotFound();
+        });
+
+        // E-50: nur die Darstellung ändern (Art, Innenabstand).
+        events.MapPut("/{id:guid}/logo/style", async (Guid id, SetLogoStyleRequest request, DartsDbContext db, IHubContext<GameHub> hub) =>
+        {
+            var eventEntity = await db.Events.FindAsync(id);
+            if (eventEntity is null)
+                return Results.NotFound();
+            if (string.IsNullOrWhiteSpace(request.Style) || request.Style.Length > 4000)
+                return Results.BadRequest("Darstellung fehlt.");
+            eventEntity.SetLogoStyle(request.Style);
+            await db.SaveChangesAsync();
+            await hub.Clients.Group(GameHub.LeinwandGroupName(id)).SendAsync("brandingUpdated");
+            return Results.Ok(eventEntity);
+        });
+
         // Anonymous - a plain <img src> can't send an Authorization header,
         // and public displays (Leinwand, Board-Monitor, Tablet) need to show
         // the customer logo without a Regie login too.
-        app.MapGet("/api/events/{id:guid}/logo", async (Guid id, DartsDbContext db, IConfiguration config) =>
+        // E-50: Standard ist die aufbereitete Fassung, ?original=true das hochgeladene Original.
+        app.MapGet("/api/events/{id:guid}/logo", async (Guid id, bool? original, DartsDbContext db, IConfiguration config) =>
         {
             var eventEntity = await db.Events.FindAsync(id);
             if (eventEntity?.LogoPath is null)
                 return Results.NotFound();
 
             var uploadRoot = config["Storage:UploadRoot"] ?? "uploads";
-            var fullPath = Path.GetFullPath(Path.Combine(uploadRoot, eventEntity.LogoPath));
+            var path = original == true ? eventEntity.LogoPath : eventEntity.LogoDisplayPath ?? eventEntity.LogoPath;
+            var fullPath = Path.GetFullPath(Path.Combine(uploadRoot, path));
             if (!File.Exists(fullPath))
                 return Results.NotFound();
 
@@ -431,7 +537,8 @@ public static class EventEndpoints
                     eventEntity.PrimaryColor,
                     eventEntity.SecondaryColor,
                     eventEntity.LogoPath is not null,
-                    eventEntity.LogoPath is null ? null : Path.GetFileName(eventEntity.LogoPath)));
+                    LogoVersion(eventEntity),
+                    eventEntity.LogoStyle));
         });
 
         // Free status jump to any value at any time, mirroring the old
@@ -486,6 +593,18 @@ public static class EventEndpoints
         value.Contains(',') || value.Contains('"')
             ? $"\"{value.Replace("\"", "\"\"")}\""
             : value;
+
+    /// <summary>Kennung für den Browser-Cache: Dateiname der gezeigten Fassung (E-50).</summary>
+    public static string? LogoVersion(LetsPlayDarts.Domain.Entities.Event ev) =>
+        ev.LogoDisplayPath is { } d ? Path.GetFileName(d) : ev.LogoPath is { } p ? Path.GetFileName(p) : null;
+
+    private static void DeleteUpload(string uploadRoot, string? relative)
+    {
+        if (relative is null) return;
+        var full = Path.GetFullPath(Path.Combine(uploadRoot, relative));
+        if (File.Exists(full))
+            File.Delete(full);
+    }
 }
 
 public record SetEventStatusRequest(EventStatus Status);
@@ -505,4 +624,6 @@ public record SetPlannedBoardCountRequest(int? PlannedBoardCount);
 
 public record SetBrandingRequest(string? PrimaryColor, string? SecondaryColor);
 
-public record EventBrandingDto(string Name, string? PrimaryColor, string? SecondaryColor, bool HasLogo, string? LogoVersion);
+public record EventBrandingDto(string Name, string? PrimaryColor, string? SecondaryColor, bool HasLogo, string? LogoVersion, string? LogoStyle = null);
+
+public record SetLogoStyleRequest(string Style);

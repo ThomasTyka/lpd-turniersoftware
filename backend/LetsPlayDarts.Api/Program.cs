@@ -109,6 +109,7 @@ app.MapAdminEndpoints();
 app.MapLeinwandEndpoints();
 app.MapGameClosingEndpoints();
 app.MapTickerEndpoints();
+app.MapReportEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
 if (Directory.Exists(frontendDistPath))

@@ -145,7 +145,13 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LogoDisplayPath")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("LogoPath")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LogoStyle")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -166,6 +172,9 @@ namespace LetsPlayDarts.Infrastructure.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("WelcomeVideoPath")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

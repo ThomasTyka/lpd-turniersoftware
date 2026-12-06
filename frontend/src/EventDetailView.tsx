@@ -20,9 +20,10 @@ import { useShowLegacyModes, useShowStage2Monitors } from './legacyModes'
 import { PlayerImportDialog } from './PlayerImportDialog'
 import { TournamentEventSettings } from './TournamentEventSettings'
 import { LogoPanel } from './LogoPanel'
+import { WelcomeVideoPanel } from './WelcomeVideoPanel'
 import { DatePicker } from './DatePicker'
 import { GamePanel } from './GamePanel'
-import { KoPanel } from './KoPanel'
+import { KoPanel, openReport } from './KoPanel'
 import { TeamPanel } from './TeamPanel'
 import { QrCode, useServerOrigin } from './QrCode'
 import { Sidebar } from './Sidebar'
@@ -67,7 +68,7 @@ const NAV_ITEMS: { id: Section; label: string }[] = [
   { id: 'leinwand', label: 'Leinwand' },
   { id: 'devices', label: 'Geräte' },
   { id: 'tournaments', label: 'Turnier' },
-  { id: 'branding', label: 'Logo' },
+  { id: 'branding', label: 'Logo & Welcome' },
 ]
 
 function NavIcon({ section }: { section: Section }) {
@@ -821,6 +822,18 @@ export function EventDetailView({
             </div>
           </div>
         )}
+
+        {section === 'branding' && (
+          // E-46: fertiges Welcome-Video (von Thomas erstellt) hochladen.
+          <div style={{ ...panelStyle(), marginTop: '1rem' }}>
+            <div style={panelHeadStyle()}>
+              <h2 style={panelTitleStyle}>Welcome-Video</h2>
+            </div>
+            <div style={{ padding: '0.9rem 1.1rem' }}>
+              <WelcomeVideoPanel eventId={event.id} videoPath={event.welcomeVideoPath ?? null} onSaved={reload} />
+            </div>
+          </div>
+        )}
           </>
         )}
       </main>
@@ -1084,44 +1097,12 @@ function TournamentOverviewSummary({
       {tournament.status === 'Finished' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.3rem' }}>
           <p style={{ margin: 0 }}>🏆 Turnier beendet</p>
-          <SiegerehrungLink eventId={eventId} tournamentId={tournament.id} />
+          {/* Paket 6: Siegersheet über „Leinwand zeigt“, dazu das Kunden-PDF (ersetzt die Podest-Seite ?siegerehrung=). */}
+          <button type="button" className="primary" style={{ alignSelf: 'flex-start' }} onClick={() => openReport(eventId)}>
+            Kunden-PDF erstellen
+          </button>
         </div>
       )}
-    </div>
-  )
-}
-
-/**
- * Link to the static Siegerehrung podium screen for the Leinwand (opened
- * manually once the Regie decides the tournament is over, same as the old
- * system - no auto-trigger). No QR code, unlike the Tablet/Monitor pairing
- * links: this is opened directly on whatever device drives the big screen,
- * not scanned from a phone.
- */
-function SiegerehrungLink({ eventId, tournamentId }: { eventId: string; tournamentId: string }) {
-  const serverOrigin = useServerOrigin()
-  const [copied, setCopied] = useState(false)
-
-  if (!serverOrigin) return null
-
-  const url = `${serverOrigin}/?siegerehrung=${eventId}&tournament=${tournamentId}`
-
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-      <a href={url} target="_blank" rel="noreferrer" style={{ fontSize: '0.8rem', wordBreak: 'break-all' }}>
-        {url}
-      </a>
-      <button
-        type="button"
-        onClick={() => {
-          navigator.clipboard.writeText(url).then(() => {
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
-          })
-        }}
-      >
-        {copied ? 'Kopiert!' : 'Link kopieren'}
-      </button>
     </div>
   )
 }

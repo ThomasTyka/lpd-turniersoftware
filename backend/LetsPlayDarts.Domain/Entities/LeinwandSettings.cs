@@ -54,7 +54,8 @@ public class LeinwandSettings
     public const string ViewLeaderboard = "leaderboard";
     public const string ViewBracket = "bracket";
     public const string ViewGames = "games";
-    public static readonly IReadOnlyList<string> Views = [ViewWelcome, ViewLeaderboard, ViewBracket, ViewGames];
+    public const string ViewCeremony = "ceremony";
+    public static readonly IReadOnlyList<string> Views = [ViewWelcome, ViewLeaderboard, ViewBracket, ViewGames, ViewCeremony];
 
     /// <summary>Was die Leinwand gerade zeigt (Standard Welcome, P4-31).</summary>
     public string View => PinnedScene is { } scene && Views.Contains(scene) ? scene : ViewWelcome;

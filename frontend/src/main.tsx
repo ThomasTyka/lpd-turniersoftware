@@ -8,7 +8,7 @@ import { GreenscreenView, LiveGameView } from './LiveGameView.tsx'
 import { DevicePairing } from './DevicePairing.tsx'
 import { TabletPairing } from './tablet/TabletPairing.tsx'
 import { LeinwandView } from './LeinwandView.tsx'
-import { SiegerehrungView } from './SiegerehrungView.tsx'
+import { ReportView } from './ReportView.tsx'
 import { keepTabletFullscreen } from './tablet/fullscreen.ts'
 
 const params = new URLSearchParams(window.location.search)
@@ -18,8 +18,7 @@ const tabletEventId = params.get('tablet')
 // ?board= (Tablet-QR-Code) entfällt mit P1-31 – das Tablet fragt die Boardnummer.
 const boardMonitorEventId = params.get('boardmonitor')
 const leinwandEventId = params.get('leinwand')
-const siegerehrungEventId = params.get('siegerehrung')
-const tournamentIdParam = params.get('tournament')
+const reportEventId = params.get('bericht')
 const greenscreenBoardId = params.get('greenscreen')
 const rotateParam = params.get('rotate') as 'cw' | 'ccw' | null
 
@@ -214,7 +213,7 @@ function Root() {
   if (boardMonitorEventId === 'current') return <CurrentEventBoardMonitor />
   if (boardMonitorEventId) return <BoardMonitor eventId={boardMonitorEventId} />
   if (leinwandEventId) return <LeinwandView eventId={leinwandEventId} />
-  if (siegerehrungEventId) return <SiegerehrungView eventId={siegerehrungEventId} requestedTournamentId={tournamentIdParam ?? undefined} />
+  if (reportEventId) return <ReportView eventId={reportEventId} />
   return <App />
 }
 

@@ -1,6 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { LogoBadge, LogoStyleContext } from './LogoBadge'
+import { parseLogoStyle } from './logoAnalysis'
 import { api, type Game, type KoState, type LeaderboardEntry, type LeinwandInfo, type LeinwandSettings, type PairingBoard } from './api'
-import { BracketView, GamesView, type ThrowAccent } from './LeinwandKo'
+import { BracketView, GamesView, ViewTitle, type ThrowAccent } from './LeinwandKo'
+import { CeremonyView } from './LeinwandCeremony'
+import lpdHell from './assets/lpd-hell.png'
 import logoLight from './assets/logo-full-transparent.svg'
 import logoDark from './assets/logo-black-text-transparent-trimmed.png'
 import { createLiveConnection, retryUntilSuccess } from './realtime'
@@ -178,6 +182,8 @@ export function LeinwandView({ eventId }: { eventId: string }) {
   const customerLogo = logoVersion ? api.logoUrl(eventId, logoVersion) : null
 
   return (
+    <LogoStyleContext.Provider value={parseLogoStyle(info?.logoStyle)}>
+    <BeamerContext.Provider value={output === 'Beamer' && view !== 'ceremony'}>
     <div className="lw-root" data-testid="leinwand">
       <div
         className={`lw-stage ${output === 'Beamer' ? 'beamer' : 'tv'}`}
@@ -188,11 +194,14 @@ export function LeinwandView({ eventId }: { eventId: string }) {
           {view === 'leaderboard' ? (
             <LeaderboardView entries={entries} info={info} settings={settings} output={output} customerLogo={customerLogo} />
           ) : view === 'bracket' ? (
-            <BracketView ko={ko} lpdLogo={<LpdLogo output={output} height={96} />} customerLogo={<CustomerLogo src={customerLogo} height={112} width={300} />} />
+            <BracketView ko={ko} eventName={info?.eventName ?? ''} lpdLogo={<LpdLogo output={output} height={96} />} customerLogo={<CustomerLogo src={customerLogo} height={112} width={300} />} />
+          ) : view === 'ceremony' ? (
+            // P6-01: Siegersheet bleibt auch im Beamer-Modus dunkel (Video).
+            <CeremonyView ko={ko} eventName={info?.eventName ?? ''} lpdLogo={lpdHell} customerLogo={customerLogo} />
           ) : view === 'games' ? (
-            <GamesView ko={ko} accents={accents} lpdLogo={<LpdLogo output={output} height={96} />} customerLogo={<CustomerLogo src={customerLogo} height={112} width={300} />} />
+            <GamesView ko={ko} eventName={info?.eventName ?? ''} accents={accents} lpdLogo={<LpdLogo output={output} height={96} />} customerLogo={<CustomerLogo src={customerLogo} height={112} width={300} />} />
           ) : (
-            <WelcomeView info={info} output={output} customerLogo={customerLogo} />
+            <WelcomeView eventId={eventId} info={info} output={output} customerLogo={customerLogo} />
           )}
         </div>
         {connectionState === 'disconnected' && (
@@ -204,6 +213,8 @@ export function LeinwandView({ eventId }: { eventId: string }) {
         {highlight && <HighlightOverlay playerName={highlight.playerName} score={highlight.score} />}
       </div>
     </div>
+    </BeamerContext.Provider>
+    </LogoStyleContext.Provider>
   )
 }
 
@@ -228,13 +239,14 @@ function LpdLogo({ output, height }: { output: 'TV' | 'Beamer'; height: number }
 }
 
 function CustomerLogo({ src, height, width }: { src: string | null; height: number; width: number }) {
+  // E-50: aufbereitetes Logo in passender Darstellung, so groß wie möglich.
+  const style = useContext(LogoStyleContext)
+  const beamer = useContext(BeamerContext)
   if (!src) return <div style={{ width }} />
-  return (
-    <div className="lw-logo-plate" style={{ height, width, boxSizing: 'border-box' }}>
-      <img src={src} alt="Kundenlogo" />
-    </div>
-  )
+  return <LogoBadge src={src} style={style} height={height} maxWidth={width} onLight={beamer} />
 }
+
+const BeamerContext = createContext(false)
 
 // ---------------------------------------------------------------------------
 // Rangliste Vorrunde (P4-02, P4-03, P4-04, P4-41, P4-42, E-25, E-28)
@@ -286,14 +298,16 @@ function LeaderboardView({
           height: HEADER_H,
           padding: `0 ${SIDE_PAD}px`,
           display: 'grid',
-          gridTemplateColumns: '340px 1fr 340px',
+          gridTemplateColumns: '340px minmax(0, 1fr) 340px',
           alignItems: 'center',
+          gap: 20,
         }}
       >
         <LpdLogo output={output} height={96} />
-        <h1 className="lw-title" style={{ fontSize: 88, textAlign: 'center' }} data-testid="leinwand-title">
-          RANGLISTE VORRUNDE
-        </h1>
+        {/* Thomas 06.12.2026: Turniername groß, „Rangliste Vorrunde“ klein darunter. */}
+        <div data-testid="leinwand-title">
+          <ViewTitle title={info?.eventName ?? ''} subtitle="Rangliste Vorrunde" />
+        </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <CustomerLogo src={customerLogo} height={112} width={300} />
         </div>
@@ -527,14 +541,33 @@ function useRowFlip(orderKey: string) {
 // Welcome (P4-31; Gestaltung erste Fassung zur Abstimmung, P4-30)
 // ---------------------------------------------------------------------------
 
-function WelcomeView({ info, output, customerLogo }: { info: LeinwandInfo | null; output: 'TV' | 'Beamer'; customerLogo: string | null }) {
+function WelcomeView({ eventId, info, output, customerLogo }: { eventId: string; info: LeinwandInfo | null; output: 'TV' | 'Beamer'; customerLogo: string | null }) {
   const [page, setPage] = useState(0)
+  const [videoFailed, setVideoFailed] = useState<string | null>(null)
   useEffect(() => {
     const timer = setInterval(() => setPage((p) => (p + 1) % 2), WELCOME_PAGE_MS)
     return () => clearInterval(timer)
   }, [])
 
   if (!info) return null
+  // E-46: hochgeladenes Welcome-Video in Endlosschleife; ohne (oder bei Fehler) die Ersatzanzeige.
+  const version = info.welcomeVideoVersion
+  if (version && videoFailed !== version) {
+    return (
+      <video
+        key={version}
+        src={api.welcomeVideoUrl(eventId, version)}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        data-testid="welcome-video"
+        onError={() => setVideoFailed(version)}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }}
+      />
+    )
+  }
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div className="lw-stripe" />

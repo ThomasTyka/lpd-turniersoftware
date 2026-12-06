@@ -1,6 +1,8 @@
 # Anleitung Betrieb – Turniersoftware v2
 
-Diese Anleitung wächst mit dem Betriebsteil (P1-02 bis P1-18). Stand 06.12.2026.
+Diese Anleitung wächst mit dem Betriebsteil (P1-02 bis P1-17). Stand 06.12.2026.
+
+**Neuer Event-Laptop?** Zuerst die Checkliste ganz unten unter „Event-Laptop einrichten“ abarbeiten.
 
 ## Datenordner (P1-02, E-10)
 
@@ -227,4 +229,73 @@ schtasks /Run /TN "LPD Update-Helfer"
    - Stick als `L:` einrichten,
    - Desktop-Symbole anlegen,
    - in der Turnierleitung den Event-Ordner wählen.
+
+## Netzwerk und Autostart (P1-02, P1-03)
+
+Die Turnierleitung und alle Geräte erreichen den Laptop immer unter **`http://192.168.0.10:8080`**. Am Laptop selbst gilt `http://localhost:8080`, das braucht man für den Event-Ordner (P1-05/06).
+
+### Feste IP 192.168.0.10
+
+Der Laptop braucht im Event-Netz immer dieselbe Adresse. Dafür gibt es zwei Wege, einer reicht.
+
+**A. Im Router reservieren (empfohlen):**
+1. In der Oberfläche des Event-Routers die DHCP-Einstellungen öffnen.
+2. Dem Laptop, erkennbar am Namen oder an der MAC-Adresse, fest **192.168.0.10** zuweisen.
+3. Gilt für WLAN und Kabel getrennt. Also für den Adapter einrichten, mit dem der Laptop am Event verbunden ist.
+
+**B. Am Laptop fest einstellen:**
+1. **Einstellungen**, dann **Netzwerk und Internet**, dann WLAN bzw. Ethernet, dann das Event-Netz, dann **IP-Zuweisung bearbeiten**, dann **Manuell**, dann **IPv4 ein**.
+2. Eintragen:
+   - IP-Adresse **192.168.0.10**
+   - Subnetzmaske **255.255.255.0**
+   - Gateway und DNS: die Adresse des Event-Routers (meist 192.168.0.1)
+3. Die Einstellung gilt nur für dieses Netz. Im Büro- oder Heimnetz bleibt alles automatisch.
+
+Prüfen: Auf einem Tablet im Event-Netz `http://192.168.0.10:8080` öffnen. Dort muss die Turnierleitung bzw. die Tablet-Ansicht erscheinen.
+
+### Netzwerkprofil und Firewall
+
+1. Das Event-Netz auf **Privat** stellen: **Einstellungen**, dann **Netzwerk und Internet**, dann das Netz, dann **Netzwerkprofiltyp: Privates Netzwerk**.
+2. Port 8080 freigeben. Dazu einmal eine **PowerShell als Administrator** öffnen:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "LPD Turniersoftware 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
+   ```
+
+   Die Regel gilt für v1 und v2, beide nutzen Port 8080. Docker Desktop legt oft selbst eine Regel an, diese hier sorgt aber sicher dafür.
+
+### Nach einem Neustart läuft alles von selbst
+
+1. **Docker Desktop startet mit Windows:**
+   - Docker Desktop öffnen, dann **Settings**, dann **General**.
+   - Den Haken bei **„Start Docker Desktop when you sign in to your computer“** setzen.
+2. **Die zuletzt gewählte Version startet mit Docker.** Das ist eingebaut: `restart: unless-stopped`. Die mit dem Desktop-Symbol gestoppte Version bleibt aus.
+3. **Backup-Helfer und Update-Helfer** starten bei der Anmeldung (siehe die Abschnitte Backup und Updates).
+4. **Docker startet erst nach der Windows-Anmeldung.** Soll der Laptop ohne Eingabe durchstarten, die automatische Anmeldung des Event-Benutzers einrichten:
+   - `Win + R`, dann `netplwiz`.
+   - Den Haken bei „Benutzer müssen Benutzernamen und Kennwort eingeben“ entfernen. Ist der Punkt nicht da, vorher unter **Einstellungen**, dann **Konten**, dann **Anmeldeoptionen** „Nur Windows Hello-Anmeldung zulassen“ ausschalten.
+
+Prüfen (Abnahme P1-02): Laptop neu starten, nichts anfassen. Nach ein bis zwei Minuten ist `http://192.168.0.10:8080` erreichbar, und die Daten sind da.
+
+## Event-Laptop einrichten (Checkliste)
+
+Einmal pro Laptop, in dieser Reihenfolge. Zuerst am Büro-Testaufbau, am Event-Laptop erst danach (P1-16).
+
+1. **Docker Desktop installieren.** Autostart einschalten (siehe „Nach einem Neustart läuft alles von selbst“).
+2. **v2 installieren:** siehe „Erstinstallation auf einem neuen Laptop“ unter Updates. Dazu gehört `docker\.env` von einem eingerichteten Laptop.
+3. **Daten:** Läuft auf dem Laptop schon eine ältere v2 mit Docker-Volume, einmal „Daten umziehen“ (oben).
+4. **Google Drive für Desktop** mit dem Event-Konto anmelden. Ordner `LPD Events` und `Updates` sind sichtbar unter `G:\Meine Ablage`.
+5. **Helfer automatisch starten:** Update-Helfer und Backup-Helfer (`schtasks …`, siehe dort).
+6. **Stick als `L:`** einrichten (Backup).
+7. **Desktop-Symbole** „LPD alt starten“ / „LPD neu starten“ anlegen (`-V1Ordner` = Ordner der v1).
+8. **Netzwerk:** feste IP 192.168.0.10, Netz „Privat“, Firewall-Regel für Port 8080.
+9. **Automatische Anmeldung** einrichten (`netplwiz`).
+10. **Turnierleitung** in Chrome unter `http://localhost:8080` öffnen. Dort:
+    - Anmelden.
+    - **Event-Ordner wählen** (`G:\Meine Ablage\LPD Events`) und Zugriff „bei jedem Besuch“ erlauben.
+    - Seitenleiste prüfen: Backup grün und „Installiert: v2.X.Y“.
+11. **Probe:**
+    - Laptop neu starten, die Turnierleitung kommt von selbst.
+    - Ein Tablet verbindet sich über `http://192.168.0.10:8080/?tablet=current`.
+    - Einmal mit den Desktop-Symbolen umschalten.
 

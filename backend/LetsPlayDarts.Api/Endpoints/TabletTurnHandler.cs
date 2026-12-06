@@ -59,18 +59,20 @@ public static class TabletTurnHandler
         if (entry is null)
             return Reject(TurnRejectionCodes.PlayerNotInGame, "Dieser Spieler gehört nicht zum Spiel.");
 
+        // Aufnahme-Nummer zählt Shootout-Aufnahmen mit (P5-09): reguläre Runden, dann Shootouts.
+        var throwsSoFar = entry.RoundScores.Count + entry.ShootoutScores.Count;
         if (request.RoundIndex is { } roundIndex)
         {
-            if (roundIndex < entry.RoundScores.Count)
+            if (roundIndex < throwsSoFar)
                 return Reject(TurnRejectionCodes.RoundAlreadyRecorded, $"Aufnahme {roundIndex + 1} dieses Spielers ist schon eingetragen.");
-            if (roundIndex > entry.RoundScores.Count)
+            if (roundIndex > throwsSoFar)
                 return Reject(TurnRejectionCodes.NotYourTurn, "Der Spieler ist noch nicht dran.");
         }
 
         if (game.CurrentTurnPlayerId != request.PlayerId)
             return Reject(TurnRejectionCodes.NotYourTurn, "Der Spieler ist noch nicht dran.");
 
-        var recordedRoundIndex = entry.RoundScores.Count;
+        var recordedRoundIndex = throwsSoFar;
         try
         {
             game.RecordTurn(request.PlayerId, request.Score);

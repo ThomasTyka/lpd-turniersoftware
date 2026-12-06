@@ -189,14 +189,17 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("DecisivePlaces")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("FinishedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("GroupRoundId")
+                    b.Property<Guid?>("KoGameId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("KnockoutMatchId")
-                        .HasColumnType("TEXT");
+                    b.Property<int>("LegNumber")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Mode")
                         .HasColumnType("INTEGER");
@@ -213,41 +216,47 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("TiebreakWinnerId")
-                        .HasColumnType("TEXT");
-
                     b.Property<Guid>("TournamentId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GroupRoundId");
-
-                    b.HasIndex("KnockoutMatchId");
+                    b.HasIndex("KoGameId");
 
                     b.ToTable("Games");
                 });
 
-            modelBuilder.Entity("LetsPlayDarts.Domain.Entities.GroupRound", b =>
+            modelBuilder.Entity("LetsPlayDarts.Domain.Entities.KoGame", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("AdvanceCount")
+                    b.Property<Guid?>("BoardId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ChangedAfterReleaseAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Heat")
                         .HasColumnType("INTEGER");
 
-                    b.PrimitiveCollection<string>("AdvancingPlayerIds")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.PrimitiveCollection<string>("ParticipantIds")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<bool>("IsThirdPlace")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Position")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Round")
+                    b.Property<bool>("Released")
+                        .HasColumnType("INTEGER");
+
+                    b.PrimitiveCollection<string>("ResultPlayerIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RoundNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowOnLeinwand")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TournamentId")
@@ -255,45 +264,43 @@ namespace LetsPlayDarts.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TournamentId", "Round");
+                    b.HasIndex("TournamentId", "RoundNumber");
 
-                    b.ToTable("GroupRounds");
+                    b.ToTable("KoGames");
                 });
 
-            modelBuilder.Entity("LetsPlayDarts.Domain.Entities.KnockoutMatch", b =>
+            modelBuilder.Entity("LetsPlayDarts.Domain.Entities.KoRound", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("BestOfLegs")
+                    b.Property<int>("AdvancePerGame")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("IsThirdPlaceMatch")
+                    b.Property<int>("BestOf")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("Player1Id")
+                    b.Property<string>("CustomName")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("Player2Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Position")
+                    b.Property<int>("GameCount")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Round")
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Rounds")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TournamentId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("WinnerId")
-                        .HasColumnType("TEXT");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("TournamentId", "Round");
+                    b.HasIndex("TournamentId", "Number")
+                        .IsUnique();
 
-                    b.ToTable("KnockoutMatches");
+                    b.ToTable("KoRounds");
                 });
 
             modelBuilder.Entity("LetsPlayDarts.Domain.Entities.LeinwandSettings", b =>
@@ -396,9 +403,6 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                     b.Property<int>("FinalPlaces")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("KnockoutPhaseOverride")
-                        .HasColumnType("TEXT");
-
                     b.Property<int?>("QualificationBestOf")
                         .HasColumnType("INTEGER");
 
@@ -477,6 +481,10 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                                 .IsRequired()
                                 .HasColumnType("TEXT");
 
+                            b1.PrimitiveCollection<string>("ShootoutScores")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
                             b1.Property<int>("TurnOrder")
                                 .HasColumnType("INTEGER");
 
@@ -491,6 +499,50 @@ namespace LetsPlayDarts.Infrastructure.Migrations
                         });
 
                     b.Navigation("Entries");
+                });
+
+            modelBuilder.Entity("LetsPlayDarts.Domain.Entities.KoGame", b =>
+                {
+                    b.OwnsMany("LetsPlayDarts.Domain.Entities.KoSlot", "Slots", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Index")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<Guid>("KoGameId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Mark")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("PlayerId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int?>("SeedRank")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("SourcePlace")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("SourcePosition")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int?>("SourceRound")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("KoGameId");
+
+                            b1.ToTable("KoSlot");
+
+                            b1.WithOwner()
+                                .HasForeignKey("KoGameId");
+                        });
+
+                    b.Navigation("Slots");
                 });
 
             modelBuilder.Entity("LetsPlayDarts.Domain.Entities.Player", b =>

@@ -13,6 +13,7 @@ import { createLiveConnection, retryUntilSuccess, type ConnectionState } from '.
 import { CeremonyScreen } from './tablet/CeremonyScreen'
 import { CorrectionScreen } from './tablet/CorrectionScreen'
 import { GameScreen } from './tablet/GameScreen'
+import { KO_UPDATED_EVENT, KoBoardScreen } from './tablet/KoScreens'
 import { NewGameScreen } from './tablet/NewGameScreen'
 import { RejectedTurnBanner, StatusBadge, TabletFrame } from './tablet/TabletParts'
 import { Ticker, TICKER_UPDATED_EVENT } from './tablet/Ticker'
@@ -184,6 +185,8 @@ export function TabletScoreEntry({
         connection.on('gameCancelled', () => setGame(null))
         // P3-10: neue Durchsage / Technik-Meldung → Laufzeile lädt neu.
         connection.on('tickerUpdated', () => window.dispatchEvent(new Event(TICKER_UPDATED_EVENT)))
+        // Paket 5: Freigabe/Änderung im K.O.-Baum → Tablet schaut nach seinem nächsten Spiel.
+        connection.on('koUpdated', () => window.dispatchEvent(new Event(KO_UPDATED_EVENT)))
       },
       onConnected: async (connection) => {
         // War das Tablet aus/offline, kann sein Board inzwischen ein anderes
@@ -260,15 +263,28 @@ export function TabletScoreEntry({
       </div>
     )
   } else if (game === null) {
+    // Paket 5: nach „Vorrunde beenden“ das freigegebene K.O.-Spiel bzw. „Nächste Runde wird vorbereitet“.
     screen = (
-      <NewGameScreen
+      <KoBoardScreen
         eventId={eventId}
+        clientDeviceId={clientDeviceId}
         boardId={boardId}
         boardNumber={boardNumber}
         branding={branding}
         locked={serverActionsLocked}
         onStarted={(started) => setGame(started)}
         onChangeBoard={onChangeBoard ? () => onChangeBoard(boardNumber) : undefined}
+        fallback={
+          <NewGameScreen
+            eventId={eventId}
+            boardId={boardId}
+            boardNumber={boardNumber}
+            branding={branding}
+            locked={serverActionsLocked}
+            onStarted={(started) => setGame(started)}
+            onChangeBoard={onChangeBoard ? () => onChangeBoard(boardNumber) : undefined}
+          />
+        }
       />
     )
   } else if (correcting) {
@@ -294,7 +310,6 @@ export function TabletScoreEntry({
           await api.closeTabletGame(eventId, clientDeviceId)
           setGame(null)
         }}
-        onResolveTie={async (winnerId) => setGame(forTablet(await api.resolveGameTie(eventId, clientDeviceId, winnerId)))}
       />
     )
   } else {

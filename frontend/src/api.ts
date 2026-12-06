@@ -166,7 +166,7 @@ export interface LeinwandSettings {
 }
 
 /** Ansichten der Leinwand; Paket 5 ergänzt Turnierbaum, Spiele, Siegersheet (P5-11). */
-export type LeinwandView = 'welcome' | 'leaderboard'
+export type LeinwandView = 'welcome' | 'leaderboard' | 'bracket' | 'games'
 
 /** Tempo der Rangliste (P4-03). */
 export const LEINWAND_MIN_SECONDS = 2
@@ -239,7 +239,6 @@ export interface Tournament {
   finalSettings: GameSettings
   status: string
   qualificationBestOf: number | null
-  knockoutPhaseOverride: string | null
   /** P1-21: Finalplätze (bis Finalstart), Haltezeit Siegerehrung in s, Sound. */
   finalPlaces: number
   ceremonyHoldSeconds: number
@@ -259,6 +258,8 @@ export interface GameEntry {
   remaining: number | null
   /** Aufnahmen (0-basiert), die nachträglich korrigiert wurden – Markierung „geändert“ (P2-09). */
   editedRounds: number[]
+  /** Shootout-Aufnahmen (P5-09) – zählen nicht zur Summe. */
+  shootoutScores: number[]
 }
 
 export type GameStatus = 'InProgress' | 'Finished'
@@ -273,9 +274,14 @@ export interface Game {
   status: GameStatus
   currentTurnPlayerId: string | null
   entries: GameEntry[]
-  knockoutMatchId: string | null
-  isTied: boolean
-  tiebreakWinnerId: string | null
+  /** Paket 5: K.O.-Spiel, zu dem dieser Satz gehört (null in der Vorrunde). */
+  koGameId: string | null
+  legNumber: number
+  /** Teilnehmer des laufenden Shootouts (P5-09), sonst leer. */
+  shootoutPlayerIds: string[]
+  /** Nummer des laufenden Shootouts, 0 = keins. */
+  shootoutNumber: number
+  ko: GameKoInfo | null
   /** Letzter Wurf gespielt (Siegerehrung am Tablet). */
   finishedAt: string | null
   /** „Spiel beenden“ bzw. automatisch beendet (P2-14, E-06) – erst dann zählt es in der Rangliste. */
@@ -296,50 +302,113 @@ export interface AutoClosedNotice {
   closedAt: string
 }
 
-export interface KnockoutMatch {
+export interface KoLegWin {
+  playerId: string
+  wins: number
+}
+
+/** K.O.-Angaben eines Satzes (Tablet, Leinwand): Runde, Spiel, Satz, Satzstand. */
+export interface GameKoInfo {
+  koGameId: string
+  roundName: string
+  gameLabel: string | null
+  isFinal: boolean
+  bestOf: number
+  legNumber: number
+  legWins: KoLegWin[]
+  advance: number
+  result: string[]
+}
+
+export interface KoSlot {
+  index: number
+  playerId: string | null
+  name: string | null
+  seedRank: number | null
+  /** z. B. „Sieger Spiel 3“ oder „2. Spiel 1“, solange der Platz offen ist. */
+  placeholder: string | null
+  /** „getauscht“ / „ersetzt“ (P5-04). */
+  mark: string | null
+}
+
+export interface KoGame {
   id: string
   round: number
   position: number
-  bestOfLegs: number
-  isThirdPlaceMatch: boolean
-  player1Id: string | null
-  player1Name: string | null
-  player2Id: string | null
-  player2Name: string | null
-  winnerId: string | null
-  winnerName: string | null
-  player1Legs: number
-  player2Legs: number
-  gameIds: string[]
+  label: string
+  isThirdPlace: boolean
+  heat: number
+  boardId: string | null
+  boardNumber: number | null
+  released: boolean
+  started: boolean
+  decided: boolean
+  showOnLeinwand: boolean
+  bestOf: number
+  advance: number
+  slots: KoSlot[]
+  /** Endstand in Platzreihenfolge (leer, solange nicht entschieden). */
+  result: string[]
+  legWins: KoLegWin[]
+  /** Laufender bzw. letzter Satz (nur mit ?legs=true). */
+  currentLeg: Game | null
+  changedAt: string | null
 }
 
-export interface AvailableSubstitute {
-  playerId: string
-  playerName: string
+export interface KoHeat {
+  heat: number
+  released: boolean
+  ready: boolean
+  games: number
 }
 
-export interface EventKnockout {
+export interface KoRound {
+  number: number
+  name: string
+  autoName: string
+  customName: string | null
+  gameCount: number
+  advancePerGame: number
+  bestOf: number
+  rounds: number
+  players: number
+  heats: KoHeat[]
+  games: KoGame[]
+  locked: boolean
+}
+
+export interface KoState {
   tournamentId: string
-  matches: KnockoutMatch[]
+  finalStarted: boolean
+  configured: boolean
+  finalPlaces: number
+  defaultRounds: number
+  boardCount: number
+  rounds: KoRound[]
 }
 
-export interface GroupParticipant {
+export interface KoSubstitute {
   playerId: string
-  playerName: string
-  total: number
-  isAdvancing: boolean
+  name: string
+  rank: number | null
+  score: number | null
+  suggested: boolean
 }
 
-export interface GroupRound {
-  id: string
-  round: number
-  position: number
-  advanceCount: number
-  isDecided: boolean
-  needsTieBreak: boolean
-  gameId: string | null
-  gameStatus: GameStatus | null
-  participants: GroupParticipant[]
+export interface KoAssignment {
+  finalStarted: boolean
+  game: {
+    koGameId: string
+    roundName: string
+    gameLabel: string | null
+    isFinal: boolean
+    bestOf: number
+    legNumber: number
+    legWins: KoLegWin[]
+    advance: number
+    players: PairingPlayer[]
+    changedAt: string | null
+  } | null
 }
 
 export interface TeamPlayer {
@@ -581,11 +650,6 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ qualificationBestOf }),
     }),
-  setKnockoutPhaseOverride: (eventId: string, tournamentId: string, knockoutPhaseOverride: string | null) =>
-    request<Tournament>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout-phase-override`, {
-      method: 'PUT',
-      body: JSON.stringify({ knockoutPhaseOverride }),
-    }),
   getTournamentOverview: (eventId: string, tournamentId: string) =>
     request<TournamentOverview>(`/api/events/${eventId}/tournaments/${tournamentId}/overview`),
   updateQualificationSettings: (
@@ -689,67 +753,44 @@ export const api = {
     }),
   resetGameTurns: (tournamentId: string, gameId: string) =>
     request<Game>(`/api/tournaments/${tournamentId}/games/${gameId}/turns/reset`, { method: 'POST' }),
-  getKnockoutMatches: (eventId: string, tournamentId: string) =>
-    request<KnockoutMatch[]>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout`),
-  startKnockout: (
-    eventId: string,
-    tournamentId: string,
-    body: { participantCount: number; bestOfLegs: number; qualificationBestOf?: number; seededPlayerIds?: string[] },
-  ) =>
-    request<KnockoutMatch[]>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout/start`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  generateNextRound: (eventId: string, tournamentId: string, bestOfLegs?: number) =>
-    request<KnockoutMatch[]>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout/next-round`, {
-      method: 'POST',
-      body: JSON.stringify({ bestOfLegs }),
-    }),
-  createKnockoutLeg: (eventId: string, tournamentId: string, matchId: string, boardId: string) =>
-    request<Game>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout/${matchId}/games`, {
-      method: 'POST',
-      body: JSON.stringify({ boardId }),
-    }),
-  getAvailableKnockoutSubstitutes: (eventId: string, tournamentId: string) =>
-    request<AvailableSubstitute[]>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout/available-substitutes`),
-  substituteKnockoutPlayer: (eventId: string, tournamentId: string, matchId: string, outgoingPlayerId: string, incomingPlayerId: string) =>
-    request<KnockoutMatch>(`/api/events/${eventId}/tournaments/${tournamentId}/knockout/${matchId}/substitute`, {
-      method: 'POST',
-      body: JSON.stringify({ outgoingPlayerId, incomingPlayerId }),
-    }),
-  getGroupRounds: (eventId: string, tournamentId: string) =>
-    request<GroupRound[]>(`/api/events/${eventId}/tournaments/${tournamentId}/groups`),
-  startGroupRound: (
-    eventId: string,
-    tournamentId: string,
-    body: { participantCount: number; groupCount: number; advanceCount: number; qualificationBestOf?: number },
-  ) =>
-    request<GroupRound[]>(`/api/events/${eventId}/tournaments/${tournamentId}/groups/round`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  createGroupGame: (eventId: string, tournamentId: string, groupId: string, boardId: string) =>
-    request<Game>(`/api/events/${eventId}/tournaments/${tournamentId}/groups/${groupId}/games`, {
-      method: 'POST',
-      body: JSON.stringify({ boardId }),
-    }),
-  resolveGroupTie: (eventId: string, tournamentId: string, groupId: string, advancingPlayerIds: string[]) =>
-    request<GroupRound>(`/api/events/${eventId}/tournaments/${tournamentId}/groups/${groupId}/resolve-tie`, {
-      method: 'POST',
-      body: JSON.stringify({ advancingPlayerIds }),
-    }),
-  getAvailableGroupSubstitutes: (eventId: string, tournamentId: string) =>
-    request<AvailableSubstitute[]>(`/api/events/${eventId}/tournaments/${tournamentId}/groups/available-substitutes`),
-  substituteGroupParticipant: (eventId: string, tournamentId: string, groupId: string, outgoingPlayerId: string, incomingPlayerId: string) =>
-    request<GroupRound>(`/api/events/${eventId}/tournaments/${tournamentId}/groups/${groupId}/substitute`, {
-      method: 'POST',
-      body: JSON.stringify({ outgoingPlayerId, incomingPlayerId }),
-    }),
-  getEventKnockout: async (eventId: string, tournamentId?: string) => {
-    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/knockout${tournamentId ? `?tournamentId=${tournamentId}` : ''}`)
+  // ---- Paket 5: K.O.-Runden ----
+  getKo: async (eventId: string, withLegs = false) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/ko${withLegs ? '?legs=true' : ''}`)
     if (response.status === 404) return null
     if (!response.ok) throw new Error(`API returned ${response.status}`)
-    return (await response.json()) as EventKnockout
+    return (await response.json()) as KoState
+  },
+  setupKo: (eventId: string, body: { finalPlayers: number; gamesRoundOne: number; advancePerGame: number; bestOf: number; rounds: number; thirdPlace: boolean }) =>
+    request<KoState>(`/api/events/${eventId}/ko/setup`, { method: 'POST', body: JSON.stringify(body) }),
+  resetKo: (eventId: string) => request<KoState>(`/api/events/${eventId}/ko`, { method: 'DELETE' }),
+  updateKoRound: (eventId: string, number: number, body: { gameCount: number; advancePerGame: number; bestOf: number; rounds: number; name: string | null }) =>
+    request<KoState>(`/api/events/${eventId}/ko/rounds/${number}`, { method: 'PUT', body: JSON.stringify(body) }),
+  releaseKo: (eventId: string, number: number, heat: number | null) =>
+    request<KoState>(`/api/events/${eventId}/ko/rounds/${number}/release`, { method: 'POST', body: JSON.stringify({ heat }) }),
+  planKoGame: (eventId: string, gameId: string, body: { boardId: string | null; heat?: number; showOnLeinwand?: boolean }) =>
+    request<KoState>(`/api/events/${eventId}/ko/games/${gameId}`, { method: 'PUT', body: JSON.stringify(body) }),
+  swapKoPlayers: (eventId: string, gameId: string, playerId: string, otherGameId: string, otherPlayerId: string) =>
+    request<KoState>(`/api/events/${eventId}/ko/games/${gameId}/swap`, { method: 'POST', body: JSON.stringify({ playerId, otherGameId, otherPlayerId }) }),
+  getKoSubstitutes: (eventId: string) => request<KoSubstitute[]>(`/api/events/${eventId}/ko/substitutes`),
+  replaceKoPlayer: (eventId: string, gameId: string, playerId: string, newPlayerId: string) =>
+    request<KoState>(`/api/events/${eventId}/ko/games/${gameId}/replace`, { method: 'POST', body: JSON.stringify({ playerId, newPlayerId }) }),
+  /** Tablet: was an diesem Board als Nächstes kommt (P5-07/P5-08). */
+  getKoAssignment: async (boardId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/boards/${boardId}/ko-assignment`)
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as KoAssignment
+  },
+  startKoGame: async (eventId: string, clientDeviceId: string, koGameId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/devices/${clientDeviceId}/ko-start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ koGameId }),
+    })
+    if (!response.ok) {
+      const message = await response.json().catch(() => `API returned ${response.status}`)
+      throw new Error(typeof message === 'string' ? message : `API returned ${response.status}`)
+    }
+    return (await response.json()) as Game
   },
   getPairingBoards: async (eventId: string) => {
     const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/pairing/boards`)
@@ -936,18 +977,6 @@ export const api = {
       const message = await response.json().catch(() => `API returned ${response.status}`)
       throw new Error(typeof message === 'string' ? message : `API returned ${response.status}`)
     }
-  },
-  resolveGameTie: async (eventId: string, clientDeviceId: string, winnerId: string) => {
-    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/devices/${clientDeviceId}/resolve-tie`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ winnerId }),
-    })
-    if (!response.ok) {
-      const message = await response.json().catch(() => `API returned ${response.status}`)
-      throw new Error(typeof message === 'string' ? message : `API returned ${response.status}`)
-    }
-    return (await response.json()) as Game
   },
   triggerUpdate: () => request<UpdateStatus>('/api/admin/update', { method: 'POST' }),
   getUpdateStatus: () => request<UpdateStatus>('/api/admin/update/status'),

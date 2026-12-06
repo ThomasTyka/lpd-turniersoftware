@@ -39,27 +39,18 @@ public class Game
 
     public DateTime StartedAt { get; private set; }
 
-    /// <summary>
-    /// Set when this game is one leg of a knockout match (see KnockoutMatch),
-    /// null for ordinary qualification games.
-    /// </summary>
-    public Guid? KnockoutMatchId { get; private set; }
+    /// <summary>K.O.-Spiel, zu dem dieses Spiel (Satz) gehört (Paket 5); null in der Vorrunde.</summary>
+    public Guid? KoGameId { get; private set; }
+
+    /// <summary>Satz-Nummer bei Best of (1, 2, …); 1 bei allen anderen K.O.-Spielen, 0 in der Vorrunde.</summary>
+    public int LegNumber { get; private set; }
 
     /// <summary>
-    /// Set when this game is the shared game of a group-stage round (see
-    /// GroupRound), null otherwise. Mutually exclusive with KnockoutMatchId.
+    /// Wie viele Plätze „entscheidend“ sind (P5-09): bei Gleichstand an der
+    /// Grenze zwischen Platz N und N+1 folgt ein Shootout. null = Vorrunde,
+    /// dort gibt es kein Shootout.
     /// </summary>
-    public Guid? GroupRoundId { get; private set; }
-
-    /// <summary>
-    /// Manually chosen winner for a knockout leg that finished tied (equal
-    /// Total) - a real tie has no correct answer from the scores alone, so
-    /// (unlike the old system's "Gleiche Punktzahl!" tablet dialog for any
-    /// tied game) the Tablet is asked to pick one, scoped for now to
-    /// knockout legs specifically, where a winner is required for the match
-    /// to progress. Null otherwise, including for a decisive (non-tied) game.
-    /// </summary>
-    public Guid? TiebreakWinnerId { get; private set; }
+    public int? DecisivePlaces { get; private set; }
 
     /// <summary>
     /// Zeitpunkt, zu dem der letzte Wurf das Spiel beendet hat (Status
@@ -96,7 +87,7 @@ public class Game
     /// validation already done once at the tournament-settings level
     /// (GameSettings), repeated here since Game is constructed independently.
     /// </summary>
-    public Game(Guid tournamentId, Guid boardId, GameMode mode, int? rounds, int? startScore, IEnumerable<Guid> playerIds, Guid? knockoutMatchId = null, Guid? groupRoundId = null)
+    public Game(Guid tournamentId, Guid boardId, GameMode mode, int? rounds, int? startScore, IEnumerable<Guid> playerIds, Guid? koGameId = null, int legNumber = 0, int? decisivePlaces = null)
     {
         if (mode == GameMode.Highscore && rounds is not (> 0))
             throw new ArgumentException("Rounds must be positive for Highscore.", nameof(rounds));
@@ -125,8 +116,9 @@ public class Game
         StartScore = startScore;
         Status = GameStatus.InProgress;
         StartedAt = DateTime.UtcNow;
-        KnockoutMatchId = knockoutMatchId;
-        GroupRoundId = groupRoundId;
+        KoGameId = koGameId;
+        LegNumber = legNumber;
+        DecisivePlaces = decisivePlaces is { } d && d < ids.Count ? d : null;
 
         for (var i = 0; i < ids.Count; i++)
             _entries.Add(new GameEntry(ids[i], i));
@@ -149,13 +141,69 @@ public class Game
             if (Status != GameStatus.InProgress)
                 return null;
 
-            return _entries
-                .OrderBy(e => e.RoundScores.Count)
-                .ThenBy(e => e.TurnOrder)
-                .First()
-                .PlayerId;
+            if (!RegularComplete)
+                return _entries
+                    .OrderBy(e => e.RoundScores.Count)
+                    .ThenBy(e => e.TurnOrder)
+                    .First()
+                    .PlayerId;
+
+            // Shootout (P5-09): wer im laufenden Shootout noch nicht geworfen hat, in Wurfreihenfolge.
+            var shootout = OpenShootout();
+            return shootout?.Players
+                .Where(e => e.ShootoutScores.Count == shootout.Value.Depth)
+                .OrderBy(e => e.TurnOrder)
+                .Select(e => (Guid?)e.PlayerId)
+                .FirstOrDefault();
         }
     }
+
+    /// <summary>Alle regulären Runden gespielt (Highscore) bzw. ausgecheckt (X01).</summary>
+    public bool RegularComplete =>
+        Mode == GameMode.Highscore
+            ? _entries.All(e => e.RoundScores.Count >= Rounds!.Value)
+            : _entries.Any(e => StartScore!.Value - e.Total == 0);
+
+    /// <summary>
+    /// Offenes Shootout (P5-09): Gleichstand genau an der entscheidenden
+    /// Grenze (weiter/raus bzw. Sieg). Depth = wievieltes Shootout (0-basiert);
+    /// Players = wer daran teilnimmt. Bei erneutem Gleichstand folgt das
+    /// nächste Shootout nur unter den weiterhin Gleichen. null = nichts offen.
+    /// </summary>
+    public (List<GameEntry> Players, int Depth)? OpenShootout()
+    {
+        if (DecisivePlaces is not { } places || Mode != GameMode.Highscore || !RegularComplete)
+            return null;
+        if (places >= _entries.Count)
+            return null;
+
+        var sorted = _entries.OrderByDescending(e => e.Total).ToList();
+        var border = sorted[places - 1].Total;
+        if (sorted[places].Total != border)
+            return null;
+
+        var group = sorted.Where(e => e.Total == border).ToList();
+        var need = places - sorted.Count(e => e.Total > border);
+        for (var depth = 0; ; depth++)
+        {
+            if (group.Any(e => e.ShootoutScores.Count <= depth))
+                return (group, depth);
+
+            var byShot = group.OrderByDescending(e => e.ShootoutScores[depth]).ToList();
+            var shotBorder = byShot[need - 1].ShootoutScores[depth];
+            if (byShot[need].ShootoutScores[depth] != shotBorder)
+                return null;
+            need -= byShot.Count(e => e.ShootoutScores[depth] > shotBorder);
+            group = byShot.Where(e => e.ShootoutScores[depth] == shotBorder).ToList();
+        }
+    }
+
+    /// <summary>Teilnehmer des laufenden Shootouts (leer, wenn keins läuft).</summary>
+    public IReadOnlyList<Guid> ShootoutPlayerIds =>
+        Status == GameStatus.InProgress && OpenShootout() is { } open ? open.Players.Select(e => e.PlayerId).ToList() : [];
+
+    /// <summary>Nummer des laufenden Shootouts (1, 2, …), 0 wenn keins läuft.</summary>
+    public int ShootoutNumber => Status == GameStatus.InProgress && OpenShootout() is { } open ? open.Depth + 1 : 0;
 
     /// <summary>
     /// Records one turn (3-dart sum) for a player. Must be that player's
@@ -181,17 +229,28 @@ public class Game
         if (Mode == GameMode.X01 && score > StartScore!.Value - entry.Total)
             throw new ArgumentException("Bust: der Wurf ist höher als der verbleibende Rest.", nameof(score));
 
-        entry.RecordScore(score);
+        if (RegularComplete)
+            entry.RecordShootout(score);
+        else
+            entry.RecordScore(score);
 
-        if (Mode == GameMode.Highscore)
-        {
-            if (_entries.All(e => e.RoundScores.Count == Rounds!.Value))
-                MarkFinished();
-        }
-        else if (StartScore!.Value - entry.Total == 0)
-        {
+        UpdateStatus();
+    }
+
+    /// <summary>Fertig, wenn alle Runden gespielt sind und kein Shootout mehr offen ist.</summary>
+    private void UpdateStatus()
+    {
+        if (RegularComplete && OpenShootout() is null)
             MarkFinished();
-        }
+        else
+            Reopen();
+    }
+
+    /// <summary>Eine Änderung an den regulären Würfen macht ein bisheriges Shootout ungültig.</summary>
+    private void ResetShootout()
+    {
+        foreach (var e in _entries)
+            e.ClearShootout();
     }
 
     private void MarkFinished()
@@ -239,8 +298,17 @@ public class Game
         var entry = _entries.FirstOrDefault(e => e.PlayerId == playerId)
             ?? throw new ArgumentException("This player is not part of the game.", nameof(playerId));
 
+        // Im Shootout nimmt „Rückgängig“ nur die letzte Shootout-Aufnahme zurück.
+        if (entry.ShootoutScores.Count > 0)
+        {
+            entry.RemoveLastShootout();
+            UpdateStatus();
+            return;
+        }
+
         entry.RemoveLastScore();
-        Reopen();
+        ResetShootout();
+        UpdateStatus();
     }
 
     /// <summary>
@@ -268,16 +336,14 @@ public class Game
                 throw new ArgumentException("Der Gesamtwurf würde den Startwert überschreiten.", nameof(score));
         }
 
+        var before = entry.RoundScores[throwIndex];
         entry.SetScoreAt(throwIndex, score);
 
-        // Eine Korrektur ändert nichts daran, ob alle Runden gespielt sind –
-        // ein fertiges Spiel bleibt fertig (und behält FinishedAt), ein
-        // laufendes bleibt laufend.
-        var complete = Mode == GameMode.Highscore
-            ? _entries.All(e => e.RoundScores.Count == Rounds!.Value)
-            : StartScore!.Value - entry.Total == 0;
-        if (complete) MarkFinished();
-        else Reopen();
+        // Eine geänderte Zahl kann einen Gleichstand auflösen oder erzeugen –
+        // ein bisheriges Shootout gilt dann nicht mehr (P5-09).
+        if (before != score)
+            ResetShootout();
+        UpdateStatus();
     }
 
     /// <summary>
@@ -308,7 +374,8 @@ public class Game
             ?? throw new ArgumentException("This player is not part of the game.", nameof(playerId));
 
         entry.ClearScores();
-        Reopen();
+        ResetShootout();
+        UpdateStatus();
     }
 
     /// <summary>
@@ -321,60 +388,26 @@ public class Game
         foreach (var entry in _entries)
             entry.ClearScores();
 
-        TiebreakWinnerId = null;
         Reopen();
     }
 
     /// <summary>
-    /// Current standings: highest total first for Highscore, lowest
-    /// remaining score first for X01 (closest to checkout leads).
+    /// Current standings: highest total first for Highscore (bei Gleichstand
+    /// entscheiden die Shootouts der Reihe nach), lowest remaining score
+    /// first for X01 (closest to checkout leads).
     /// </summary>
-    public IReadOnlyList<GameEntry> GetStandings() =>
-        Mode == GameMode.Highscore
-            ? _entries.OrderByDescending(e => e.Total).ToList()
-            : _entries.OrderBy(e => StartScore!.Value - e.Total).ToList();
-
-    /// <summary>
-    /// True when the top of the standings is an exact tie - the case
-    /// KnockoutMatch legs need a manual decision for (see TiebreakWinnerId),
-    /// since GetStandings/WinnerOf can't derive a fair answer from the
-    /// scores alone.
-    /// </summary>
-    public bool IsTied
+    public IReadOnlyList<GameEntry> GetStandings()
     {
-        get
+        if (Mode != GameMode.Highscore)
+            return _entries.OrderBy(e => StartScore!.Value - e.Total).ToList();
+
+        var depth = _entries.Count == 0 ? 0 : _entries.Max(e => e.ShootoutScores.Count);
+        IOrderedEnumerable<GameEntry> ordered = _entries.OrderByDescending(e => e.Total);
+        for (var d = 0; d < depth; d++)
         {
-            var standings = GetStandings();
-            if (Mode == GameMode.Highscore)
-                return standings.Count >= 2 && standings[0].Total == standings[1].Total;
-
-            // X01 can't tie: the game ends the instant one player hits
-            // exactly zero, so a second player reaching zero in the same
-            // state is impossible.
-            return false;
+            var i = d;
+            ordered = ordered.ThenByDescending(e => e.ShootoutScores.Count > i ? e.ShootoutScores[i] : -1);
         }
-    }
-
-    /// <summary>
-    /// Manually resolves a tied knockout leg ("Gleiche Punktzahl!" on the
-    /// Tablet, matching the old system - see TiebreakWinnerId). Only valid
-    /// once the game has actually finished tied; the winner must be one of
-    /// the tied entries, and a leg can only be resolved once.
-    /// </summary>
-    public void ResolveTie(Guid winnerId)
-    {
-        if (Status != GameStatus.Finished)
-            throw new InvalidOperationException("Cannot resolve a tie before the game has finished.");
-
-        if (!IsTied)
-            throw new InvalidOperationException("This game did not end in a tie.");
-
-        if (TiebreakWinnerId is not null)
-            throw new InvalidOperationException("This tie has already been resolved.");
-
-        if (_entries.All(e => e.PlayerId != winnerId))
-            throw new ArgumentException("The chosen winner is not part of this game.", nameof(winnerId));
-
-        TiebreakWinnerId = winnerId;
+        return ordered.ToList();
     }
 }

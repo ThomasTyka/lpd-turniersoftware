@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { EventBranding, Game, GameEntry } from '../api'
+import { legScore } from './KoScreens'
 import { CheckIcon, CustomerLogo, LpdLogo, Numpad, useNumpad } from './TabletParts'
 
 const LONG_PRESS_MS = 1500
@@ -65,16 +66,19 @@ function useThrowReveal(game: Game): Reveal | null {
     if (prev.id !== game.id) {
       setReveal(null)
     } else {
+      // Auch eine Shootout-Aufnahme (P5-09) zeigt kurz „+Wurf“ – die Summe bleibt dabei gleich.
+      const count = (e: GameEntry) => e.roundScores.length + (e.shootoutScores?.length ?? 0)
       const thrower = game.entries.find((e) => {
         const before = prev.entries.find((p) => p.playerId === e.playerId)
-        return before && e.roundScores.length > before.roundScores.length
+        return before && count(e) > count(before)
       })
       const before = thrower && prev.entries.find((p) => p.playerId === thrower.playerId)
       if (thrower && before) {
+        const shoot = (thrower.shootoutScores?.length ?? 0) > (before.shootoutScores?.length ?? 0)
         setReveal({
-          key: `${thrower.playerId}-${thrower.roundScores.length}`,
+          key: `${thrower.playerId}-${count(thrower)}`,
           playerId: thrower.playerId,
-          delta: thrower.roundScores[thrower.roundScores.length - 1],
+          delta: shoot ? thrower.shootoutScores[thrower.shootoutScores.length - 1] : thrower.roundScores[thrower.roundScores.length - 1],
           from: valueOf(prev, before),
           to: valueOf(game, thrower),
         })
@@ -140,7 +144,20 @@ export function GameScreen({
   const compact = game.entries.length >= 8
   const m = rowMetrics(game.entries.length, compact)
   const round = current ? current.roundScores.length + 1 : null
-  const roundLabel = game.rounds ? `${compact ? 'R ' : 'RUNDE '}${Math.min(round ?? game.rounds, game.rounds)}${compact ? '/' : ' / '}${game.rounds}` : round ? `RUNDE ${round}` : ''
+  const shootout = game.shootoutNumber > 0
+  const ko = game.ko
+  const legLabel = ko && ko.bestOf > 1 ? `SATZ ${ko.legNumber} · ${legScore(game.entries.map((e) => e.playerId), ko.legWins)} · ` : ''
+  const roundLabel = shootout
+    ? `SHOOTOUT${game.shootoutNumber > 1 ? ` ${game.shootoutNumber}` : ''}`
+    : legLabel +
+      (game.rounds
+        ? `${compact ? 'R ' : 'RUNDE '}${Math.min(round ?? game.rounds, game.rounds)}${compact ? '/' : ' / '}${game.rounds}`
+        : round
+          ? `RUNDE ${round}`
+          : '')
+  // K.O. (Paket 5): Runde und Spiel statt nur der Boardnummer, im Finale groß „FINAL“.
+  const placeLabel = ko ? (ko.isFinal ? 'FINAL' : [ko.roundName.toUpperCase(), ko.gameLabel?.toUpperCase()].filter(Boolean).join(' · ')) : `BOARD ${boardNumber ?? ''}`
+  const roundColor = shootout ? '#ff8a8a' : '#c9cfd5'
 
   const submit = () => {
     if (pad.value === '' || !current) return
@@ -199,8 +216,8 @@ export function GameScreen({
           <div style={{ height: 56, flex: 'none', display: 'grid', gridTemplateColumns: '110px auto minmax(0,1fr) 96px', gap: 12, alignItems: 'center' }}>
             <CustomerLogo eventId={eventId} branding={branding} />
             <div style={{ display: 'flex', gap: 10, fontSize: 24, fontWeight: 800, fontStyle: 'italic' }}>
-              <span className="t-chrom">BOARD {boardNumber ?? ''}</span>
-              <span style={{ color: '#c9cfd5' }}>{roundLabel}</span>
+              <span className="t-chrom">{placeLabel}</span>
+              <span style={{ color: roundColor }} data-testid="round-label">{roundLabel}</span>
             </div>
             <div data-testid="active-player" style={{ fontSize: 38, fontWeight: 800, color: '#f4c52d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center' }}>
               <span key={swapKey} className="t-swap">
@@ -214,8 +231,8 @@ export function GameScreen({
             <div style={{ height: 48, flex: 'none', display: 'grid', gridTemplateColumns: '140px minmax(0,1fr) 120px', gap: 14, alignItems: 'center' }}>
               <CustomerLogo eventId={eventId} branding={branding} />
               <div style={{ display: 'flex', justifyContent: 'center', gap: 16, fontSize: 26, fontWeight: 800, fontStyle: 'italic' }}>
-                <span className="t-chrom">BOARD {boardNumber ?? ''}</span>
-                <span style={{ color: '#c9cfd5' }}>{roundLabel}</span>
+                <span className="t-chrom" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{placeLabel}</span>
+                <span style={{ color: roundColor, whiteSpace: 'nowrap' }} data-testid="round-label">{roundLabel}</span>
               </div>
               {lpd}
             </div>
@@ -241,6 +258,7 @@ export function GameScreen({
         <div className="t-list">
           {game.entries.map((entry, i) => {
             const dran = entry.playerId === game.currentTurnPlayerId
+            const outOfShootout = shootout && !game.shootoutPlayerIds.includes(entry.playerId)
             return (
               <div
                 key={entry.playerId}
@@ -249,7 +267,7 @@ export function GameScreen({
                 data-active={dran ? 'true' : 'false'}
                 data-total={valueOf(game, entry)}
                 className={`t-row${dran ? ' dran' : i % 2 === 1 ? ' odd' : ''}`}
-                style={{ height: m.row }}
+                style={{ height: m.row, opacity: outOfShootout ? 0.4 : 1 }}
               >
                 <span className="t-n" style={{ width: m.num + 16, fontSize: m.num }}>
                   {i + 1}
@@ -260,6 +278,11 @@ export function GameScreen({
                 {pendingPlayerIds.has(entry.playerId) && (
                   <span data-testid="pending-mark" title="Noch nicht beim Server" style={{ fontSize: m.num * 0.8, opacity: 0.7 }}>
                     ⏳
+                  </span>
+                )}
+                {(entry.shootoutScores?.length ?? 0) > 0 && (
+                  <span data-testid="shootout-scores" style={{ fontSize: m.num * 0.8, fontWeight: 800, color: dran ? '#14110a' : '#ff8a8a', marginRight: 10 }}>
+                    SO {entry.shootoutScores.join(' / ')}
                   </span>
                 )}
                 <span className="t-pts" style={{ fontSize: m.name }}>

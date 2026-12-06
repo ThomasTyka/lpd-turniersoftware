@@ -17,9 +17,10 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
 
     public DbSet<Device> Devices => Set<Device>();
 
-    public DbSet<KnockoutMatch> KnockoutMatches => Set<KnockoutMatch>();
+    public DbSet<KoRound> KoRounds => Set<KoRound>();
 
-    public DbSet<GroupRound> GroupRounds => Set<GroupRound>();
+    public DbSet<KoGame> KoGames => Set<KoGame>();
+
 
     public DbSet<Team> Teams => Set<Team>();
 
@@ -82,8 +83,7 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
         {
             entity.HasKey(g => g.Id);
             entity.Property(g => g.Id).ValueGeneratedNever();
-            entity.HasIndex(g => g.KnockoutMatchId);
-            entity.HasIndex(g => g.GroupRoundId);
+            entity.HasIndex(g => g.KoGameId);
 
             entity.OwnsMany(g => g.Entries, entry =>
             {
@@ -92,6 +92,7 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
                 entry.Property(e => e.Id).ValueGeneratedNever();
                 entry.PrimitiveCollection(e => e.RoundScores);
                 entry.PrimitiveCollection(e => e.EditedRoundIndexes);
+                entry.PrimitiveCollection(e => e.ShootoutScores);
             });
         });
 
@@ -102,20 +103,26 @@ public class DartsDbContext(DbContextOptions<DartsDbContext> options) : DbContex
             entity.HasIndex(d => new { d.EventId, d.ClientDeviceId }).IsUnique();
         });
 
-        modelBuilder.Entity<KnockoutMatch>(entity =>
+        modelBuilder.Entity<KoRound>(entity =>
         {
-            entity.HasKey(m => m.Id);
-            entity.Property(m => m.Id).ValueGeneratedNever();
-            entity.HasIndex(m => new { m.TournamentId, m.Round });
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.Id).ValueGeneratedNever();
+            entity.HasIndex(r => new { r.TournamentId, r.Number }).IsUnique();
         });
 
-        modelBuilder.Entity<GroupRound>(entity =>
+        modelBuilder.Entity<KoGame>(entity =>
         {
             entity.HasKey(g => g.Id);
             entity.Property(g => g.Id).ValueGeneratedNever();
-            entity.HasIndex(g => new { g.TournamentId, g.Round });
-            entity.PrimitiveCollection(g => g.ParticipantIds);
-            entity.PrimitiveCollection(g => g.AdvancingPlayerIds);
+            entity.HasIndex(g => new { g.TournamentId, g.RoundNumber });
+            entity.PrimitiveCollection(g => g.ResultPlayerIds);
+            entity.Ignore(g => g.PlayerIds);
+            entity.OwnsMany(g => g.Slots, slot =>
+            {
+                slot.WithOwner().HasForeignKey("KoGameId");
+                slot.HasKey(x => x.Id);
+                slot.Property(x => x.Id).ValueGeneratedNever();
+            });
         });
 
         modelBuilder.Entity<Team>(entity =>

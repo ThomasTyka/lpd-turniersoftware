@@ -59,25 +59,23 @@ public sealed class TestApp : WebApplicationFactory<Program>
         var tabletId = Guid.NewGuid();
         db.Devices.Add(new Device(tabletId, ev.Id, DeviceType.Tablet, board.Id));
 
-        Guid? matchId = null, groupId = null;
-        if (kind == GameKind.Knockout)
+        // K.O.-Spiel (Paket 5): 1 gegen 1 bzw. „Gruppe“ mit 3 Spielern, je 1 weiter.
+        Guid? koGameId = null;
+        int? decisive = null;
+        if (kind != GameKind.Qualification)
         {
-            var match = new KnockoutMatch(tournament.Id, round: 1, position: 0, bestOfLegs: 1, players[0].Id, players[1].Id);
-            db.KnockoutMatches.Add(match);
-            matchId = match.Id;
-        }
-        else if (kind == GameKind.Group)
-        {
-            var group = new GroupRound(tournament.Id, round: 1, position: 0, advanceCount: 1, players.Select(p => p.Id));
-            db.GroupRounds.Add(group);
-            groupId = group.Id;
+            db.KoRounds.Add(new KoRound(tournament.Id, 1, 1, 1, 1, rounds));
+            var ko = new KoGame(tournament.Id, 1, 0, false, players.Select((p, i) => KoSlot.Seeded(p.Id, i + 1)));
+            db.KoGames.Add(ko);
+            koGameId = ko.Id;
+            decisive = 1;
         }
 
-        var game = new Game(tournament.Id, board.Id, GameMode.Highscore, rounds, null, players.Select(p => p.Id), matchId, groupId);
+        var game = new Game(tournament.Id, board.Id, GameMode.Highscore, rounds, null, players.Select(p => p.Id), koGameId, koGameId is null ? 0 : 1, decisive);
         db.Games.Add(game);
         await db.SaveChangesAsync();
 
-        return new Fixture(ev.Id, board.Id, tabletId, game.Id, players.Select(p => p.Id).ToList(), tournament.Id, matchId, groupId);
+        return new Fixture(ev.Id, board.Id, tabletId, game.Id, players.Select(p => p.Id).ToList(), tournament.Id, koGameId);
     }
 
     protected override void Dispose(bool disposing)
@@ -92,7 +90,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
 
 public enum GameKind { Qualification, Knockout, Group }
 
-public record Fixture(Guid EventId, Guid BoardId, Guid TabletId, Guid GameId, List<Guid> PlayerIds, Guid TournamentId, Guid? MatchId = null, Guid? GroupId = null)
+public record Fixture(Guid EventId, Guid BoardId, Guid TabletId, Guid GameId, List<Guid> PlayerIds, Guid TournamentId, Guid? KoGameId = null)
 {
     public string TurnsUrl => $"/api/events/{EventId}/devices/{TabletId}/turns";
     public string DeviceUrl => $"/api/events/{EventId}/devices/{TabletId}";

@@ -504,48 +504,6 @@ public static class DeviceEndpoints
             await GameClosing.BroadcastAsync([game], db, hub);
             return Results.Ok(await GameEndpoints.ToDtoAsync(game, db));
         });
-
-        // Same pairing-scoped authorization as submitting/undoing a turn -
-        // resolves a knockout leg that finished tied ("Gleiche Punktzahl!",
-        // matching the old system's tablet-side tie dialog - see
-        // Game.ResolveTie). Re-runs the knockout match's leg tally
-        // afterward since it was skipped while the leg sat unresolved.
-        devices.MapPost("/{clientDeviceId:guid}/resolve-tie", async (
-            Guid eventId, Guid clientDeviceId, ResolveGameTieRequest request, DartsDbContext db, IHubContext<GameHub> hub) =>
-        {
-            var device = await db.Devices.FirstOrDefaultAsync(d =>
-                d.EventId == eventId && d.ClientDeviceId == clientDeviceId);
-            if (device is null || device.IsExpired)
-                return Results.NotFound("Device is not paired.");
-
-            if (device.Type != DeviceType.Tablet)
-                return Results.BadRequest("Only a Tablet can resolve a tie this way.");
-
-            var game = await db.Games
-                .Where(g => g.BoardId == device.BoardId)
-                .OrderByDescending(g => g.StartedAt)
-                .FirstOrDefaultAsync();
-            if (game is null)
-                return Results.NotFound("No game found on this device's board.");
-
-            try
-            {
-                game.ResolveTie(request.WinnerId);
-                await db.SaveChangesAsync();
-                var dto = await GameEndpoints.ToDtoAsync(game, db);
-                await hub.Clients.Group(GameHub.GroupName(game.Id)).SendAsync("gameUpdated", dto);
-                await hub.Clients.Group(GameHub.BoardGroupName(game.BoardId)).SendAsync("gameUpdated", dto);
-
-                if (game.KnockoutMatchId is { } matchId)
-                    await GameEndpoints.ApplyKnockoutLegResultAsync(matchId, db, hub);
-
-                return Results.Ok(dto);
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-            {
-                return Results.BadRequest(ex.Message);
-            }
-        });
     }
 
     private static DeviceDto ToDto(Device device) => new(

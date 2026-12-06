@@ -224,7 +224,7 @@ function AnnouncementPanel({ eventId, running, onChanged }: { eventId: string; r
   )
 }
 
-const VIEW_LABELS: Record<LeinwandView, string> = { welcome: 'Welcome', leaderboard: 'Rangliste' }
+const VIEW_LABELS: Record<LeinwandView, string> = { welcome: 'Welcome', leaderboard: 'Rangliste', bracket: 'Turnierbaum', games: 'Spiele' }
 
 /**
  * Leinwand-Steuerung (P3-02, Paket 4): „Leinwand zeigt“ (genau eine

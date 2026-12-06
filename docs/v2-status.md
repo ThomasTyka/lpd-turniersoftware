@@ -1,6 +1,6 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 05.12.2026 (Paket 4 Leinwand abgenommen 05.12.2026, Welcome-Gestaltung zurückgestellt nach Paket 6; Clips/Videos und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 05.12.2026 (Paket 5 K.O.-Runden umgesetzt, Abnahme offen; Paket 4 abgenommen, Welcome-Gestaltung zurückgestellt nach Paket 6; Clips/Videos und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
@@ -145,19 +145,19 @@ Stand 05.12.2026 (Paket 4 Leinwand abgenommen 05.12.2026, Welcome-Gestaltung zur
 
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
-| P5-01 | offen | Teilnehmerzahl, Best of (ungerade), Gruppen mit „Weiter pro Gruppe“; Platz 3 immer. |
-| P5-02 | offen | Durchgänge fehlen. |
-| P5-03 | offen | Setzliste und Gruppen-Streifen vorhanden; Platzierung im Baum bleibt (E-08). |
-| P5-04 | offen | Baum entsteht rundenweise; Ersetzen per Nachrücker-Liste vorhanden, Tauschen fehlt. |
-| P5-05 | offen | Board pro Paarung manuell. |
-| P5-06 | offen | Rundennamen deutsch, nur Zweierpotenzen. |
-| P5-07 | offen | – |
-| P5-08 | offen | – |
-| P5-09 | offen | Gleichstand per Hand; künftig Shootout auch in Gruppen (E-09). |
-| P5-10 | offen | **Stufe 2.** |
-| P5-11 | offen | Fixierte Szene; Baum/Podest als eigene URLs. |
-| P5-12 | offen | Szene „Boards“ mit Kacheln. |
-| P5-13 | offen | – |
+| P5-01 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Reiter Turnier → „K.O.-Runden“: Finalspieler (Vorgabe aus Finalplätzen), Spiele in Runde 1, Weiter pro Spiel (Zahl), Runden pro Spiel, Best of 1/3/5 (nur 1 gegen 1), Haken „Spiel um Platz 3“ (nur wenn Semi-Final und Final 1 gegen 1). Vorschau aller Runden vor dem Erzeugen. Ein einheitliches K.O.-Spiel ersetzt K.O.-Paarungen und Gruppen aus v1 (E-47). |
+| P5-02 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Spieler pro Spiel gleichmäßig (bei Rest ein Spieler mehr), Durchgänge so wenige wie nötig und gleichmäßig (8 an 5 = 4 + 4; 10 an 4 = 4 + 3 + 3), im Baum (Turnierleitung „Durchgang N“, Leinwand „D2“) angezeigt. |
+| P5-03 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Setzliste aus der Vorrunden-Rangliste: Gruppen der Reihe nach (1/5/9/13 …), 1 gegen 1 von außen nach innen, platziert wie bisher (E-08). Prüfbeispiele als Tests. |
+| P5-04 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Kompletter Baum bis zum Finale mit festen Wegen; nach Gruppen mit „2 weiter“ über Kreuz (E-47). Offene Plätze zeigen ihre Herkunft („Sieger Spiel 3“, „2. Spiel 1“). ⇄ am Spieler: „Tauschen mit …“ (zweiten Spieler derselben Runde antippen) und „Ersetzen …“ (Nachrücker ab Platz N+1 mit Suche, nächster als „Vorschlag“ vorausgewählt, freie Wahl). Vermerk „getauscht“/„ersetzt“. Jede Runde über „Ändern“ (Spiele, weiter, Best of, Runden, Name) – baut diese und folgende Runden neu, solange nichts freigegeben ist. |
+| P5-05 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Board und Durchgang je Spiel (Vorschlag mittig; Final am mittleren Board, Platz 3 davor am selben Board). Änderbar bis zum Start. |
+| P5-06 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Englisch nach Spielerzahl: Round of N · Quarter-Final · Semi-Final · Final · 3rd Place; je Runde von Hand umbenennbar. Turnierleitung, Tablet, Leinwand. PDF folgt mit P6. |
+| P5-07 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Ergebnisse werden sofort in die nächste Runde eingetragen. Tablets zeigen „Nächste Runde wird vorbereitet …“, bis Thomas „<Runde> freigeben“ bzw. je Durchgang freigibt (erst nach „Vorrunde beenden“). Änderung nach Freigabe bis zum Start möglich, Tablet zeigt „GEÄNDERT“; laufende Spiele gesperrt. |
+| P5-08 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Freigegebenes Spiel am Board voreingestellt (Runde · Spiel, Wurfreihenfolge, bei Best of Satz und Satzstand), Mitarbeiter drückt nur „Spiel starten“. Bei Best of wechselt der Anwurf je Satz. |
+| P5-09 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Gleichstand an der entscheidenden Grenze (weiter/raus, Sieg, Satz) → Shootout: Tablet zeigt „SHOOTOUT“, je Spieler eine Aufnahme, nicht Beteiligte ausgegraut; erneuter Gleichstand → nächstes Shootout. Gilt auch für Gruppen (E-09). Gleichstand unter Weitergekommenen ohne Shootout, dann besserer Vorrunden-Platz (E-47). Gleichstand von Hand entfällt. |
+| P5-10 | offen | **Stufe 2.** Board-Monitor im K.O. kommt mit der neuen Boardanlage. |
+| P5-11 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. „Leinwand zeigt“: Welcome · Rangliste · Turnierbaum · Spiele (Siegersheet folgt mit Paket 6). Nie automatischer Wechsel, sanfte Überblendung. Haken „Leinwand“ je Spiel im Baum. Alte Seite `?bracket=` entfernt. |
+| P5-12 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Kacheln 1 / 2 / 3 / 2×2 / 3×2 / 4×2, live bei jeder Aufnahme, Spieler am Zug gold, „Runde 2/5“, „Satz 2 · 1 : 0“, „SHOOTOUT“. Wurf ab 100: „+140“ leuchtet kurz gold auf, 180 als „180!“ größer; kein Vollbild-Clip. |
+| P5-13 | erledigt | Umgesetzt 05.12.2026, Abnahme durch Thomas offen. Spielende sortiert nach Endstand mit 🏆 hinter Weitergekommenen/Gewinner (Tablet, Turnierleitung, Leinwand); beendete Spiele bleiben mit Endstand stehen, bis umgeschaltet wird. Platz 3 und Final nacheinander (Standard) oder parallel (beide angehakt → geteilte Kacheln). |
 
 ## Paket 6 – Siegerehrung und Abschluss
 
@@ -224,6 +224,7 @@ Stand 05.12.2026 (Paket 4 Leinwand abgenommen 05.12.2026, Welcome-Gestaltung zur
 | E-44 | P1 | offen | Rückfallebene Ersatzlaptop gleich eingerichtet (Version, IP, Anmeldung, PIN, App-Schlüssel), Backup vom Stick mit Boardzuordnungen – bestätigt 05.12., vorgemerkt mit P1-08, noch nicht bauen. |
 | E-45 | P4 | erledigt | Leinwand Paket 4: „Leinwand zeigt“ (Welcome/Rangliste), Finallinie, TV 13 / Beamer 10 Zeilen, Tempo 2–15 s, Welcome als Browser-Ansicht, v1-Szenenwechsel/Board-Kacheln/Tastatur entfernt – umgesetzt und abgenommen 05.12.2026 (Welcome-Gestaltung siehe E-46). |
 | E-46 | P4 | offen | Welcome und Regeln (Gestaltung) gefallen nicht – zurückgestellt bis nach Paket 6, dann neu abstimmen (Thomas 05.12.2026). |
+| E-47 | P5 | erledigt | K.O. neu aufgebaut (einheitliches K.O.-Spiel), fester Baum, über Kreuz nach Gruppen mit 2 weiter, Gleichstand unter Weitergekommenen → besserer Vorrunden-Platz; v1-Bereiche K.O./Gruppen, „aktuelle Phase“, K.O.-Würfe in der Turnierleitung, Gleichstand von Hand und `?bracket=` entfernt – umgesetzt 05.12.2026, Abnahme offen. |
 
 ## Fehler aus der Bestandsaufnahme (F-xx)
 

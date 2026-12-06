@@ -185,3 +185,29 @@
   inset: 0;
   animation: lw-fade 1.2s ease-out;
 }
+
+/* Wurf ab 100 in der Spiele-Kachel (P5-12): kurz gold aufleuchten, kein Vollbild. */
+.lw-accent {
+  animation: lw-accent 1.8s ease-out forwards;
+}
+
+@keyframes lw-accent {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+    text-shadow: 0 0 0 rgba(244, 197, 45, 0);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1.25);
+    text-shadow: 0 0 30px rgba(244, 197, 45, 0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}

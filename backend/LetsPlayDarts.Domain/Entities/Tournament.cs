@@ -25,18 +25,6 @@ public class Tournament
     /// </summary>
     public int? QualificationBestOf { get; private set; }
 
-    /// <summary>
-    /// Free-text label for "which KO phase are we in right now" (e.g.
-    /// "Achtelfinale"), mirroring the old system's <c>phase</c> field: a
-    /// plain value you set via a dropdown at any time, completely decoupled
-    /// from the actual bracket data (see PhaseForm in the old source - just
-    /// updateEvent with an arbitrary phase, no validation against real
-    /// games). Purely a manual display label - the real KO bracket
-    /// (KnockoutMatch.Round) keeps advancing automatically regardless of
-    /// this value. Null means no manual override is set.
-    /// </summary>
-    public string? KnockoutPhaseOverride { get; private set; }
-
     // ---- Einstellungen aus P1-21 (Startwerte Thomas 05.12.2026) ----
 
     public const int DefaultFinalPlaces = 16;
@@ -139,14 +127,5 @@ public class Tournament
     public void SetStatus(TournamentStatus status)
     {
         Status = status;
-    }
-
-    /// <summary>
-    /// Sets (or clears, with null) the manual KO-phase override label - see
-    /// <see cref="KnockoutPhaseOverride"/>. No validation, by design.
-    /// </summary>
-    public void SetKnockoutPhaseOverride(string? label)
-    {
-        KnockoutPhaseOverride = label;
     }
 }

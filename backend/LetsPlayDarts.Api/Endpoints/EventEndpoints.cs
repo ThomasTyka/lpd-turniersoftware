@@ -61,15 +61,15 @@ public static class EventEndpoints
                 return Results.NotFound();
 
             // Players/Tournaments/Boards/Teams cascade automatically (see
-            // DartsDbContext), but Game/KnockoutMatch/GroupRound only carry
+            // DartsDbContext), but Game/KoGame/KoRound only carry
             // a plain TournamentId - no FK relationship is configured for
             // them, so they'd otherwise be left behind as orphaned rows.
             var tournamentIds = eventEntity.Tournaments.Select(t => t.Id).ToList();
             var gameIds = db.Games.Where(g => tournamentIds.Contains(g.TournamentId)).Select(g => g.Id);
             db.TurnSubmissions.RemoveRange(db.TurnSubmissions.Where(t => gameIds.Contains(t.GameId)));
             db.Games.RemoveRange(db.Games.Where(g => tournamentIds.Contains(g.TournamentId)));
-            db.KnockoutMatches.RemoveRange(db.KnockoutMatches.Where(m => tournamentIds.Contains(m.TournamentId)));
-            db.GroupRounds.RemoveRange(db.GroupRounds.Where(g => tournamentIds.Contains(g.TournamentId)));
+            db.KoGames.RemoveRange(db.KoGames.Where(g => tournamentIds.Contains(g.TournamentId)));
+            db.KoRounds.RemoveRange(db.KoRounds.Where(r => tournamentIds.Contains(r.TournamentId)));
             db.Devices.RemoveRange(db.Devices.Where(d => d.EventId == id));
             db.DeviceConnectionLogs.RemoveRange(db.DeviceConnectionLogs.Where(l => l.EventId == id));
             db.LeinwandSettings.RemoveRange(db.LeinwandSettings.Where(s => s.EventId == id));

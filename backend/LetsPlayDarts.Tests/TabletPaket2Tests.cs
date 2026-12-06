@@ -174,8 +174,8 @@ public class TabletPaket2Tests(TestApp app) : IClassFixture<TestApp>
 
         await PlayToEnd(f, rounds: 2);
 
-        var match = await InDb(db => db.KnockoutMatches.AsNoTracking().FirstAsync(m => m.Id == f.MatchId));
-        Assert.Equal(f.PlayerIds[0], match.WinnerId);
+        var ko = await InDb(db => db.KoGames.AsNoTracking().FirstAsync(m => m.Id == f.KoGameId));
+        Assert.Equal(f.PlayerIds[0], ko.ResultPlayerIds[0]);
     }
 
     [Fact]
@@ -185,23 +185,26 @@ public class TabletPaket2Tests(TestApp app) : IClassFixture<TestApp>
 
         await PlayToEnd(f, rounds: 1);
 
-        var group = await InDb(db => db.GroupRounds.AsNoTracking().FirstAsync(g => g.Id == f.GroupId));
-        Assert.Equal([f.PlayerIds[0]], group.AdvancingPlayerIds);
+        var ko = await InDb(db => db.KoGames.AsNoTracking().FirstAsync(g => g.Id == f.KoGameId));
+        Assert.Equal(f.PlayerIds[0], ko.ResultPlayerIds[0]);
     }
 
     [Fact]
-    public async Task F01_Korrektur_am_Tablet_die_ein_KO_Spiel_entscheidet_schaltet_ebenfalls_weiter()
+    public async Task F01_Gleichstand_wird_Shootout_und_Korrektur_entscheidet_ebenfalls()
     {
         var f = await app.SeedGameAsync(playerCount: 2, rounds: 1, kind: GameKind.Knockout);
-        // Gleichstand – noch kein Sieger.
+        // Gleichstand – Shootout statt Sieger (P5-09).
         await Throw(f, f.PlayerIds[0], 50);
         await Throw(f, f.PlayerIds[1], 50);
-        Assert.Null((await InDb(db => db.KnockoutMatches.AsNoTracking().FirstAsync(m => m.Id == f.MatchId))).WinnerId);
+        var game = await InDb(db => db.Games.AsNoTracking().FirstAsync(g => g.Id == f.GameId));
+        Assert.Equal(GameStatus.InProgress, game.Status);
+        Assert.Equal(2, game.ShootoutPlayerIds.Count);
+        Assert.Empty((await InDb(db => db.KoGames.AsNoTracking().FirstAsync(m => m.Id == f.KoGameId))).ResultPlayerIds);
 
         var edit = await _client.PostAsJsonAsync($"{f.DeviceUrl}/turns/edit", new { playerId = f.PlayerIds[1], throwIndex = 0, score = 70 });
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
 
-        var match = await InDb(db => db.KnockoutMatches.AsNoTracking().FirstAsync(m => m.Id == f.MatchId));
-        Assert.Equal(f.PlayerIds[1], match.WinnerId);
+        var ko = await InDb(db => db.KoGames.AsNoTracking().FirstAsync(m => m.Id == f.KoGameId));
+        Assert.Equal(f.PlayerIds[1], ko.ResultPlayerIds[0]);
     }
 }

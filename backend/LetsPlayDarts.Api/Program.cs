@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using LetsPlayDarts.Api.Auth;
 using LetsPlayDarts.Api.Endpoints;
+using LetsPlayDarts.Api.Knockout;
 using LetsPlayDarts.Api.Realtime;
 using LetsPlayDarts.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -101,8 +102,7 @@ app.MapEventEndpoints();
 app.MapTeamEndpoints();
 app.MapTournamentEndpoints();
 app.MapGameEndpoints();
-app.MapKnockoutEndpoints();
-app.MapGroupEndpoints();
+app.MapKoEndpoints();
 app.MapDeviceEndpoints();
 app.MapServerInfoEndpoints();
 app.MapAdminEndpoints();

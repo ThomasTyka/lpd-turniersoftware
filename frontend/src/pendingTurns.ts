@@ -83,20 +83,38 @@ export function applyPendingTurns(game: Game, queue: PendingTurn[]): Game {
   const pending = queue.filter((t) => t.gameId === game.id)
   if (pending.length === 0 || game.status !== 'InProgress') return game
 
-  const entries = game.entries.map((e) => ({ ...e, roundScores: [...e.roundScores] }))
+  const entries = game.entries.map((e) => ({ ...e, roundScores: [...e.roundScores], shootoutScores: [...(e.shootoutScores ?? [])] }))
+  const regularDone = () => game.mode === 'Highscore' && game.rounds !== null && entries.every((e) => e.roundScores.length >= game.rounds!)
   let applied = false
   for (const turn of pending) {
     if (turn.rejection) break
     const entry = entries.find((e) => e.playerId === turn.playerId)
     if (!entry) break
-    if (turn.roundIndex < entry.roundScores.length) continue
-    if (turn.roundIndex > entry.roundScores.length) break
-    entry.roundScores.push(turn.score)
-    entry.total += turn.score
-    if (entry.remaining !== null) entry.remaining -= turn.score
+    const throwsSoFar = entry.roundScores.length + entry.shootoutScores.length
+    if (turn.roundIndex < throwsSoFar) continue
+    if (turn.roundIndex > throwsSoFar) break
+    if (regularDone()) {
+      // Shootout-Aufnahme (P5-09): zählt nicht zur Summe.
+      entry.shootoutScores.push(turn.score)
+    } else {
+      entry.roundScores.push(turn.score)
+      entry.total += turn.score
+      if (entry.remaining !== null) entry.remaining -= turn.score
+    }
     applied = true
   }
   if (!applied) return game
+
+  // K.O.-Spiel (Paket 5): ob nach der letzten Runde ein Shootout kommt bzw.
+  // wer im Shootout noch werfen muss, entscheidet der Server – bis seine
+  // Antwort da ist, ist niemand dran.
+  if (game.koGameId && regularDone()) {
+    const depth = Math.max(0, game.shootoutNumber - 1)
+    const next = game.shootoutNumber > 0
+      ? entries.filter((e) => game.shootoutPlayerIds.includes(e.playerId) && e.shootoutScores.length <= depth)[0]?.playerId ?? null
+      : null
+    return { ...game, entries, status: 'InProgress', currentTurnPlayerId: next }
+  }
 
   const finished = isFinished(game, entries)
   return {
@@ -107,9 +125,9 @@ export function applyPendingTurns(game: Game, queue: PendingTurn[]): Game {
   }
 }
 
-/** Aufnahme-Nummer, die der nächste Wurf des Spielers belegt (auf dem bereits hochgerechneten Stand). */
 export function nextRoundIndex(game: Game, playerId: string): number {
-  return game.entries.find((e) => e.playerId === playerId)?.roundScores.length ?? 0
+  const entry = game.entries.find((e) => e.playerId === playerId)
+  return entry ? entry.roundScores.length + (entry.shootoutScores?.length ?? 0) : 0
 }
 
 export const LEGACY_REJECTION_CODE = 'Legacy'

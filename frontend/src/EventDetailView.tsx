@@ -22,8 +22,7 @@ import { TournamentEventSettings } from './TournamentEventSettings'
 import { LogoPanel } from './LogoPanel'
 import { DatePicker } from './DatePicker'
 import { GamePanel } from './GamePanel'
-import { KnockoutPanel } from './KnockoutPanel'
-import { GroupPanel } from './GroupPanel'
+import { KoPanel } from './KoPanel'
 import { TeamPanel } from './TeamPanel'
 import { QrCode, useServerOrigin } from './QrCode'
 import { Sidebar } from './Sidebar'
@@ -1028,7 +1027,7 @@ const TOURNAMENT_TAB_LABELS: Record<TournamentTab, string> = {
   status: 'Status & Einstellungen',
   leaderboard: 'Rangliste',
   games: 'Spiele',
-  knockout: 'Gruppenrunde & KO-Runde',
+  knockout: 'K.O.-Runden',
 }
 
 /**
@@ -1148,9 +1147,8 @@ function TournamentTabs({
 }) {
   const [showLegacy] = useShowLegacyModes()
   const isFinalStarted = tournament.status === 'FinalStarted'
-  const availableTabs: TournamentTab[] = isFinalStarted
-    ? ['status', 'leaderboard', 'games', 'knockout']
-    : ['status', 'leaderboard', 'games']
+  // Paket 5: K.O.-Runden lassen sich schon vor „Vorrunde beenden“ einrichten; freigegeben wird danach.
+  const availableTabs: TournamentTab[] = ['status', 'leaderboard', 'games', 'knockout']
   const [tab, setTab] = useState<TournamentTab>(isFinalStarted ? 'knockout' : 'games')
   const activeTab = availableTabs.includes(tab) ? tab : availableTabs[0]
 
@@ -1213,16 +1211,7 @@ function TournamentTabs({
         </TournamentSection>
       )}
 
-      {activeTab === 'knockout' && isFinalStarted && (
-        <>
-          <TournamentSection>
-            <GroupPanel eventId={event.id} tournamentId={tournament.id} boards={event.boards} />
-          </TournamentSection>
-          <TournamentSection>
-            <KnockoutPanel eventId={event.id} tournamentId={tournament.id} boards={event.boards} tournament={tournament} onTournamentChanged={onChanged} />
-          </TournamentSection>
-        </>
-      )}
+      {activeTab === 'knockout' && <KoPanel event={event} tournament={tournament} />}
     </div>
   )
 }

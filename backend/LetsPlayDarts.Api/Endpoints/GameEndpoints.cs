@@ -1,3 +1,4 @@
+using LetsPlayDarts.Api.Knockout;
 using LetsPlayDarts.Api.Realtime;
 using LetsPlayDarts.Domain.Entities;
 using LetsPlayDarts.Domain.Enums;
@@ -241,37 +242,10 @@ public static class GameEndpoints
     /// </summary>
     internal static async Task ApplyBracketProgressAsync(Game game, DartsDbContext db, IHubContext<GameHub> hub)
     {
-        if (game.Status != GameStatus.Finished)
-            return;
-        if (game.KnockoutMatchId is { } matchId)
-            await ApplyKnockoutLegResultAsync(matchId, db, hub);
-        if (game.GroupRoundId is { } groupId)
-            await GroupEndpoints.ApplyGroupStandingsAsync(groupId, db, hub);
-    }
-
-    /// <summary>
-    /// After a leg (Game) linked to a knockout match finishes, recomputes
-    /// the match's leg wins and applies a winner once one side reaches the
-    /// required leg count (see KnockoutMatch.ApplyLegResults).
-    /// </summary>
-    internal static async Task ApplyKnockoutLegResultAsync(Guid matchId, DartsDbContext db, IHubContext<GameHub> hub)
-    {
-        var match = await db.KnockoutMatches.FirstOrDefaultAsync(m => m.Id == matchId);
-        if (match is null || match.WinnerId is not null)
-            return;
-
-        var legs = await db.Games
-            .Where(g => g.KnockoutMatchId == matchId && g.Status == GameStatus.Finished)
-            .ToListAsync();
-
-        var player1Wins = legs.Count(g => KnockoutEndpoints.WinnerOf(g) == match.Player1Id);
-        var player2Wins = legs.Count(g => KnockoutEndpoints.WinnerOf(g) == match.Player2Id);
-        match.ApplyLegResults(player1Wins, player2Wins);
-        await db.SaveChangesAsync();
-
-        var allMatches = await db.KnockoutMatches.Where(m => m.TournamentId == match.TournamentId).ToListAsync();
-        var matchDtos = await KnockoutEndpoints.ToDtosAsync(allMatches, db);
-        await hub.Clients.Group(GameHub.TournamentGroupName(match.TournamentId)).SendAsync("knockoutUpdated", matchDtos);
+        // Paket 5: jede Änderung an einem K.O.-Satz bestimmt das Ergebnis neu
+        // (auch eine Korrektur nach dem letzten Wurf) und trägt es weiter.
+        if (game.KoGameId is { } koGameId)
+            await KoService.ApplyGameAsync(db, hub, koGameId);
     }
 
     /// <summary>
@@ -325,10 +299,13 @@ public static class GameEndpoints
                     e.RoundScores,
                     e.Total,
                     game.StartScore is { } startScore ? startScore - e.Total : null,
-                    e.EditedRoundIndexes)),
-            game.KnockoutMatchId,
-            game.IsTied,
-            game.TiebreakWinnerId,
+                    e.EditedRoundIndexes,
+                    e.ShootoutScores)),
+            game.KoGameId,
+            game.LegNumber,
+            game.ShootoutPlayerIds,
+            game.ShootoutNumber,
+            await KoService.InfoAsync(db, game),
             game.FinishedAt,
             game.ClosedAt,
             game.AutoClosed);
@@ -345,9 +322,7 @@ public record ChangeGameBoardRequest(Guid BoardId);
 
 public record UndoTurnRequest(Guid PlayerId);
 
-public record ResolveGameTieRequest(Guid WinnerId);
-
-public record GameEntryDto(Guid PlayerId, string PlayerName, IReadOnlyList<int> RoundScores, int Total, int? Remaining, IReadOnlyList<int> EditedRounds);
+public record GameEntryDto(Guid PlayerId, string PlayerName, IReadOnlyList<int> RoundScores, int Total, int? Remaining, IReadOnlyList<int> EditedRounds, IReadOnlyList<int> ShootoutScores);
 
 public record GameDto(
     Guid Id,
@@ -359,9 +334,11 @@ public record GameDto(
     GameStatus Status,
     Guid? CurrentTurnPlayerId,
     IEnumerable<GameEntryDto> Entries,
-    Guid? KnockoutMatchId,
-    bool IsTied,
-    Guid? TiebreakWinnerId,
+    Guid? KoGameId,
+    int LegNumber,
+    IReadOnlyList<Guid> ShootoutPlayerIds,
+    int ShootoutNumber,
+    GameKoInfoDto? Ko,
     DateTime? FinishedAt,
     DateTime? ClosedAt,
     bool AutoClosed);

@@ -217,16 +217,12 @@ function useThrowConfetti(game: Game | null, isX01: boolean): number | null {
 function useGameFinishedTrophy(game: Game | null): [boolean, () => void] {
   const [show, setShow] = useState(false)
   const prevStatusRef = useRef(game?.status)
-  const prevNeedsTieRef = useRef(false)
 
+  // Seit Paket 5 entscheidet ein Shootout jeden Gleichstand – „Finished“ ist endgültig.
   useEffect(() => {
-    const needsTieResolution = game?.status === 'Finished' && game.isTied && game.knockoutMatchId !== null && game.tiebreakWinnerId === null
-    const justFinished = prevStatusRef.current !== 'Finished' && game?.status === 'Finished' && !needsTieResolution
-    const justResolvedTie = prevNeedsTieRef.current && !needsTieResolution && game?.status === 'Finished'
-    if (justFinished || justResolvedTie) setShow(true)
+    if (prevStatusRef.current !== 'Finished' && game?.status === 'Finished') setShow(true)
     prevStatusRef.current = game?.status
-    prevNeedsTieRef.current = needsTieResolution
-  }, [game?.status, game?.isTied, game?.knockoutMatchId, game?.tiebreakWinnerId])
+  }, [game?.status])
 
   return [show, () => setShow(false)]
 }

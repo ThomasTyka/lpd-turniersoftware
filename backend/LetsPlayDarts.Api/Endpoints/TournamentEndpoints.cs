@@ -63,28 +63,8 @@ public static class TournamentEndpoints
 
             var activeGamesCount = await db.Games.CountAsync(g => g.TournamentId == id && g.Status == GameStatus.InProgress);
 
+            // Die Sieger der laufenden K.O.-Runde zeigt seit Paket 5 der Baum (Reiter K.O.-Runden).
             List<TournamentOverviewWinnerDto>? currentRoundWinners = null;
-            if (tournament.Status == TournamentStatus.FinalStarted)
-            {
-                var bracketMatches = await db.KnockoutMatches
-                    .Where(m => m.TournamentId == id && !m.IsThirdPlaceMatch)
-                    .ToListAsync();
-                if (bracketMatches.Count > 0)
-                {
-                    var currentRound = bracketMatches.Max(m => m.Round);
-                    var currentMatches = bracketMatches.Where(m => m.Round == currentRound).ToList();
-                    if (currentMatches.All(m => m.WinnerId is not null))
-                    {
-                        var winnerIds = currentMatches.Select(m => m.WinnerId!.Value).ToList();
-                        var names = await db.Players
-                            .Where(p => winnerIds.Contains(p.Id))
-                            .ToDictionaryAsync(p => p.Id, p => p.DisplayName);
-                        currentRoundWinners = winnerIds
-                            .Select(playerId => new TournamentOverviewWinnerDto(playerId, names.GetValueOrDefault(playerId, "?")))
-                            .ToList();
-                    }
-                }
-            }
 
             return Results.Ok(new TournamentOverviewDto(activeGamesCount, currentRoundWinners));
         });
@@ -99,14 +79,14 @@ public static class TournamentEndpoints
             if (tournament is null)
                 return Results.NotFound();
 
-            // Game/KnockoutMatch/GroupRound only carry a plain TournamentId -
+            // Game/KoGame/KoRound only carry a plain TournamentId -
             // no FK relationship is configured for them (see EventEndpoints's
             // DELETE), so they'd otherwise be left behind as orphaned rows.
             var gameIds = db.Games.Where(g => g.TournamentId == id).Select(g => g.Id);
             db.TurnSubmissions.RemoveRange(db.TurnSubmissions.Where(t => gameIds.Contains(t.GameId)));
             db.Games.RemoveRange(db.Games.Where(g => g.TournamentId == id));
-            db.KnockoutMatches.RemoveRange(db.KnockoutMatches.Where(m => m.TournamentId == id));
-            db.GroupRounds.RemoveRange(db.GroupRounds.Where(g => g.TournamentId == id));
+            db.KoGames.RemoveRange(db.KoGames.Where(g => g.TournamentId == id));
+            db.KoRounds.RemoveRange(db.KoRounds.Where(r => r.TournamentId == id));
 
             eventEntity.RemoveTournament(tournament);
             db.Tournaments.Remove(tournament);
@@ -185,20 +165,6 @@ public static class TournamentEndpoints
             {
                 return Results.Conflict(ex.Message);
             }
-        });
-
-        // Free manual override of "which KO phase are we in" - mirrors the
-        // old system's phase dropdown, completely decoupled from the real
-        // bracket data (see Tournament.KnockoutPhaseOverride).
-        tournaments.MapPut("/{id:guid}/knockout-phase-override", async (Guid eventId, Guid id, SetKnockoutPhaseOverrideRequest request, DartsDbContext db) =>
-        {
-            var tournament = await db.Tournaments.FirstOrDefaultAsync(t => t.Id == id);
-            if (tournament is null)
-                return Results.NotFound();
-
-            tournament.SetKnockoutPhaseOverride(request.KnockoutPhaseOverride);
-            await db.SaveChangesAsync();
-            return Results.Ok(tournament);
         });
 
         // Mode/rounds/start score stay editable for the tournament's whole
@@ -306,7 +272,7 @@ public static class TournamentEndpoints
         // Erst „Spiel beenden“ (bzw. das automatische Abschließen) bringt ein
         // Spiel in die Rangliste (P2-14, E-06).
         var finishedGames = await db.Games
-            .Where(g => g.TournamentId == tournamentId && g.Status == GameStatus.Finished && g.ClosedAt != null)
+            .Where(g => g.TournamentId == tournamentId && g.Status == GameStatus.Finished && g.ClosedAt != null && g.KoGameId == null)
             .ToListAsync();
 
         var playerTotals = finishedGames
@@ -352,7 +318,6 @@ public record SetTournamentEventSettingsRequest(int FinalPlaces, int CeremonyHol
 
 public record SetTournamentStatusRequest(TournamentStatus Status);
 
-public record SetKnockoutPhaseOverrideRequest(string? KnockoutPhaseOverride);
 
 public record EditGameSettingsRequest(GameMode Mode, int? StartScore, int? Rounds);
 

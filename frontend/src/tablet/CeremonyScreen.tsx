@@ -16,7 +16,6 @@ export function CeremonyScreen({
   queuedCount,
   onCorrect,
   onClose,
-  onResolveTie,
 }: {
   game: Game
   eventId: string
@@ -26,19 +25,27 @@ export function CeremonyScreen({
   queuedCount: number
   onCorrect: () => void
   onClose: () => Promise<void>
-  onResolveTie: (winnerId: string) => Promise<void>
 }) {
   const [closing, setClosing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const needsTie = game.isTied && game.knockoutMatchId !== null && game.tiebreakWinnerId === null
-
+  // Paket 5: im K.O. gilt der Endstand des Servers (Punkte, dann Shootout,
+  // dann Vorrunden-Platz); 🏆 hinter allen, die weiterkommen (P5-13).
+  const ko = game.ko
+  const order = ko && ko.bestOf === 1 && ko.result.length > 0 ? ko.result : null
   const standings = [...game.entries].sort((a, b) => {
-    if (game.tiebreakWinnerId) {
-      if (a.playerId === game.tiebreakWinnerId) return -1
-      if (b.playerId === game.tiebreakWinnerId) return 1
+    if (order) return order.indexOf(a.playerId) - order.indexOf(b.playerId)
+    const byValue = game.mode === 'X01' ? valueOf(game, a) - valueOf(game, b) : valueOf(game, b) - valueOf(game, a)
+    if (byValue !== 0) return byValue
+    // Gleichstand: das Shootout entscheidet.
+    const sa = a.shootoutScores ?? []
+    const sb = b.shootoutScores ?? []
+    for (let i = 0; i < Math.max(sa.length, sb.length); i++) {
+      const d = (sb[i] ?? -1) - (sa[i] ?? -1)
+      if (d !== 0) return d
     }
-    return game.mode === 'X01' ? valueOf(game, a) - valueOf(game, b) : valueOf(game, b) - valueOf(game, a)
+    return 0
   })
+  const trophies = ko ? (ko.bestOf > 1 ? 1 : ko.advance) : 1
   const n = standings.length
   const delayFor = (place: number) => (n - place) * 380
 
@@ -100,26 +107,13 @@ export function CeremonyScreen({
               <span style={{ width: 60, fontSize: winner ? 52 : 36, fontWeight: 900, color: winner ? '#f4c52d' : '#8f99a3' }}>{i + 1}.</span>
               <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: winner ? 56 : 40, fontWeight: winner ? 900 : 700, color: winner ? '#ffe07a' : '#f3f5f7' }}>
                 {e.playerName}
-                {winner && !needsTie ? ' 🏆' : ''}
+                {i < trophies ? ' 🏆' : ''}
               </span>
               <span style={{ fontSize: winner ? 56 : 40, fontWeight: 900, color: winner ? '#ffe07a' : '#f3f5f7' }}>{valueOf(game, e)}</span>
             </div>
           )
         })}
       </div>
-
-      {needsTie && (
-        <div style={{ flex: 'none', borderRadius: 14, border: '2px solid #f4c52d', background: 'rgba(244,197,45,.08)', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 34, fontWeight: 900, color: '#ffe07a', textAlign: 'center' }}>GLEICHSTAND – WER HAT GEWONNEN?</div>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(n, 2)}, 1fr)`, gap: 12 }}>
-            {game.entries.map((e) => (
-              <button key={e.playerId} type="button" className="t-btn t-btn-gold" style={{ height: 76, fontSize: 30 }} disabled={locked} onClick={() => onResolveTie(e.playerId).catch((err) => setError(String(err)))}>
-                {e.playerName}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {error && <div style={{ color: '#ff8a8a', fontSize: 22, fontFamily: 'var(--lpd-font-text)', textAlign: 'center' }}>{error}</div>}
       {locked && (
@@ -134,7 +128,7 @@ export function CeremonyScreen({
           <br />
           KORRIGIEREN
         </button>
-        <button type="button" className="t-btn t-btn-gold" style={{ fontSize: 46 }} disabled={locked || closing || needsTie} onClick={close}>
+        <button type="button" className="t-btn t-btn-gold" style={{ fontSize: 46 }} disabled={locked || closing} onClick={close}>
           SPIEL
           <br />
           BEENDEN

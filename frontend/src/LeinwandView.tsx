@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { api, type Game, type LeaderboardEntry, type LeinwandInfo, type LeinwandSettings, type PairingBoard } from './api'
+import { api, type Game, type KoState, type LeaderboardEntry, type LeinwandInfo, type LeinwandSettings, type PairingBoard } from './api'
+import { BracketView, GamesView, type ThrowAccent } from './LeinwandKo'
 import logoLight from './assets/logo-full-transparent.svg'
 import logoDark from './assets/logo-black-text-transparent-trimmed.png'
 import { createLiveConnection, retryUntilSuccess } from './realtime'
@@ -43,8 +44,13 @@ export function LeinwandView({ eventId }: { eventId: string }) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null)
   const [connectionState, setConnectionState] = useState<'connecting' | 'connected' | 'disconnected'>('connecting')
   const [highlight, setHighlight] = useState<{ playerName: string; score: number } | null>(null)
+  // Paket 5: K.O.-Baum mit laufenden Sätzen für „Turnierbaum“ und „Spiele“.
+  const [ko, setKo] = useState<KoState | null>(null)
+  const [accents, setAccents] = useState<ThrowAccent[]>([])
+  const koRef = useRef<KoState | null>(null)
+  koRef.current = ko
   const scale = useStageScale()
-  const reloadRef = useRef<{ info: () => void; entries: () => void }>({ info: () => {}, entries: () => {} })
+  const reloadRef = useRef<{ info: () => void; entries: () => void; ko: () => void }>({ info: () => {}, entries: () => {}, ko: () => {} })
 
   // Erste Abrufe mit Wiederholung (E-18), danach regelmäßig nachladen:
   // Event- und Turnier-Einstellungen melden sich nicht live.
@@ -69,13 +75,21 @@ export function LeinwandView({ eventId }: { eventId: string }) {
     retryUntilSuccess(() => api.getLeinwandLeaderboard(eventId), () => cancelled).then((e) => {
       if (!cancelled && e) setEntries(e)
     })
+    const loadKo = () =>
+      api
+        .getKo(eventId, true)
+        .then((k) => !cancelled && setKo(k))
+        .catch(() => {})
+    loadKo()
     const infoTimer = setInterval(loadInfo, 30000)
     const entriesTimer = setInterval(loadEntries, 15000)
-    reloadRef.current = { info: loadInfo, entries: loadEntries }
+    const koTimer = setInterval(loadKo, 10000)
+    reloadRef.current = { info: loadInfo, entries: loadEntries, ko: loadKo }
     return () => {
       cancelled = true
       clearInterval(infoTimer)
       clearInterval(entriesTimer)
+      clearInterval(koTimer)
     }
   }, [eventId])
 
@@ -90,12 +104,38 @@ export function LeinwandView({ eventId }: { eventId: string }) {
     const applyUpdate = (game: Game) => {
       for (const entry of game.entries) {
         const key = `${game.id}:${entry.playerId}`
-        const before = lastRoundCounts.get(key)
+        // Erster Wurf seit dem Laden: Vergleichsstand aus dem K.O.-Baum (laufender Satz).
+        const knownLeg = koRef.current?.rounds.flatMap((r) => r.games).find((g) => g.currentLeg?.id === game.id)?.currentLeg
+        const before = lastRoundCounts.get(key) ?? knownLeg?.entries.find((e) => e.playerId === entry.playerId)?.roundScores.length
         lastRoundCounts.set(key, entry.roundScores.length)
-        if (before !== undefined && entry.roundScores.length > before && entry.roundScores[entry.roundScores.length - 1] === 180) {
+        const last = entry.roundScores[entry.roundScores.length - 1]
+        if (before === undefined || entry.roundScores.length <= before) continue
+        if (game.koGameId) {
+          // K.O. (P5-12): kein Vollbild, nur ein kurzer Akzent in der Kachel.
+          if (last >= 100) {
+            const accent = { key: `${key}:${entry.roundScores.length}`, koGameId: game.koGameId, playerId: entry.playerId, score: last }
+            setAccents((list) => [...list.slice(-10), accent])
+            setTimeout(() => setAccents((list) => list.filter((a) => a.key !== accent.key)), 1900)
+          }
+        } else if (last === 180) {
           setHighlight({ playerName: entry.playerName, score: 180 })
           setTimeout(() => setHighlight(null), 4000)
         }
+      }
+      if (game.koGameId) {
+        // Laufenden Satz direkt in den Baum übernehmen; bei Satz-/Spielende neu laden.
+        setKo((current) =>
+          current
+            ? {
+                ...current,
+                rounds: current.rounds.map((r) => ({
+                  ...r,
+                  games: r.games.map((g) => (g.id === game.koGameId && (!g.currentLeg || g.currentLeg.id === game.id) ? { ...g, currentLeg: game } : g)),
+                })),
+              }
+            : current,
+        )
+        if (game.status === 'Finished') reloadRef.current.ko()
       }
       if (game.closedAt) reloadRef.current.entries()
     }
@@ -109,6 +149,7 @@ export function LeinwandView({ eventId }: { eventId: string }) {
           connection.on('gameStarted', applyUpdate)
           connection.on('leinwandSettingsUpdated', (updated: LeinwandSettings) => setSettings(updated))
           connection.on('brandingUpdated', () => reloadRef.current.info())
+          connection.on('koUpdated', () => reloadRef.current.ko())
         },
         // Nach jedem (Neu-)Verbinden alles neu laden (E-18).
         onConnected: async (connection) => {
@@ -117,6 +158,7 @@ export function LeinwandView({ eventId }: { eventId: string }) {
           if (!cancelled) setSettings(latest)
           reloadRef.current.info()
           reloadRef.current.entries()
+          reloadRef.current.ko()
         },
         onStateChange: (state) => {
           if (!cancelled) setConnectionState(state)
@@ -145,6 +187,10 @@ export function LeinwandView({ eventId }: { eventId: string }) {
         <div key={view} className="lw-view" data-view={view}>
           {view === 'leaderboard' ? (
             <LeaderboardView entries={entries} info={info} settings={settings} output={output} customerLogo={customerLogo} />
+          ) : view === 'bracket' ? (
+            <BracketView ko={ko} lpdLogo={<LpdLogo output={output} height={96} />} customerLogo={<CustomerLogo src={customerLogo} height={112} width={300} />} />
+          ) : view === 'games' ? (
+            <GamesView ko={ko} accents={accents} lpdLogo={<LpdLogo output={output} height={96} />} customerLogo={<CustomerLogo src={customerLogo} height={112} width={300} />} />
           ) : (
             <WelcomeView info={info} output={output} customerLogo={customerLogo} />
           )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type KnockoutMatch } from './api'
+import { api, type KoGame, type KoState } from './api'
 import { createLiveConnection } from './realtime'
 import logo from './assets/logo-full-transparent.svg'
 import { brandingColors, useBranding } from './LiveGameView'
@@ -15,65 +15,47 @@ import { brandingColors, useBranding } from './LiveGameView'
  * an optional &tournament=<tournamentId> for events running several
  * tournaments side by side.
  */
-export function SiegerehrungView({ eventId, requestedTournamentId }: { eventId: string; requestedTournamentId?: string }) {
-  const [tournamentId, setTournamentId] = useState<string | null>(null)
-  const [matches, setMatches] = useState<KnockoutMatch[] | null>(null)
+export function SiegerehrungView({ eventId }: { eventId: string; requestedTournamentId?: string }) {
+  const [ko, setKo] = useState<KoState | null | undefined>(undefined)
   const branding = useBranding(eventId)
   const { primary, secondary } = brandingColors(branding)
 
-  // Re-resolves which tournament to show every 10s, not just once on mount -
-  // see the identical comment in BracketLeinwandView.tsx for why.
+  // Paket 5: Plätze aus dem K.O.-Baum – Finale 1./2. (bzw. 3. bei einem
+  // Finale zu dritt), sonst der Sieger des Spiels um Platz 3.
   useEffect(() => {
     let cancelled = false
-    // Errors (offline) are simply retried by the next 10 s tick.
     const load = () =>
       api
-        .getEventKnockout(eventId, requestedTournamentId)
-        .then((result) => {
-          if (cancelled) return
-          setTournamentId(result?.tournamentId ?? null)
-          setMatches(result?.matches ?? [])
-        })
+        .getKo(eventId)
+        .then((result) => !cancelled && setKo(result))
         .catch(() => {})
     load()
     const interval = setInterval(load, 10000)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-    }
-  }, [eventId, requestedTournamentId])
-
-  useEffect(() => {
-    if (!tournamentId) return
-    let cancelled = false
     const stop = createLiveConnection({
-      setup: (connection) => connection.on('knockoutUpdated', (updated: KnockoutMatch[]) => setMatches(updated)),
-      // Reload after every (re)connect - updates sent while disconnected are lost (E-18).
+      setup: (connection) => connection.on('koUpdated', load),
       onConnected: async (connection) => {
-        await connection.invoke('JoinTournament', tournamentId)
-        const latest = await api.getEventKnockout(eventId, tournamentId)
-        if (!cancelled && latest) setMatches(latest.matches)
+        await connection.invoke('JoinEvent', eventId)
+        load()
       },
     })
     return () => {
       cancelled = true
+      clearInterval(interval)
       stop()
     }
-  }, [eventId, tournamentId])
+  }, [eventId])
 
-  const bracketMatches = (matches ?? []).filter((m) => !m.isThirdPlaceMatch)
-  const finalRound = bracketMatches.length > 0 ? Math.max(...bracketMatches.map((m) => m.round)) : null
-  const finalMatch = finalRound !== null ? bracketMatches.find((m) => m.round === finalRound) : undefined
-  const thirdPlaceMatch = (matches ?? []).find((m) => m.isThirdPlaceMatch)
-
-  const first = finalMatch?.winnerId
-    ? { name: finalMatch.winnerName, isPlayer1: finalMatch.winnerId === finalMatch.player1Id }
-    : null
-  const second =
-    finalMatch?.winnerId && first
-      ? { name: first.isPlayer1 ? finalMatch.player2Name : finalMatch.player1Name }
-      : null
-  const third = thirdPlaceMatch?.winnerId ? { name: thirdPlaceMatch.winnerName } : null
+  const matches = ko === undefined ? null : ko
+  const lastRound = ko?.rounds[ko.rounds.length - 1]
+  const finalGame = lastRound?.games.find((g) => !g.isThirdPlace)
+  const thirdGame = lastRound?.games.find((g) => g.isThirdPlace)
+  const nameOf = (game: KoGame | undefined, place: number) => {
+    const id = game?.result[place - 1]
+    return id ? (game!.slots.find((s) => s.playerId === id)?.name ?? null) : null
+  }
+  const first = finalGame?.decided ? { name: nameOf(finalGame, 1) } : null
+  const second = first ? { name: nameOf(finalGame, 2) } : null
+  const third = thirdGame ? (thirdGame.decided ? { name: nameOf(thirdGame, 1) } : null) : first ? { name: nameOf(finalGame, 3) } : null
 
   return (
     <main

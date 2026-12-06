@@ -47,7 +47,7 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | ID | Status | Bestand v1 / Bemerkung |
 |---|---|---|
 | P1-01 | erledigt | `docs/v2-ist-stand.md` erstellt 15.11.2026; von Thomas am 01.12.2026 als erledigt bestätigt. |
-| P1-02 | offen | `restart: unless-stopped` ja; benanntes Volume statt `C:\LPD\daten` (E-10); Autostart nicht dokumentiert. |
+| P1-02 | teilweise | 06.12.: Daten liegen im festen Ordner `C:\LPD\daten-v2` (Docker-Projekt `lpd-v2`, `restart: unless-stopped`); Umzug aus dem alten Volume mit `scripts\daten-umziehen.ps1` (Anleitung `docs/anleitung-betrieb.md`). Testumgebung 8081 umgezogen nach `C:\LPD\daten-v2-test`, Lasttest 20 Boards parallel ohne Fehler, Datenbank-Prüfung ok. Offen: Autostart von Docker Desktop in der Anleitung (P1-03/P1-18). |
 | P1-03 | offen | Port 8080 im Code; Doku nennt 5289/5173; Firewall/feste IP nicht dokumentiert. |
 | P1-04 | offen | Nur ein aktives Event, andere werden ohne Rückfrage deaktiviert; Status „Archiviert“ vorhanden. |
 | P1-05 | offen | – (E-12) |

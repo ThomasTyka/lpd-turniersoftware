@@ -1,3 +1,5 @@
+# v2 läuft als eigenes Docker-Projekt „lpd-v2“ – getrennt von v1 (P1-14).
+name: lpd-v2
 services:
   app:
     build:
@@ -11,13 +13,13 @@ services:
       ConnectionStrings__DartsDb: "Data Source=/data/darts.db"
       Storage__UploadRoot: "/data/uploads"
     volumes:
-      - darts-data:/data
+      # P1-02/E-10: fester Datenordner auf dem Laptop (Datenbank, Logos,
+      # Welcome-Videos) – sichtbar im Explorer, Quelle für das Backup (P1-08).
+      # Anderer Ordner: Umgebungsvariable LPD_DATEN setzen.
+      - ${LPD_DATEN:-C:/LPD/daten-v2}:/data
       # Filesystem IPC with scripts/update-watcher.ps1, which runs directly on
       # the Windows host (this container has no git/docker access of its own
       # to pull or rebuild itself) - the backend drops a trigger file here and
       # polls the status file the watcher writes back.
       - ./update-ipc:/update-ipc
     restart: unless-stopped
-
-volumes:
-  darts-data:

@@ -1,6 +1,6 @@
 # Status v2 – Pflichtenheft-Punkte
 
-Stand 06.12.2026 (Paket 6 Siegersheet und Kunden-PDF umgesetzt, Abnahme offen; Paket 5 umgesetzt; Welcome-Gestaltung zurückgestellt nach Paket 6; Clips/Rekorde und Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
+Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; Betriebsteil als Nächstes; Stufe 2 offen) · Wird nach jedem Arbeitsschritt aktualisiert (CLAUDE.md, Regel 5).
 
 **Status:** `offen` · `in Arbeit` · `erledigt` · `abweichend` (+ Begründung) · `Regel` (gilt dauerhaft, kein Bauauftrag)
 **Bestand v1:** was der Code auf Tag `v1.0` dazu schon mitbringt (Details: `docs/v2-ist-stand.md`).
@@ -52,7 +52,7 @@ Stand 06.12.2026 (Paket 6 Siegersheet und Kunden-PDF umgesetzt, Abnahme offen; P
 | P1-04 | offen | Nur ein aktives Event, andere werden ohne Rückfrage deaktiviert; Status „Archiviert“ vorhanden. |
 | P1-05 | offen | – (E-12) |
 | P1-06 | offen | – |
-| P1-07 | offen | – (E-12) |
+| P1-07 | abweichend | Geändert 06.12.2026 (Thomas, E-51): kein automatisches Hochladen (am Event kein Internet). Kunden-PDF vor Ort lokal speichern oder später abrufen; jedes Event bleibt mit allen Daten auf dem Laptop und im Backup. |
 | P1-08 | offen | – (E-11, Laufwerk `L:`) |
 | P1-09 | erledigt | Mit E-18 umgesetzt: Neuverbinden ohne Zeitlimit für alle Geräte (`frontend/src/realtime.ts`), Boardnummer bleibt. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
 | P1-10 | erledigt | Mit E-17 umgesetzt: Warteschlange mit Wurf-Kennung, offline korrekt weiterrücken, Hinweis „Offline – N Würfe warten“, abgelehnte Würfe mit „Erneut senden / Verwerfen“. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
@@ -106,10 +106,10 @@ Stand 06.12.2026 (Paket 6 Siegersheet und Kunden-PDF umgesetzt, Abnahme offen; P
 | P2-14 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Rangliste zählt erst ab „Spiel beenden“ (`ClosedAt`); danach Korrektur nur in der Turnierleitung. Automatisch beenden: E-06. |
 | P2-15 | erledigt | Umgesetzt 02.12.2026, abgenommen 02.12.2026 (Thomas). Kein Zeitlimit; geprüft. |
 | P2-16 | offen | Am Board-Monitor: Stufe 2. Kommt mit den Clips. |
-| P2-17 | offen | Kommt später – Videodateien für 100+ und 180 fehlen noch (Thomas 02.12.). Platz im Code: `useThrowReveal` in `GameScreen.tsx`. |
-| P2-20 | offen | Konfetti (`useThrowConfetti`), `useCountUp`, `useGameFinishedTrophy` vorhanden. |
-| P2-21 | offen | Clip-Dateien geliefert 05.12.2026 (`frontend/public/media/`): 100+ v8 (2,0 s), 180 v2 (3,0 s, Flights im Clip, Einschlag ca. 1,2 s). Einbau steht aus. |
-| P2-22 | offen | Nur 180-Einblendung auf der Leinwand. |
+| P2-17 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Clip im oberen Bereich des Tablets (Streifen + 831 px), Ziffernfeld bleibt bedienbar; auch über der Siegerehrung beim Siegwurf. Korrekturen lösen nichts aus. |
+| P2-20 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Am Tablet: 100–179 Highscore-Clip, 180 eigener Clip, `<video muted playsInline>`, Ende über `ended` + Sicherung 4 s, beim Start vorgeladen, bei Fehler ohne Clip weiter, laufender Clip nie abgebrochen (weitere warten). Leinwand zeigt keinen Clip (bisherige Vollbild-180 entfernt). Board-Monitor (Konfetti → Clip): Stufe 2. |
+| P2-21 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Einblendungen: drei LPD-Flights (nur 100+, aus dem LPD-Logo; der 180-Clip bringt sie mit), Punkte groß gold bzw. „MAXIMUM!“ + Name erst nach dem Einschlag (1,2 s), Eventname 2-zeilig Chrom klein, Kundenlogo klein (aufbereitet, E-50), Überblendung 0,3 s zurück. Clip bündig oben, unten beschnitten (keine Ränder). Längen wie geliefert 2,0 s / 3,0 s (E-30 nicht angeglichen). |
+| P2-22 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Rekorde: neuer höchster Wurf ab 90 (nur übertroffen), neues höchstes Ergebnis (Vorrunde, erst nach Boards × 2 Spielen), jede 180; Korrekturen und Shootouts lösen keine aus. Anzeige 3 Phasen (Überschrift → Name · Punkte → Lobwort) je 1,2 s, 3 Wiederholungen: Tablet in der Laufzeile (wartet auf Technik/Durchsage und auf den Clip), Leinwand im Titel. Startseite: Kacheln „Höchster Wurf“, „Höchstes Ergebnis“, „180er“. |
 | P2-30 | offen | **Stufe 2.** Großer aktiver Spieler + Liste in Wurfreihenfolge (andere Optik). Vor Stufe 2 für 2 × 27" neu beschreiben. |
 | P2-31 | offen | **Stufe 2.** Ruhebild Logo + QR; Haltezeit ab „Spiel beenden“ (E-07). |
 
@@ -121,7 +121,7 @@ Stand 06.12.2026 (Paket 6 Siegersheet und Kunden-PDF umgesetzt, Abnahme offen; P
 | P3-02 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Startseite: Kopfzeile (Spieler, Boards, Spiele laufen/beendet, Laufzeit ab erstem Spiel, Backup „—“ bis P1-08), Meldungen mit „Erledigt“, Board-Übersicht, Live-Rangliste mit Finallinie (Finalplätze) und 5 Nachrückern, Durchsage, Leinwand-Steuerung (langsamer/schneller, Pause, TV/Beamer – wirkt seit Paket 4, dazu „Leinwand zeigt“ und Schrittweite), Kurzlinks, gold „Vorrunde beenden → K.O.-Runde“ (setzt „Finale gestartet“, öffnet Reiter Turnier). Rekorde in der Rangliste kommen mit P2-22. |
 | P3-03 | erledigt | Keine Handy-Benachrichtigungen – geprüft 05.12.2026. |
 | P3-04 | erledigt | Korrektur beendeter Spiele nur in der Turnierleitung (seit P2-14) – geprüft 05.12.2026. |
-| P3-10 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Laufzeile oben am Tablet, nur solange eine Meldung läuft. Rangfolge: Technik-Meldung (rot, „Turnierleitung bitte zu Board N“ ab 30 s Trennung, auf allen Tablets, bis wieder da oder „Erledigt“) vor Durchsage (gold); Rekorde mit P2-22. Board-Monitore: Stufe 2. |
+| P3-10 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Laufzeile oben am Tablet, nur solange eine Meldung läuft. Rangfolge: Technik-Meldung (rot, „Turnierleitung bitte zu Board N“ ab 30 s Trennung, auf allen Tablets, bis wieder da oder „Erledigt“) vor Durchsage (gold); Rekorde seit 06.12.2026 (P2-22) an dritter Stelle. Board-Monitore: Stufe 2. |
 | P3-11 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Fest 120 px/s (gemessen: 1232 px in 10,27 s), unabhängig von der Textlänge. |
 | P3-12 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Durchsage-Feld: Freitext, Vorlagen „Ende der Vorrunde um … Uhr“ und „… in … Minuten“ (Countdown), „3× durchlaufen“ oder „stehen lassen bis Beenden“, gold „Durchsage senden“, „Beenden“. Live an alle Tablets, auch nach Neuverbinden. |
 | P3-13 | erledigt | Umgesetzt 05.12.2026, abgenommen 05.12.2026 (Thomas). Bildschirmschoner: nach 3 min ohne Bedienung, sofort per Knopf „Sperren“ (unten rechts) oder Strg+Alt+L; Entsperren nur mit PIN 4719; bleibt nach Neuladen gesperrt; Anmeldung bleibt (E-41). Zeigt LPD-Logo und Uhrzeit (Eventname nicht, da auf allen Seiten der Turnierleitung). |

@@ -4,6 +4,7 @@ import { parseLogoStyle } from './logoAnalysis'
 import { api, type Game, type KoState, type LeaderboardEntry, type LeinwandInfo, type LeinwandSettings, type PairingBoard } from './api'
 import { BracketView, GamesView, ViewTitle, type ThrowAccent } from './LeinwandKo'
 import { CeremonyView } from './LeinwandCeremony'
+import { RECORD_EVENT, RecordContext, useRecordQueue, type RecordEvent } from './records'
 import lpdHell from './assets/lpd-hell.png'
 import logoLight from './assets/logo-full-transparent.svg'
 import logoDark from './assets/logo-black-text-transparent-trimmed.png'
@@ -47,7 +48,8 @@ export function LeinwandView({ eventId }: { eventId: string }) {
   const [info, setInfo] = useState<LeinwandInfo | null>(null)
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null)
   const [connectionState, setConnectionState] = useState<'connecting' | 'connected' | 'disconnected'>('connecting')
-  const [highlight, setHighlight] = useState<{ playerName: string; score: number } | null>(null)
+  // P2-22: Rekorde im Titel – nicht während Welcome-Video/Siegersheet (dort gibt es keinen Titel).
+  const record = useRecordQueue(false)
   // Paket 5: K.O.-Baum mit laufenden Sätzen für „Turnierbaum“ und „Spiele“.
   const [ko, setKo] = useState<KoState | null>(null)
   const [accents, setAccents] = useState<ThrowAccent[]>([])
@@ -121,9 +123,6 @@ export function LeinwandView({ eventId }: { eventId: string }) {
             setAccents((list) => [...list.slice(-10), accent])
             setTimeout(() => setAccents((list) => list.filter((a) => a.key !== accent.key)), 1900)
           }
-        } else if (last === 180) {
-          setHighlight({ playerName: entry.playerName, score: 180 })
-          setTimeout(() => setHighlight(null), 4000)
         }
       }
       if (game.koGameId) {
@@ -154,6 +153,8 @@ export function LeinwandView({ eventId }: { eventId: string }) {
           connection.on('leinwandSettingsUpdated', (updated: LeinwandSettings) => setSettings(updated))
           connection.on('brandingUpdated', () => reloadRef.current.info())
           connection.on('koUpdated', () => reloadRef.current.ko())
+          // P2-22: Rekord → Titel (ersetzt die frühere Vollbild-180).
+          connection.on('recordSet', (record: RecordEvent) => window.dispatchEvent(new CustomEvent(RECORD_EVENT, { detail: record })))
         },
         // Nach jedem (Neu-)Verbinden alles neu laden (E-18).
         onConnected: async (connection) => {
@@ -182,6 +183,7 @@ export function LeinwandView({ eventId }: { eventId: string }) {
   const customerLogo = logoVersion ? api.logoUrl(eventId, logoVersion) : null
 
   return (
+    <RecordContext.Provider value={record}>
     <LogoStyleContext.Provider value={parseLogoStyle(info?.logoStyle)}>
     <BeamerContext.Provider value={output === 'Beamer' && view !== 'ceremony'}>
     <div className="lw-root" data-testid="leinwand">
@@ -210,11 +212,11 @@ export function LeinwandView({ eventId }: { eventId: string }) {
             style={{ position: 'absolute', top: 22, right: 22, width: 18, height: 18, borderRadius: '50%', background: '#d0103a' }}
           />
         )}
-        {highlight && <HighlightOverlay playerName={highlight.playerName} score={highlight.score} />}
       </div>
     </div>
     </BeamerContext.Provider>
     </LogoStyleContext.Provider>
+    </RecordContext.Provider>
   )
 }
 
@@ -641,30 +643,6 @@ function WayToFinalPage({ info, output, customerLogo }: { info: LeinwandInfo; ou
         <div style={{ fontSize: 40, fontWeight: 800, color: 'var(--lw-text-2)', textAlign: 'center' }}>{info.eventName}</div>
         <CustomerLogo src={customerLogo} height={100} width={270} />
       </div>
-    </div>
-  )
-}
-
-function HighlightOverlay({ playerName, score }: { playerName: string; score: number }) {
-  return (
-    <div
-      className="lpd-pop-in"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 20,
-        background: 'rgba(5, 6, 8, 0.94)',
-        zIndex: 10,
-      }}
-    >
-      <p className="lpd-pulse" style={{ fontSize: 300, fontWeight: 900, fontStyle: 'italic', margin: 0, color: '#f4c52d', lineHeight: 1 }}>
-        {score}!
-      </p>
-      <p style={{ fontSize: 110, fontWeight: 800, margin: 0, color: '#f3f5f7' }}>{playerName}</p>
     </div>
   )
 }

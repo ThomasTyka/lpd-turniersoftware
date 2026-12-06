@@ -73,6 +73,8 @@ public static class TabletTurnHandler
             return Reject(TurnRejectionCodes.NotYourTurn, "Der Spieler ist noch nicht dran.");
 
         var recordedRoundIndex = throwsSoFar;
+        var wasFinished = game.Status == GameStatus.Finished;
+        var isShootout = game.RegularComplete;
         try
         {
             game.RecordTurn(request.PlayerId, request.Score);
@@ -105,6 +107,8 @@ public static class TabletTurnHandler
         // F-01: Ein K.O.-/Gruppenspiel, das durch eine Tablet-Eingabe endet,
         // schaltet den Baum genauso weiter wie eine Eingabe in der Turnierleitung.
         await GameEndpoints.ApplyBracketProgressAsync(game, db, hub);
+        // P2-22: neuer Rekord? (nur bei neuen Würfen, nie bei Korrekturen)
+        await RecordEndpoints.CheckAsync(db, hub, game, request.PlayerId, request.Score, wasFinished, isShootout);
 
         return new TurnResult(dto, "recorded");
     }

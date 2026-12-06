@@ -283,3 +283,20 @@
     background-position: -50% 0, 0 0;
   }
 }
+
+/* Rekord im Titel (P2-22): jede Phase blendet ein. */
+.lw-record {
+  animation: lw-record-in 0.35s ease-out both;
+  text-shadow: 0 0 28px rgba(244, 197, 45, 0.45);
+}
+
+@keyframes lw-record-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

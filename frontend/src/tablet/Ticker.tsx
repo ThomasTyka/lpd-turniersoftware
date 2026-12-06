@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, type Ticker as TickerData } from '../api'
 import { STAGE_W } from './TabletParts'
+import { useRecordQueue } from '../records'
+import { CLIP_STATE_EVENT, clipActive } from './ClipOverlay'
 
 /** Fest in Pixel pro Sekunde – kurze und lange Meldungen laufen gleich schnell (P3-11). */
 export const TICKER_PX_PER_SECOND = 120
@@ -25,7 +27,8 @@ type Item = { key: string; text: string; tone: 'technical' | 'announcement'; rep
  * Laufzeile oben am Tablet (P3-10, P3-11, P3-12). Ohne Meldung erscheint
  * nichts – dann bleibt die normale Kopfzeile mit dem Eventnamen stehen.
  * Rangfolge: 1. Technik-Meldung (rot, läuft bis gelöst/quittiert),
- * 2. Durchsage (3× oder bis „Beenden“), 3. Rekorde (kommen mit P2-22).
+ * 2. Durchsage (3× oder bis „Beenden“), 3. Rekorde (P2-22; warten während
+ * Technik/Durchsage und während eines Clips: erst Clip, dann Rekord).
  */
 export function Ticker({ eventId }: { eventId: string }) {
   const [data, setData] = useState<TickerData | null>(null)
@@ -70,6 +73,24 @@ export function Ticker({ eventId }: { eventId: string }) {
     setIteration(0)
   }, [itemKey])
 
+  // Clip am Board läuft → Rekord wartet.
+  const [clipRunning, setClipRunning] = useState(clipActive())
+  useEffect(() => {
+    const update = () => setClipRunning(clipActive())
+    window.addEventListener(CLIP_STATE_EVENT, update)
+    return () => window.removeEventListener(CLIP_STATE_EVENT, update)
+  }, [])
+  const record = useRecordQueue(item !== null || clipRunning)
+
+  if (!item && record) {
+    return (
+      <div className="t-ticker t-ticker-record" data-testid="ticker" data-tone="record">
+        <span key={record.key} className="t-record-phase">
+          {record.text}
+        </span>
+      </div>
+    )
+  }
   if (!item) return null
 
   const done = () => {

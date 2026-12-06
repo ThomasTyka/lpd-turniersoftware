@@ -105,6 +105,8 @@ public static class GameEndpoints
             {
                 var entry = game.Entries.FirstOrDefault(e => e.PlayerId == request.PlayerId);
                 var roundIndex = entry is null ? 0 : entry.RoundScores.Count + entry.ShootoutScores.Count;
+                var wasFinished = game.Status == GameStatus.Finished;
+                var isShootout = game.RegularComplete;
                 game.RecordTurn(request.PlayerId, request.Score);
                 // P6-14: Zeit und Board auch für Eingaben aus der Turnierleitung (Tablet: TabletTurnHandler).
                 db.TurnSubmissions.Add(new TurnSubmission(Guid.NewGuid(), game.Id, request.PlayerId, game.BoardId, Guid.Empty, roundIndex, request.Score));
@@ -114,6 +116,7 @@ public static class GameEndpoints
                 await hub.Clients.Group(GameHub.BoardGroupName(game.BoardId)).SendAsync("gameUpdated", dto);
 
                 await ApplyBracketProgressAsync(game, db, hub);
+                await RecordEndpoints.CheckAsync(db, hub, game, request.PlayerId, request.Score, wasFinished, isShootout);
 
                 return Results.Ok(dto);
             }

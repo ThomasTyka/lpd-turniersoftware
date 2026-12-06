@@ -11,6 +11,8 @@ import {
 } from './pendingTurns'
 import { createLiveConnection, retryUntilSuccess, type ConnectionState } from './realtime'
 import { CeremonyScreen } from './tablet/CeremonyScreen'
+import { ClipOverlay } from './tablet/ClipOverlay'
+import { RECORD_EVENT, type RecordEvent } from './records'
 import { CorrectionScreen } from './tablet/CorrectionScreen'
 import { GameScreen } from './tablet/GameScreen'
 import { KO_UPDATED_EVENT, KoBoardScreen } from './tablet/KoScreens'
@@ -187,6 +189,8 @@ export function TabletScoreEntry({
         connection.on('tickerUpdated', () => window.dispatchEvent(new Event(TICKER_UPDATED_EVENT)))
         // Paket 5: Freigabe/Änderung im K.O.-Baum → Tablet schaut nach seinem nächsten Spiel.
         connection.on('koUpdated', () => window.dispatchEvent(new Event(KO_UPDATED_EVENT)))
+        // P2-22: Rekord → Laufzeile.
+        connection.on('recordSet', (record: RecordEvent) => window.dispatchEvent(new CustomEvent(RECORD_EVENT, { detail: record })))
       },
       onConnected: async (connection) => {
         // War das Tablet aus/offline, kann sein Board inzwischen ein anderes
@@ -338,6 +342,8 @@ export function TabletScoreEntry({
       <StatusBadge connectionState={connectionState} offline={offline} queue={queue} />
       {queue[0]?.rejection && <RejectedTurnBanner turn={queue[0]} onRetry={retryRejected} onDiscard={discardRejected} />}
       {screen}
+      {/* P2-17/P2-20: Highscore-Clip oben (Streifen + 831 px), auch über der Siegerehrung beim Siegwurf. */}
+      <ClipOverlay game={game} eventId={eventId} branding={branding} height={839} />
     </TabletFrame>
   )
 }

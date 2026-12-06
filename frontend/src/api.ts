@@ -465,6 +465,13 @@ export interface Report {
   qualificationThrows: number
 }
 
+/** P2-22: Rekorde des Events (Startseite). */
+export interface Records {
+  highestThrow: { playerName: string; score: number } | null
+  highestGame: { playerName: string; score: number } | null
+  oneEighties: number
+}
+
 export interface TeamPlayer {
   playerId: string
   playerName: string
@@ -847,6 +854,12 @@ export const api = {
     }),
   resetGameTurns: (tournamentId: string, gameId: string) =>
     request<Game>(`/api/tournaments/${tournamentId}/games/${gameId}/turns/reset`, { method: 'POST' }),
+  /** P2-22: aktuelle Rekorde des Events. */
+  getRecords: async (eventId: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/records`)
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as Records
+  },
   /** Paket 6: Kunden-PDF (angemeldet). */
   getReport: (eventId: string) => request<Report>(`/api/events/${eventId}/report`),
   // ---- Paket 5: K.O.-Runden ----

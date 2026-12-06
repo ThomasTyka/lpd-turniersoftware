@@ -513,3 +513,48 @@
 .t-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* Highscore-Clip (P2-21): Punkte/MAXIMUM! und Name springen ein. */
+.t-clip-in {
+  animation: t-clip-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes t-clip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Rekord in der Laufzeile (P2-22): steht still, Phasen blenden nacheinander ein. */
+.t-ticker-record {
+  justify-content: center;
+  background: linear-gradient(90deg, rgba(244, 197, 45, 0.08), rgba(244, 197, 45, 0.28), rgba(244, 197, 45, 0.08)), #0b0e12;
+  border-top: 2px solid #f4c52d;
+  border-bottom: 2px solid #f4c52d;
+}
+
+.t-record-phase {
+  font-family: var(--lpd-font);
+  font-size: 40px;
+  font-weight: 900;
+  font-style: italic;
+  color: #ffe07a;
+  text-transform: uppercase;
+  animation: t-record-in 0.3s ease-out both;
+}
+
+@keyframes t-record-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -8,6 +8,7 @@ import {
   type EventDetail,
   type LeinwandStartValues,
   type LeinwandView,
+  type Records,
   type Ticker,
 } from './api'
 import { openReport } from './KoPanel'
@@ -53,12 +54,14 @@ export function DashboardControls({
 }) {
   const [info, setInfo] = useState<DashboardInfo | null>(null)
   const [ticker, setTicker] = useState<Ticker | null>(null)
+  const [records, setRecords] = useState<Records | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const tournament = event.tournaments[0]
 
   const load = () => {
     api.getDashboard(event.id).then(setInfo).catch(() => {})
     api.getTicker(event.id).then(setTicker).catch(() => {})
+    api.getRecords(event.id).then(setRecords).catch(() => {})
   }
 
   useEffect(() => {
@@ -80,6 +83,10 @@ export function DashboardControls({
         <Fact label="Spiele" value={String(info?.gamesRunning ?? '—')} unit={info ? `laufen · ${info.gamesFinished} beendet` : undefined} />
         <Fact label="Laufzeit" value={runtime(info?.firstGameStartedAt ?? null, now)} testId="dashboard-runtime" />
         <Fact label="Backup" value="—" unit="(kommt mit P1-08)" />
+        {/* P2-22: Rekorde des Abends */}
+        <Fact label="Höchster Wurf" value={records?.highestThrow ? String(records.highestThrow.score) : '—'} unit={records?.highestThrow?.playerName} testId="record-throw" />
+        <Fact label="Höchstes Ergebnis" value={records?.highestGame ? String(records.highestGame.score) : '—'} unit={records?.highestGame?.playerName} testId="record-game" />
+        <Fact label="180er" value={String(records?.oneEighties ?? 0)} testId="record-180" />
       </div>
 
       {/* Meldungen nur bei Bedarf */}

@@ -1,4 +1,6 @@
+import { useContext } from 'react'
 import type { Game, KoGame, KoState } from './api'
+import { RecordContext } from './records'
 
 /** Ein Wurf ab 100 als kurzer Akzent in der Kachel (P5-12). */
 export interface ThrowAccent {
@@ -18,6 +20,18 @@ const SIDE = 40
  * Lange Namen werden kleiner, damit sie zwischen die Logos passen.
  */
 export function ViewTitle({ title, subtitle }: { title: string; subtitle: string }) {
+  // P2-22: ein Rekord ersetzt kurz den Turniernamen (3 Phasen, 3 Wiederholungen).
+  const record = useContext(RecordContext)
+  if (record) {
+    return (
+      <div style={{ textAlign: 'center', minWidth: 0 }} data-testid="leinwand-record">
+        <div key={record.key} className="lw-record" style={{ fontSize: 76, fontWeight: 900, fontStyle: 'italic', color: 'var(--lpd-gold)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.05 }}>
+          {record.text.toUpperCase()}
+        </div>
+        <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.22em', color: 'var(--lw-muted)', marginTop: 4 }}>{subtitle.toUpperCase()}</div>
+      </div>
+    )
+  }
   const len = Math.max(1, title.length)
   const size = Math.max(46, Math.min(84, Math.floor((1180 / len) * 1.75)))
   return (

@@ -286,6 +286,62 @@ Prüfen: Auf einem Tablet im Event-Netz `http://192.168.0.10:8080` öffnen. Dort
 
 Prüfen (Abnahme P1-02): Laptop neu starten, nichts anfassen. Nach ein bis zwei Minuten ist `http://192.168.0.10:8080` erreichbar, und die Daten sind da.
 
+## Tablet-App „LPD Turnier“ (P1-35, P1-36, E-42)
+
+Die Tablets an den Boards laufen mit der eigenen App **„LPD Turnier“**:
+
+- Sie zeigt nur die Tablet-Ansicht vom Laptop (`http://192.168.0.10:8080/?tablet=current`).
+- Dauerhaft Vollbild und fest hochkant. Der Bildschirm bleibt an.
+- Sie startet mit dem Tablet.
+- Ohne Verbindung zeigt sie „Verbinde …“ und verbindet sich von selbst.
+
+### App bauen (Büro)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\android-app-bauen.ps1
+```
+
+- Das App-Paket landet in `frontend\public\app\` und kommt mit der nächsten Update-Datei (P1-17) auf die Laptops.
+- Beim ersten Mal entstehen Signatur und App-Schlüssel in **`C:\LPD\android-signatur\`**.
+- **Diesen Ordner sichern!** Ohne denselben Signatur-Schlüssel lassen sich App-Updates nicht installieren. Die App müsste dann auf jedem Tablet neu installiert werden.
+- Bei Änderungen an der App in `android\app\build.gradle.kts` die `versionCode` um 1 erhöhen. Nur dann bieten die Tablets das Update an.
+
+### Einmalig pro Tablet einrichten (ca. 5 Minuten)
+
+1. Tablet ins Event-WLAN bringen und sicherstellen, dass der Laptop läuft.
+2. In Chrome **`http://192.168.0.10:8080/app/lpd-turnier.apk`** öffnen, das App-Paket herunterladen und öffnen.
+   - Android fragt einmal: „Aus dieser Quelle zulassen“ für Chrome einschalten.
+   - Dann **Installieren**.
+3. Die **Home-Taste** (bzw. von unten wischen) drücken. Android fragt nach dem Startbildschirm: **„LPD Turnier“ → „Immer“**.
+4. Die App öffnet sich im Vollbild und zeigt „Welches Board?“. Danach startet sie bei jedem Einschalten von selbst.
+5. Optional in den Android-Einstellungen:
+   - Bildschirm-Timeout auf das Maximum stellen. Die App hält den Bildschirm ohnehin an, solange sie läuft.
+   - Automatische Updates des Play Store ausschalten.
+
+### Verstecktes Menü
+
+Im Ladebildschirm „Verbinde …“ **5× schnell auf das Logo** tippen:
+
+- **Event-Adresse verwenden:** `192.168.0.10:8080`, der Normalfall.
+- **Test-Adresse eingeben:** z. B. `192.168.1.71:8081` für den Büro-Testaufbau.
+- **Android-Einstellungen öffnen:** der Ausweg. Den Startbildschirm zurückstellen geht unter **Einstellungen → Apps → Standard-Apps → Startbildschirm-App**.
+
+### App-Update (P1-36)
+
+- Liegt auf dem Laptop eine neuere App, fragt das Tablet beim Start **„Update installieren?“**.
+- Dann **Installieren** tippen. Android verlangt danach noch einmal **„Installieren“**.
+- Beim ersten Update fragt Android einmal nach „Aus dieser Quelle zulassen“ für LPD Turnier. Einschalten und zurück.
+- Kein Internet nötig.
+
+### App-Schlüssel (E-42)
+
+Nur Geräte mit der App bekommen ein Board und dürfen Würfe eintragen, wenn der Schlüssel eingeschaltet ist. Ein Handy im Browser bekommt dann kein Board.
+
+- **Einschalten:** In `docker\.env` jedes Laptops die Zeile `App__Key=<Schlüssel>` eintragen und die Software neu starten.
+  - Den Schlüssel zeigt das Bau-Skript beim ersten Lauf an.
+  - Er steht auch in `C:\LPD\android-signatur\signatur.properties` als `lpdAppKey`.
+- **Ausgeschaltet** (Zeile fehlt): Auch Tablets mit Chrome funktionieren wie bisher. Das ist gut zum Testen und für den Übergang.
+
 ## Event-Laptop einrichten (Checkliste)
 
 Einmal pro Laptop, in dieser Reihenfolge. Zuerst am Büro-Testaufbau, am Event-Laptop erst danach (P1-16).
@@ -299,11 +355,12 @@ Einmal pro Laptop, in dieser Reihenfolge. Zuerst am Büro-Testaufbau, am Event-L
 7. **Desktop-Symbole** „LPD alt starten“ / „LPD neu starten“ anlegen (`-V1Ordner` = Ordner der v1).
 8. **Netzwerk:** feste IP 192.168.0.10, Netz „Privat“, Firewall-Regel für Port 8080.
 9. **Automatische Anmeldung** einrichten (`netplwiz`).
-10. **Turnierleitung** in Chrome unter `http://localhost:8080` öffnen. Dort:
+10. **App-Schlüssel** (E-42) in `docker\.env` eintragen, sobald alle Tablets die App haben.
+11. **Turnierleitung** in Chrome unter `http://localhost:8080` öffnen. Dort:
     - Anmelden.
     - **Event-Ordner wählen** (`G:\Meine Ablage\LPD Events`) und Zugriff „bei jedem Besuch“ erlauben.
     - Seitenleiste prüfen: Backup grün und „Installiert: v2.X.Y“.
-11. **Probe:**
+12. **Probe:**
     - Laptop neu starten, die Turnierleitung kommt von selbst.
     - Ein Tablet verbindet sich über `http://192.168.0.10:8080/?tablet=current`.
     - Einmal mit den Desktop-Symbolen umschalten.

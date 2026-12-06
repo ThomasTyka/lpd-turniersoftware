@@ -4,11 +4,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using LetsPlayDarts.Api.Backup;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsPlayDarts.Tests;
 
-/// <summary>Betriebsteil: P1-04 Umschalten mit Rückfrage (E-52); P1-05/06 Event-Datei (E-12); P1-08 Backup und Backup laden.</summary>
+/// <summary>Betriebsteil: P1-04 Umschalten mit Rückfrage (E-52); P1-05/06 Event-Datei (E-12); P1-08 Backup und Backup laden; E-42 App-Schlüssel.</summary>
 public class BetriebTests(TestApp app) : IClassFixture<TestApp>
 {
     private HttpClient Regie()
@@ -253,5 +254,36 @@ public class BetriebTests(TestApp app) : IClassFixture<TestApp>
         var plain = await ExportAsync(f.EventId);
         var plainManifest = JsonDocument.Parse(plain.AsMemory(30 + BitConverter.ToUInt16(plain, 26) + BitConverter.ToUInt16(plain, 28), (int)BitConverter.ToUInt32(plain, 18))).RootElement;
         Assert.False(plainManifest.GetProperty("withResults").GetBoolean());
+    }
+
+    [Fact]
+    public async Task App_Schluessel_nur_wenn_eingestellt_und_nur_fuer_Board_und_Wuerfe()
+    {
+        var f = await app.SeedGameAsync();
+        var claimUrl = $"/api/events/{f.EventId}/devices/claim";
+        object claim = new { clientDeviceId = Guid.NewGuid(), boardNumber = 1 };
+
+        // Ohne eingestellten Schlüssel: keine Prüfung (Chrome-Tablets wie bisher).
+        Assert.NotEqual(HttpStatusCode.Forbidden, (await app.CreateClient().PostAsJsonAsync(claimUrl, claim)).StatusCode);
+
+        // Mit Schlüssel (docker\.env: App__Key=…): ohne Header kein Board, keine Würfe.
+        using var secured = app.WithWebHostBuilder(b => b.UseSetting("App:Key", "lpd-test-schluessel"));
+        var browser = secured.CreateClient();
+        var rejected = await browser.PostAsJsonAsync(claimUrl, claim);
+        Assert.Equal(HttpStatusCode.Forbidden, rejected.StatusCode);
+        Assert.Equal("app_required", (await rejected.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsJsonAsync(f.TurnsUrl, new { clientTurnId = Guid.NewGuid(), gameId = f.GameId, playerId = f.PlayerIds[0], score = 60 })).StatusCode);
+
+        // Lesen, Board-Monitore und Turnierleitung bleiben frei.
+        Assert.NotEqual(HttpStatusCode.Forbidden, (await browser.GetAsync($"/api/events/{f.EventId}/pairing/boards")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.Forbidden, (await browser.PostAsJsonAsync($"/api/events/{f.EventId}/devices/announce", new { clientDeviceId = Guid.NewGuid(), type = "BoardMonitor", shortCode = "AB12" })).StatusCode);
+
+        // Mit Schlüssel (die App „LPD Turnier“): wie bisher.
+        var appClient = secured.CreateClient();
+        appClient.DefaultRequestHeaders.Add("X-LPD-App-Key", "lpd-test-schluessel");
+        Assert.NotEqual(HttpStatusCode.Forbidden, (await appClient.PostAsJsonAsync(claimUrl, claim)).StatusCode);
+        var wrong = secured.CreateClient();
+        wrong.DefaultRequestHeaders.Add("X-LPD-App-Key", "falsch");
+        Assert.Equal(HttpStatusCode.Forbidden, (await wrong.PostAsJsonAsync(claimUrl, claim)).StatusCode);
     }
 }

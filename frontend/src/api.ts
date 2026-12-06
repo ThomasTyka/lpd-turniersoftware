@@ -1060,7 +1060,8 @@ export const api = {
     } catch {
       throw new OfflineError('Keine Verbindung zum Laptop.')
     }
-    if (response.status === 404 || response.status === 409) {
+    // 403 = E-42: nur mit der App „LPD Turnier“ (Code app_required).
+    if (response.status === 404 || response.status === 409 || response.status === 403) {
       const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null
       throw new BoardClaimRejectedError(body?.code ?? 'unknown', body?.message ?? 'Board nicht verfügbar.')
     }
@@ -1230,7 +1231,7 @@ export class TurnRejectedError extends Error {
     this.code = code
   }
 }
-/** Tablet bekommt das Board nicht (P1-31, E-39): Code `board_not_found`, `board_busy` oder `no_boards`. */
+/** Tablet bekommt das Board nicht (P1-31, E-39, E-42): Code `board_not_found`, `board_busy`, `no_boards` oder `app_required`. */
 export class BoardClaimRejectedError extends Error {
   readonly code: string
   constructor(code: string, message: string) {

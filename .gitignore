@@ -94,3 +94,13 @@ Thumbs.db
 !/update-ipc/.gitkeep
 
 docker/**/*.env
+
+##################################################
+# Android-App „LPD Turnier“ (P1-35) – Bauausgaben
+##################################################
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Gebautes App-Paket für die Tablets (scripts/android-app-bauen.ps1)
+frontend/public/app/

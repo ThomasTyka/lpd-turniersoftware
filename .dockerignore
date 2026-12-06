@@ -12,3 +12,6 @@
 backend/**/uploads/
 docker/**/*.env
 frontend/.env
+# Android-App wird getrennt gebaut (scripts/android-app-bauen.ps1); das fertige
+# Paket kommt über frontend/public/app/ ins Image.
+android/

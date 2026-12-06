@@ -94,9 +94,14 @@ if (Directory.Exists(frontendDistPath))
 {
     var frontendFiles = new PhysicalFileProvider(frontendDistPath);
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = frontendFiles });
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = frontendFiles, OnPrepareResponse = SetFrontendCacheControl });
+    // P1-36: das Tablet-App-Paket (frontend/dist/app/lpd-turnier.apk) mit richtigem Typ ausliefern.
+    var contentTypes = new FileExtensionContentTypeProvider();
+    contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = frontendFiles, OnPrepareResponse = SetFrontendCacheControl, ContentTypeProvider = contentTypes });
 }
 
+// E-42: Board und Würfe nur mit App-Schlüssel (wenn eingestellt).
+app.UseAppKeyGate();
 app.UseAuthentication();
 app.UseAuthorization();
 

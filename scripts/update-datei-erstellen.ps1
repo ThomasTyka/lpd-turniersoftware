@@ -36,6 +36,15 @@ try { $commit = (git rev-parse --short HEAD 2>$null) } catch { }
 $Arbeit = Join-Path ([System.IO.Path]::GetTempPath()) "lpd-update-$Version-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force -Path $Arbeit | Out-Null
 try {
+    # P1-36: Die Tablet-App kommt mit ins Programm (frontend\public\app), der Laptop bietet sie den Tablets an.
+    $appInfo = Join-Path $RepoRoot "frontend\public\app\app.json"
+    if (Test-Path $appInfo) {
+        $app = Get-Content -Raw $appInfo | ConvertFrom-Json
+        Schritt "Tablet-App LPD Turnier $($app.versionName) (Version $($app.versionCode)) ist dabei"
+    } else {
+        Write-Host "Hinweis: Keine Tablet-App gebaut (frontend\public\app fehlt) – vorher scripts\android-app-bauen.ps1 ausführen, falls die App mit soll." -ForegroundColor Red
+    }
+
     Schritt "Baue $Version"
     Nativ { docker build -f docker/Dockerfile --build-arg "LPD_VERSION=$Version" -t "lpd-turniersoftware:$Version" . }
 

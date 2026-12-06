@@ -9,6 +9,7 @@ import { TabletPairing } from './tablet/TabletPairing.tsx'
 import { LeinwandView } from './LeinwandView.tsx'
 import { ReportView } from './ReportView.tsx'
 import { keepTabletFullscreen } from './tablet/fullscreen.ts'
+import { installAppKeyHeader, lpdApp } from './tablet/lpdApp.ts'
 import { useCurrentEvent } from './currentEvent.ts'
 import { WaitingScreen } from './WaitingScreen.tsx'
 
@@ -140,7 +141,10 @@ function Root() {
 
 // P1-34: nur die Tablet-Ansicht (?tablet=…) hält sich selbst im Vollbild –
 // Turnierleitung, Leinwand und Board-Monitor bleiben unberührt.
-if (tabletEventId) keepTabletFullscreen()
+// P1-35: In der App „LPD Turnier“ macht die App selbst Vollbild (ohne Chrome-Hinweis)
+// und schickt den App-Schlüssel mit (E-42).
+if (tabletEventId && !lpdApp()) keepTabletFullscreen()
+installAppKeyHeader()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -92,3 +92,53 @@ In der Datei stecken Einstellungen, Turnier, Spieler, Teams, Boards, Leinwand-Ei
 
 Ist der Ordner nicht erreichbar (Drive läuft nicht), steht dort ein Hinweis. Die Turnierleitung läuft trotzdem normal.
 
+## Backup auf den USB-Stick (P1-08, E-11, E-44, E-54)
+
+Die Software sichert nach jeder Änderung, höchstens alle 30 Sekunden, in `C:\LPD\daten-v2\backup` und behält dort die letzten 10 Stände. Der **Backup-Helfer** kopiert sie zusammen mit Logos und Welcome-Videos alle 5 Sekunden auf den Stick:
+
+```
+L:\LPD-Backup\<Rechnername>\darts-JJJJMMTT-HHMMSS.db   (die letzten 10)
+L:\LPD-Backup\<Rechnername>\uploads\…
+```
+
+Jeder Laptop schreibt in seinen eigenen Ordner. Startet der Ersatzlaptop mit dem Stick, überschreibt er nichts vom Event-Laptop.
+
+### Einmalig pro Laptop: Stick als `L:` (E-11)
+
+1. Stick einstecken.
+2. Rechtsklick auf Start und **Datenträgerverwaltung** öffnen.
+3. Rechtsklick auf den Stick, dann **„Laufwerkbuchstaben und -pfade ändern …“**, dann **Ändern**, dann **L** wählen.
+4. Windows merkt sich das für diesen Stick. Das wird auf jedem Laptop einmal gemacht, mit jedem Stick.
+
+### Einmalig pro Laptop: Backup-Helfer automatisch starten
+
+In einer PowerShell den Ordner der v2 einsetzen und ausführen:
+
+```powershell
+schtasks /Create /TN "LPD Backup-Helfer" /SC ONLOGON /RL LIMITED /F /TR "powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File <v2-Ordner>\scripts\backup-stick.ps1"
+```
+
+Ab der nächsten Anmeldung läuft er unsichtbar im Hintergrund. Sofort starten:
+
+```powershell
+schtasks /Run /TN "LPD Backup-Helfer"
+```
+
+### Am Event
+
+Oben in der Seitenleiste der Turnierleitung steht der Backup-Stand:
+
+- **Grün:** „Backup 21:43 · Stick L:“, alles gut.
+- **Rot:** „Backup fehlt“ mit Grund, zum Beispiel „Stick L: fehlt“ oder „Backup-Helfer läuft nicht“. Dann Stick prüfen bzw. den Helfer starten (`schtasks /Run …`).
+
+### Event-Laptop fällt aus: Backup laden (E-44)
+
+Es ist nie mehr als ein Laptop gleichzeitig an (E-27).
+
+1. Event-Laptop aus. Stick in den Ersatzlaptop stecken und den Ersatzlaptop starten. Er ist gleich eingerichtet: feste IP, gleiche v2-Version.
+2. Turnierleitung öffnen. Ganz unten in der Eventliste steht **„Backup vom Stick“** mit dem Stand des Event-Laptops (Rechnername, Uhrzeit).
+3. **„Backup laden“** klicken und bestätigen.
+   - Alle Daten des Ersatzlaptops werden durch den Stand vom Stick ersetzt: Events, Spiele, Logos, Videos und Tablet-Zuordnungen.
+   - Nach etwa 10 Sekunden steht dort „Backup geladen“.
+4. Die Tablets verbinden sich von selbst neu und spielen weiter.
+

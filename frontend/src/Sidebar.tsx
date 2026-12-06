@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import logo from './assets/logo-full-transparent.svg'
+import { BackupBadge } from './BackupPanel'
 import { BORDER, FONT_DISPLAY, FONT_SIZE_NAV, SURFACE, SURFACE_2, TEXT_FAINT, TEXT_MUTED } from './theme'
 
 export interface SidebarNavItem {
@@ -53,6 +54,9 @@ export function Sidebar({
           v2
         </span>
       </div>
+
+      {/* P1-08: Backup-Stand auf jeder Seite der Turnierleitung. */}
+      <BackupBadge />
 
       {activeEventCard && (
         <div style={{ background: SURFACE_2, border: `1px solid ${BORDER}`, borderRadius: '0.6rem', padding: '0.6rem 0.7rem' }}>

@@ -6,6 +6,7 @@ import { api, getToken, UnauthorizedError, type EventSummary } from './api'
 import { ConfirmDeleteButton } from './ConfirmDeleteButton'
 import { EventForm } from './EventForm'
 import { EventFolderPanel } from './EventFolderPanel'
+import { BackupRestorePanel } from './BackupPanel'
 import { EventDetailView, type Section } from './EventDetailView'
 import { LoginForm } from './LoginForm'
 import { ScreenLock } from './ScreenLock'
@@ -491,6 +492,10 @@ function AppContent() {
             </section>
           </div>
         )}
+        {/* P1-08: Ersatzlaptop – Stand des Event-Laptops vom Stick laden. */}
+        <div style={{ marginTop: '1.1rem' }}>
+          <BackupRestorePanel onRestored={reload} />
+        </div>
       </main>
     </div>
   )

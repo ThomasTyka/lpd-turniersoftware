@@ -519,6 +519,18 @@ export interface ImportPlayersResult {
   teamsInEvent: number
 }
 
+/** P1-08: Backup-Stand (GET /api/backup). */
+export interface BackupStatus {
+  lastSnapshotAt: string | null
+  stickOk: boolean
+  message: string | null
+  drive: string | null
+  computer: string | null
+  lastCopyAt: string | null
+  available: { computer: string; file: string; at: string; size: number }[]
+  restore: { state: 'idle' | 'waiting' | 'done' | 'error'; at: string | null; message: string | null }
+}
+
 /** P1-06: Das Event aus der Datei gibt es auf diesem Laptop schon. */
 export class PackageConflictError extends Error {
   eventId: string
@@ -740,6 +752,19 @@ export const api = {
       throw new Error(typeof message === 'string' ? message : `Laden fehlgeschlagen (${response.status})`)
     }
     return (await response.json()) as { eventId: string; name: string; stand: string | null; replaced: boolean }
+  },
+  getBackupStatus: () => request<BackupStatus>('/api/backup'),
+  restoreBackup: async (computer: string, file: string) => {
+    const token = getToken()
+    const response = await fetch(`${API_BASE_URL}/api/backup/restore`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ computer, file }),
+    })
+    if (!response.ok) {
+      const message = await response.json().catch(() => null)
+      throw new Error(typeof message === 'string' ? message : `Backup laden fehlgeschlagen (${response.status})`)
+    }
   },
   getCurrentEventId: async () => {
     const response = await fetch(`${API_BASE_URL}/api/events/current`)

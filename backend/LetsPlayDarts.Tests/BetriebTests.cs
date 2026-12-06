@@ -3,10 +3,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using LetsPlayDarts.Api.Backup;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsPlayDarts.Tests;
 
-/// <summary>Betriebsteil: P1-04 Umschalten mit Rückfrage (E-52); P1-05/06 Event-Datei exportieren und laden (E-12).</summary>
+/// <summary>Betriebsteil: P1-04 Umschalten mit Rückfrage (E-52); P1-05/06 Event-Datei (E-12); P1-08 Backup und Backup laden.</summary>
 public class BetriebTests(TestApp app) : IClassFixture<TestApp>
 {
     private HttpClient Regie()
@@ -142,5 +144,76 @@ public class BetriebTests(TestApp app) : IClassFixture<TestApp>
 
         // Keine Event-Datei → verständliche Ablehnung.
         Assert.Equal(HttpStatusCode.BadRequest, (await ImportAsync(Encoding.UTF8.GetBytes("kein zip"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Backup_sichert_behaelt_zehn_und_laedt_einen_Stand_zurueck()
+    {
+        var store = app.Services.GetRequiredService<BackupStore>();
+        var before = await CreateEventAsync("Vor der Sicherung");
+
+        // Alte Stände (künstlich) – nach der nächsten Sicherung bleiben nur 10.
+        Directory.CreateDirectory(store.BackupDir);
+        for (var i = 0; i < 12; i++)
+            File.WriteAllText(Path.Combine(store.BackupDir, $"darts-2020010{i % 10}-0000{i:00}.db"), "alt");
+        Assert.True(store.SnapshotIfChanged(force: true));
+        Assert.Equal(10, store.Snapshots().Count());
+        var snapshot = store.Snapshots().First();
+        Assert.NotNull(store.LastSnapshotAt);
+        Assert.False(store.SnapshotIfChanged()); // nichts geändert → kein neuer Stand
+
+        // Danach geändert – „Backup laden“ stellt den gesicherten Stand her.
+        var after = await CreateEventAsync("Nach der Sicherung");
+        File.Copy(snapshot.FullName, Path.Combine(store.BackupDir, BackupStore.RestoreFile));
+        Assert.True(await store.RestoreIfReadyAsync(app.Services, CancellationToken.None));
+        Assert.Equal("done", store.Restore.State);
+        Assert.False(File.Exists(Path.Combine(store.BackupDir, BackupStore.RestoreFile)));
+        var ids = (await Regie().GetFromJsonAsync<JsonElement>("/api/events")).EnumerateArray().Select(e => e.GetProperty("id").GetGuid()).ToList();
+        Assert.Contains(before, ids);
+        Assert.DoesNotContain(after, ids);
+
+        // Beschädigter Stand wird abgelehnt, die Daten bleiben.
+        File.WriteAllText(Path.Combine(store.BackupDir, BackupStore.RestoreFile), "kaputt");
+        Assert.True(await store.RestoreIfReadyAsync(app.Services, CancellationToken.None));
+        Assert.Equal("error", store.Restore.State);
+        Assert.Contains(before, (await Regie().GetFromJsonAsync<JsonElement>("/api/events")).EnumerateArray().Select(e => e.GetProperty("id").GetGuid()));
+    }
+
+    [Fact]
+    public async Task Backup_Stand_und_Auftrag_an_den_Stick_Helfer()
+    {
+        var store = app.Services.GetRequiredService<BackupStore>();
+        await CreateEventAsync("Backup-Status");
+        store.SnapshotIfChanged(force: true);
+
+        // Ohne Helfer: rot.
+        File.Delete(Path.Combine(store.BackupDir, BackupStore.StickStatusFile));
+        var status = await Regie().GetFromJsonAsync<JsonElement>("/api/backup");
+        Assert.False(status.GetProperty("stickOk").GetBoolean());
+
+        // Helfer meldet: Stick steckt, neuester Stand kopiert, Stand eines anderen Laptops vorhanden.
+        var now = DateTime.UtcNow;
+        File.WriteAllText(Path.Combine(store.BackupDir, BackupStore.StickStatusFile), JsonSerializer.Serialize(new
+        {
+            state = "ok", at = now, lastCopyAt = now.AddSeconds(1), drive = "L:", computer = "ERSATZ", message = "Backup auf Stick L:",
+            available = new[] { new { computer = "EVENT-1", file = "darts-20261206-214300.db", at = now.AddMinutes(-1), size = 4096 } },
+        }));
+        status = await Regie().GetFromJsonAsync<JsonElement>("/api/backup");
+        Assert.True(status.GetProperty("stickOk").GetBoolean());
+        Assert.Equal("EVENT-1", status.GetProperty("available")[0].GetProperty("computer").GetString());
+
+        // Helfer zu lange still → rot.
+        File.WriteAllText(Path.Combine(store.BackupDir, BackupStore.StickStatusFile), JsonSerializer.Serialize(new { state = "ok", at = now.AddMinutes(-5), lastCopyAt = now }));
+        Assert.False((await Regie().GetFromJsonAsync<JsonElement>("/api/backup")).GetProperty("stickOk").GetBoolean());
+
+        // Backup laden: nur Stände, die der Helfer gemeldet hat.
+        File.WriteAllText(Path.Combine(store.BackupDir, BackupStore.StickStatusFile), JsonSerializer.Serialize(new
+        {
+            state = "ok", at = now, available = new[] { new { computer = "EVENT-1", file = "darts-20261206-214300.db", at = now, size = 4096 } },
+        }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Regie().PostAsJsonAsync("/api/backup/restore", new { computer = "EVENT-1", file = "gibt-es-nicht.db" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await Regie().PostAsJsonAsync("/api/backup/restore", new { computer = "EVENT-1", file = "darts-20261206-214300.db" })).StatusCode);
+        Assert.True(File.Exists(Path.Combine(store.BackupDir, BackupStore.RestoreRequestFile)));
+        Assert.Equal("waiting", (await Regie().GetFromJsonAsync<JsonElement>("/api/backup")).GetProperty("restore").GetProperty("state").GetString());
     }
 }

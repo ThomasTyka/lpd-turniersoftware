@@ -62,6 +62,9 @@ builder.Services.AddSignalR().AddJsonProtocol(options =>
 builder.Services.AddSingleton<IDeviceOnlineTracker, DeviceOnlineTracker>();
 builder.Services.AddSingleton<IUnassignedDeviceTracker, UnassignedDeviceTracker>();
 builder.Services.AddHostedService<AutoCloseService>();
+// P1-08: Sicherung nach Änderungen (Stick-Kopie macht scripts/backup-stick.ps1).
+builder.Services.AddSingleton(sp => LetsPlayDarts.Api.Backup.BackupStore.FromConfiguration(sp.GetRequiredService<IConfiguration>()));
+builder.Services.AddHostedService<LetsPlayDarts.Api.Backup.BackupService>();
 
 var app = builder.Build();
 
@@ -112,6 +115,7 @@ app.MapTickerEndpoints();
 app.MapReportEndpoints();
 app.MapRecordEndpoints();
 app.MapPackageEndpoints();
+app.MapBackupEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 
 if (Directory.Exists(frontendDistPath))

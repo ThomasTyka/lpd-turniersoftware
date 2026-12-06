@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using LetsPlayDarts.Domain.Entities;
 using LetsPlayDarts.Domain.Enums;
 using LetsPlayDarts.Domain.ValueObjects;
@@ -37,6 +37,9 @@ public sealed class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("Auth:PasswordHash", "1.AAAA.AAAA");
         builder.UseSetting("Auth:JwtSigningKey", Convert.ToBase64String(_signingKey));
         builder.UseSetting("Storage:UploadRoot", Path.Combine(Path.GetTempPath(), $"lpd-test-uploads-{Guid.NewGuid():N}"));
+        // P1-08: Sicherung im Test von Hand (BetriebTests), eigener Ordner je Testklasse.
+        builder.UseSetting("Backup:Enabled", "false");
+        builder.UseSetting("Backup:Directory", Path.Combine(Path.GetTempPath(), $"lpd-test-backup-{Guid.NewGuid():N}"));
     }
 
     /// <summary>Legt Event, Board, Spieler, Turnier, gekoppeltes Tablet und ein laufendes Highscore-Spiel an.</summary>

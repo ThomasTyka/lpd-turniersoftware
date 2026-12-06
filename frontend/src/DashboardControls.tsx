@@ -12,6 +12,7 @@ import {
   type Ticker,
 } from './api'
 import { openReport } from './KoPanel'
+import { useServerOrigin } from './QrCode'
 import { fillCountdown } from './tablet/Ticker'
 import { DANGER, TEXT_FAINT, TEXT_MUTED, buttonStyle, panelHeadStyle, panelStyle, sectionHeadingStyle } from './theme'
 
@@ -247,6 +248,8 @@ const VIEW_LABELS: Record<LeinwandView, string> = { welcome: 'Welcome', leaderbo
 export function LeinwandControls({ eventId }: { eventId: string }) {
   const [values, setValues] = useState<LeinwandStartValues | null>(null)
   const [view, setView] = useState<LeinwandView>('welcome')
+  // LAN-Adresse des Laptops (am Laptop selbst läuft die Turnierleitung auf localhost).
+  const serverOrigin = useServerOrigin() ?? window.location.origin
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -299,6 +302,13 @@ export function LeinwandControls({ eventId }: { eventId: string }) {
           Leinwand öffnen ↗
         </a>
       </div>
+      {/* P1-11: feste Adresse für den Mini-PC – folgt immer dem aktiven Event. */}
+      <p style={{ margin: 0, padding: '0.7rem 1.1rem 0', fontSize: '0.78rem', color: TEXT_MUTED }}>
+        Feste Adresse für den Leinwand-PC (folgt immer dem aktiven Event):{' '}
+        <code data-testid="leinwand-current-url" style={{ color: 'inherit', userSelect: 'all' }}>
+          {serverOrigin}/?leinwand=current
+        </code>
+      </p>
       {values && (
         <div style={{ padding: '0.9rem 1.1rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>

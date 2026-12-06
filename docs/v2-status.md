@@ -56,7 +56,7 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | P1-08 | offen | – (E-11, Laufwerk `L:`) |
 | P1-09 | erledigt | Mit E-18 umgesetzt: Neuverbinden ohne Zeitlimit für alle Geräte (`frontend/src/realtime.ts`), Boardnummer bleibt. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
 | P1-10 | erledigt | Mit E-17 umgesetzt: Warteschlange mit Wurf-Kennung, offline korrekt weiterrücken, Hinweis „Offline – N Würfe warten“, abgelehnte Würfe mit „Erneut senden / Verwerfen“. abgenommen 01.12.2026 (Handtest T1, Autotest Büro-PC, WLAN-Test 5 min mit echtem Tablet). |
-| P1-11 | offen | „Kein aktives Event – wartet…“ für `?tablet=current` / `?boardmonitor=current`, Abfrage alle 10 s. |
+| P1-11 | erledigt | 06.12. (E-53): Wartebildschirm „Gleich geht's los …“ (kein Event aktiv) bzw. „Gleich fliegen die Pfeile …“ (Laptop nicht erreichbar) für `?tablet=current`, `?boardmonitor=current` und neu `?leinwand=current`; Abfrage alle 5 s ohne Zeitlimit, Umschalten/Deaktivieren wirkt spätestens nach 5 s. Im Browser geprüft (Event deaktiviert, Container gestoppt, wieder gestartet). |
 | P1-12 | abweichend | Entfällt laut E-32 (keine Kundenfarben; Logo wird bei jedem Neuverbinden neu geladen). |
 | P1-13 | in Arbeit | Logos, Lottie und seit Schritt 1 Barlow lokal; Videos fehlen (Schritt 3), Vorladen auf den Sticks: Stufe 2. |
 | P1-14 | offen | Neu 28.11.: v1/v2 getrennt (Ordner, Docker-Daten), beide Port 8080, immer nur eine aktiv. |

@@ -3,13 +3,14 @@ import { createRoot } from 'react-dom/client'
 import './design/tokens.css'
 import './index.css'
 import App from './App.tsx'
-import { api } from './api.ts'
 import { GreenscreenView, LiveGameView } from './LiveGameView.tsx'
 import { DevicePairing } from './DevicePairing.tsx'
 import { TabletPairing } from './tablet/TabletPairing.tsx'
 import { LeinwandView } from './LeinwandView.tsx'
 import { ReportView } from './ReportView.tsx'
 import { keepTabletFullscreen } from './tablet/fullscreen.ts'
+import { useCurrentEvent } from './currentEvent.ts'
+import { WaitingScreen } from './WaitingScreen.tsx'
 
 const params = new URLSearchParams(window.location.search)
 const monitorGameId = params.get('monitor')
@@ -99,110 +100,29 @@ function BoardMonitor({ eventId }: { eventId: string }) {
 }
 
 /**
- * Resolves `?boardmonitor=current` to whichever event is Active
- * (GET /api/events/current) - lets a Board-Monitor use one fixed URL
- * across events instead of its homepage/bookmark needing to be re-typed
- * on the device (no keyboard, no camera) every time a new event starts.
- * Polls until an Active event exists, so a stick already booted before
- * the Regie activates today's event still picks it up on its own.
+ * `?boardmonitor=current`, `?tablet=current` und `?leinwand=current` folgen
+ * dem aktiven Event (GET /api/events/current, alle 5 s, ohne Zeitlimit) –
+ * die Geräte werden einmal eingerichtet und nie wieder umgestellt. Ohne
+ * aktives Event oder ohne Verbindung zur Turnierleitung zeigen sie den
+ * Wartebildschirm (P1-11). Wechselt das aktive Event, baut der key die
+ * Ansicht neu auf (Kopplung/Zuweisung hängen am Event).
  */
 function CurrentEventBoardMonitor() {
-  const [eventId, setEventId] = useState<string | null | undefined>(undefined)
-
-  useEffect(() => {
-    let cancelled = false
-    const check = () => {
-      api
-        .getCurrentEventId()
-        .then((id) => {
-          if (!cancelled) setEventId(id)
-        })
-        // Offline: just keep waiting, the next 10 s tick asks again.
-        .catch(() => {})
-    }
-    check()
-    const interval = setInterval(check, 10000)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-    }
-  }, [])
-
-  // Keyed on eventId - DevicePairing derives clientDeviceId and pairing
-  // state once at mount (localStorage key includes eventId), so a mere
-  // prop change wouldn't re-initialize either when the Active event
-  // switches. The key forces a full remount instead, landing back on a
-  // fresh "Warte auf Zuweisung" for whichever event is active now.
-  if (eventId) return <BoardMonitor key={eventId} eventId={eventId} />
-
-  return (
-    <main
-      style={{
-        minHeight: '100vh',
-        boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
-        background: '#050608',
-        color: '#f4c52d',
-        fontFamily: 'var(--lpd-font)',
-        textAlign: 'center',
-      }}
-    >
-      <p>{eventId === undefined ? 'Lädt…' : 'Kein aktives Event - wartet…'}</p>
-    </main>
-  )
+  const current = useCurrentEvent()
+  if (current.eventId) return <BoardMonitor key={current.eventId} eventId={current.eventId} />
+  return <WaitingScreen state={current} device="Board-Monitor" />
 }
 
-/**
- * Resolves `?tablet=current` to whichever event is Active, same reasoning
- * as CurrentEventBoardMonitor - the Tablet asks for its board number in
- * whichever event is active (P1-31, tablet/TabletPairing.tsx), so its home
- * screen/app only needs to be set up once, ever, per device.
- */
 function CurrentEventTabletPairing() {
-  const [eventId, setEventId] = useState<string | null | undefined>(undefined)
+  const current = useCurrentEvent()
+  if (current.eventId) return <TabletPairing key={current.eventId} eventId={current.eventId} />
+  return <WaitingScreen state={current} device="Tablet" />
+}
 
-  useEffect(() => {
-    let cancelled = false
-    const check = () => {
-      api
-        .getCurrentEventId()
-        .then((id) => {
-          if (!cancelled) setEventId(id)
-        })
-        // Offline: just keep waiting, the next 10 s tick asks again.
-        .catch(() => {})
-    }
-    check()
-    const interval = setInterval(check, 10000)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-    }
-  }, [])
-
-  if (eventId) return <TabletPairing key={eventId} eventId={eventId} />
-
-  return (
-    <main
-      style={{
-        minHeight: '100vh',
-        boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
-        background: '#050608',
-        color: '#f4c52d',
-        fontFamily: 'var(--lpd-font)',
-        textAlign: 'center',
-      }}
-    >
-      <p>{eventId === undefined ? 'Lädt…' : 'Kein aktives Event - wartet…'}</p>
-    </main>
-  )
+function CurrentEventLeinwand() {
+  const current = useCurrentEvent()
+  if (current.eventId) return <LeinwandView key={current.eventId} eventId={current.eventId} />
+  return <WaitingScreen state={current} device="Leinwand" />
 }
 
 function Root() {
@@ -212,6 +132,7 @@ function Root() {
   if (tabletEventId) return <TabletPairing eventId={tabletEventId} />
   if (boardMonitorEventId === 'current') return <CurrentEventBoardMonitor />
   if (boardMonitorEventId) return <BoardMonitor eventId={boardMonitorEventId} />
+  if (leinwandEventId === 'current') return <CurrentEventLeinwand />
   if (leinwandEventId) return <LeinwandView eventId={leinwandEventId} />
   if (reportEventId) return <ReportView eventId={reportEventId} />
   return <App />

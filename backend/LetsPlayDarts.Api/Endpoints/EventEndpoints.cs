@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using LetsPlayDarts.Api.Realtime;
 using LetsPlayDarts.Domain;
 using LetsPlayDarts.Domain.Entities;
@@ -541,27 +541,30 @@ public static class EventEndpoints
                     eventEntity.LogoStyle));
         });
 
-        // Free status jump to any value at any time, mirroring the old
-        // system's updateEvent(id, {status}) - a plain field write, no
-        // server-side validation. Replaces the former guarded
-        // activate/archive/unarchive endpoints.
+        // Status frei wählbar (wie im alten System), mit einer Ausnahme
+        // (P1-04, E-52): Pro Laptop genau ein aktives Event. Ist schon ein
+        // anderes aktiv, schaltet der Server nur mit ConfirmSwitch um
+        // (Rückfrage in der Turnierleitung) und legt das bisher aktive
+        // Event ins Archiv. Ohne Bestätigung: 409 mit dem aktiven Event.
         events.MapPut("/{id:guid}/status", async (Guid id, SetEventStatusRequest request, DartsDbContext db) =>
         {
             var eventEntity = await db.Events.FindAsync(id);
             if (eventEntity is null)
                 return Results.NotFound();
 
-            // Only one event can be Active at a time - GET /api/events/current
-            // (the ?boardmonitor=current source of truth) picks whichever one
-            // is, so activating a second event without deactivating the first
-            // would leave that resolution ambiguous.
             if (request.Status == EventStatus.Active)
             {
                 var othersActive = await db.Events
                     .Where(e => e.Id != id && e.Status == EventStatus.Active)
                     .ToListAsync();
+                if (othersActive.Count > 0 && !request.ConfirmSwitch)
+                {
+                    var active = othersActive[0];
+                    return Results.Conflict(new ActiveEventConflictDto(
+                        $"„{active.Name}“ ist gerade aktiv. Umschalten nur mit Bestätigung.", active.Id, active.Name));
+                }
                 foreach (var other in othersActive)
-                    other.SetStatus(EventStatus.Draft);
+                    other.SetStatus(EventStatus.Archived);
             }
 
             eventEntity.SetStatus(request.Status);
@@ -575,9 +578,8 @@ public static class EventEndpoints
         // (the actual per-board assignment already happens from the Regie,
         // see the /devices/unassigned + /assign endpoints - this closes
         // the remaining "wrong eventId baked into the URL" friction).
-        // Nothing enforces only one Active event at a time (see the status
-        // endpoint above), so ties resolve to whichever has the latest
-        // EventDate - "today's" event.
+        // The status endpoint above keeps exactly one event Active (P1-04);
+        // should older data still hold several, the latest EventDate wins.
         app.MapGet("/api/events/current", async (DartsDbContext db) =>
         {
             var current = await db.Events
@@ -607,7 +609,10 @@ public static class EventEndpoints
     }
 }
 
-public record SetEventStatusRequest(EventStatus Status);
+/// <param name="ConfirmSwitch">Rückfrage bestätigt: anderes aktives Event ins Archiv legen (P1-04).</param>
+public record SetEventStatusRequest(EventStatus Status, bool ConfirmSwitch = false);
+
+public record ActiveEventConflictDto(string Message, Guid ActiveEventId, string ActiveEventName);
 
 public record CreateEventRequest(string Name, string CustomerName, DateTime EventDate, string Location, int? PlannedBoardCount = null, string? Note = null);
 

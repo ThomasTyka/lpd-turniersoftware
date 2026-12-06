@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useEventStatusChange } from './ActivateEventDialog'
 import {
   api,
   type Board,
@@ -52,7 +53,7 @@ import {
 } from './theme'
 
 const STATUS_LABELS: Record<string, string> = {
-  Draft: 'Inaktiv',
+  Draft: 'In Vorbereitung',
   Active: 'Aktiv',
   Archived: 'Archiviert',
 }
@@ -221,10 +222,12 @@ function EventEditForm({ event, onSaved, onCancel }: { event: EventDetail; onSav
  * springbar - wie im alten System (dortiges "Status ändern"-Untermenü,
  * das direkt updateEvent(id, {status}) ohne Validierung aufrief). Ersetzt
  * die frühere Lösung mit geführten Aktivieren/Archivieren/Entarchivieren-
- * Buttons.
+ * Buttons. Aktivieren bei schon aktivem Event nur nach Rückfrage (P1-04).
  */
-function EventStatusControls({ eventId, status, onChanged }: { eventId: string; status: string; onChanged: () => void }) {
+function EventStatusControls({ eventId, eventName, status, onChanged }: { eventId: string; eventName: string; status: string; onChanged: () => void }) {
   const [value, setValue] = useState(status)
+  // P1-04: Umschalten auf ein anderes aktives Event nur nach Rückfrage.
+  const statusChange = useEventStatusChange(onChanged)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -232,8 +235,7 @@ function EventStatusControls({ eventId, status, onChanged }: { eventId: string; 
     setSaving(true)
     setError(null)
     try {
-      await api.setEventStatus(eventId, value)
-      onChanged()
+      await statusChange.change(eventId, eventName, value)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -264,6 +266,7 @@ function EventStatusControls({ eventId, status, onChanged }: { eventId: string; 
           {saving ? 'Wird gespeichert…' : 'Speichern'}
         </button>
       </label>
+      {statusChange.dialog}
     </div>
   )
 }
@@ -618,7 +621,7 @@ export function EventDetailView({
               )}
 
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: `1px solid ${BORDER}`, paddingTop: '1.1rem' }}>
-                <EventStatusControls eventId={event.id} status={event.status} onChanged={reload} />
+                <EventStatusControls eventId={event.id} eventName={event.name} status={event.status} onChanged={reload} />
                 <div style={{ marginLeft: 'auto' }}>
                   <ConfirmDeleteButton label="Event löschen" size="sm" onConfirm={() => api.deleteEvent(eventId).then(onBack)} />
                 </div>

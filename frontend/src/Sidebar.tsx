@@ -57,7 +57,7 @@ export function Sidebar({
       {activeEventCard && (
         <div style={{ background: SURFACE_2, border: `1px solid ${BORDER}`, borderRadius: '0.6rem', padding: '0.6rem 0.7rem' }}>
           <p style={{ margin: '0 0 0.2rem', fontSize: '0.62rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: TEXT_FAINT }}>
-            Aktives event
+            Geöffnetes Event
           </p>
           <p style={{ margin: '0 0 0.1rem', fontSize: '0.85rem', fontWeight: 600 }}>{activeEventCard.name}</p>
           <p style={{ margin: 0, fontSize: '0.75rem', color: TEXT_MUTED }}>{activeEventCard.customerName}</p>

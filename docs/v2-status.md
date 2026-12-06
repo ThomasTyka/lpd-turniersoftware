@@ -49,7 +49,7 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | P1-01 | erledigt | `docs/v2-ist-stand.md` erstellt 15.11.2026; von Thomas am 01.12.2026 als erledigt bestätigt. |
 | P1-02 | teilweise | 06.12.: Daten liegen im festen Ordner `C:\LPD\daten-v2` (Docker-Projekt `lpd-v2`, `restart: unless-stopped`); Umzug aus dem alten Volume mit `scripts\daten-umziehen.ps1` (Anleitung `docs/anleitung-betrieb.md`). Testumgebung 8081 umgezogen nach `C:\LPD\daten-v2-test`, Lasttest 20 Boards parallel ohne Fehler, Datenbank-Prüfung ok. Offen: Autostart von Docker Desktop in der Anleitung (P1-03/P1-18). |
 | P1-03 | offen | Port 8080 im Code; Doku nennt 5289/5173; Firewall/feste IP nicht dokumentiert. |
-| P1-04 | offen | Nur ein aktives Event, andere werden ohne Rückfrage deaktiviert; Status „Archiviert“ vorhanden. |
+| P1-04 | erledigt | 06.12. (E-52): Aktivieren bei schon aktivem Event nur mit Rückfrage (Eventliste und Event-Ansicht; Server lehnt ohne Bestätigung mit 409 ab), bisher aktives Event kommt ins Archiv. Eventliste in Aktives Event / In Vorbereitung / Archiv. Test `BetriebTests`. |
 | P1-05 | offen | – (E-12) |
 | P1-06 | offen | – |
 | P1-07 | abweichend | Geändert 06.12.2026 (Thomas, E-51): kein automatisches Hochladen (am Event kein Internet). Kunden-PDF vor Ort lokal speichern oder später abrufen; jedes Event bleibt mit allen Daten auf dem Laptop und im Backup. |

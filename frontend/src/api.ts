@@ -517,6 +517,17 @@ export interface ImportPlayersResult {
   teamsInEvent: number
 }
 
+/** P1-04: Aktivieren abgelehnt, weil schon ein anderes Event aktiv ist. */
+export class ActiveEventConflictError extends Error {
+  activeEventId: string
+  activeEventName: string
+  constructor(activeEventId: string, activeEventName: string) {
+    super(`„${activeEventName}“ ist gerade aktiv.`)
+    this.activeEventId = activeEventId
+    this.activeEventName = activeEventName
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken()
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -689,8 +700,28 @@ export const api = {
     if (!response.ok) throw new Error(`API returned ${response.status}`)
     return (await response.json()) as EventBranding
   },
-  setEventStatus: (eventId: string, status: string) =>
-    request<EventSummary>(`/api/events/${eventId}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+  /**
+   * P1-04: Ist schon ein anderes Event aktiv, lehnt der Server das Aktivieren
+   * ohne `confirmSwitch` ab (→ ActiveEventConflictError mit dem Namen).
+   */
+  setEventStatus: async (eventId: string, status: string, confirmSwitch = false) => {
+    const token = getToken()
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ status, confirmSwitch }),
+    })
+    if (response.status === 401) {
+      clearToken()
+      throw new UnauthorizedError('Nicht angemeldet')
+    }
+    if (response.status === 409) {
+      const body = (await response.json()) as { activeEventId: string; activeEventName: string }
+      throw new ActiveEventConflictError(body.activeEventId, body.activeEventName)
+    }
+    if (!response.ok) throw new Error(`API returned ${response.status}`)
+    return (await response.json()) as EventSummary
+  },
   createTournament: (
     eventId: string,
     body: {

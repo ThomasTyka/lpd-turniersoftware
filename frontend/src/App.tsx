@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import logo from './assets/logo-full-transparent.svg'
+import { useEventStatusChange } from './ActivateEventDialog'
 import { api, getToken, UnauthorizedError, type EventSummary } from './api'
 import { ConfirmDeleteButton } from './ConfirmDeleteButton'
 import { EventForm } from './EventForm'
@@ -32,7 +33,7 @@ import {
 } from './theme'
 
 const EVENT_STATUS_LABELS: Record<string, string> = {
-  Draft: 'Inaktiv',
+  Draft: 'In Vorbereitung',
   Active: 'Aktiv',
   Archived: 'Archiviert',
 }
@@ -53,7 +54,7 @@ const menuItemStyle: React.CSSProperties = {
  * "Einstellungen"-Dropdown pro Event-Zeile - wie im alten System
  * (event-actions.tsx: Icon-Trigger, Ansehen/Bearbeiten/Löschen/Status
  * ändern als Untermenü mit direktem Klick, keine Bestätigung außer beim
- * Löschen). "Status ändern" klappt hier inline statt als eigenes Flyout
+ * Löschen; Aktivieren bei schon aktivem Event fragt nach, P1-04). "Status ändern" klappt hier inline statt als eigenes Flyout
  * auf, funktional aber gleich: drei direkt klickbare Status-Optionen.
  */
 function EventActionsMenu({
@@ -96,11 +97,12 @@ function EventActionsMenu({
     setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right })
   }, [open])
 
+  // P1-04: Umschalten auf ein anderes aktives Event nur nach Rückfrage.
+  const statusChange = useEventStatusChange(onChanged)
   const setStatus = async (status: string) => {
-    await api.setEventStatus(event.id, status)
     setOpen(false)
     setStatusSubmenu(false)
-    onChanged()
+    await statusChange.change(event.id, event.name, status)
   }
 
   const menuButtonHover = (bg: string) => ({
@@ -197,6 +199,7 @@ function EventActionsMenu({
           </div>,
           document.body,
         )}
+      {statusChange.dialog}
     </div>
   )
 }
@@ -236,6 +239,7 @@ function AppContent() {
   const [creatingEvent, setCreatingEvent] = useState(false)
   const [sortKey, setSortKey] = useState<EventSortKey | null>('date')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [archiveOpen, setArchiveOpen] = useState(false)
 
   const handleSort = (key: EventSortKey) => {
     if (sortKey === key) {
@@ -315,6 +319,56 @@ function AppContent() {
     )
   }
 
+  const activeEvents = sortedEvents.filter((e) => e.status === 'Active')
+  const draftEvents = sortedEvents.filter((e) => e.status === 'Draft')
+  const archivedEvents = sortedEvents.filter((e) => e.status === 'Archived')
+
+  const renderTable = (list: EventSummary[]) => (
+    <table style={tableStyle()}>
+      <thead>
+        <tr>
+          <SortableTh label="Name" sortKeyValue="name" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+          <SortableTh label="Datum" sortKeyValue="date" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+          <SortableTh label="Standort" sortKeyValue="location" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+          <SortableTh label="Firma" sortKeyValue="company" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+          <SortableTh label="Status" sortKeyValue="status" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+          <th style={thStyle()}>Einstellungen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((event) => (
+          <tr
+            key={event.id}
+            onClick={() => setSelectedEventId(event.id)}
+            style={{ cursor: 'pointer' }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = SURFACE_2)}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+          >
+            <td style={{ ...tdStyle(), fontWeight: 600 }}>{event.name}</td>
+            <td style={{ ...tdStyle(), color: TEXT_MUTED }}>{new Date(event.eventDate).toLocaleDateString('de-DE')}</td>
+            <td style={{ ...tdStyle(), color: TEXT_FAINT }}>{event.location}</td>
+            <td style={{ ...tdStyle(), color: TEXT_MUTED }}>{event.customerName}</td>
+            <td style={tdStyle()}>
+              <span style={pillStyle(event.status === 'Active' ? 'on' : event.status === 'Draft' ? 'warn' : 'off')}>
+                {EVENT_STATUS_LABELS[event.status] ?? event.status}
+              </span>
+            </td>
+            <td style={tdStyle()}>
+              <EventActionsMenu
+                event={event}
+                onOpen={(section) => {
+                  setSelectedEventId(event.id)
+                  setSelectedEventSection(section)
+                }}
+                onChanged={reload}
+              />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+
   const doLogout = () => {
     api.logout()
     setLoggedIn(false)
@@ -375,58 +429,58 @@ function AppContent() {
           </p>
         )}
 
-        <div style={panelStyle()}>
-          <div style={panelHeadStyle()}>
-            <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600 }}>Alle Events</h2>
-            <span style={{ fontSize: '0.75rem', color: TEXT_FAINT }}>{events.length} gesamt</span>
+        {!error && events.length === 0 && (
+          <div style={panelStyle()}>
+            <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0.9rem 1.1rem', margin: 0 }}>Keine Events vorhanden.</p>
           </div>
-          {!error && events.length === 0 && <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0 1.1rem 0.9rem' }}>Keine Events vorhanden.</p>}
-          {events.length > 0 && (
-            <table style={tableStyle()}>
-              <thead>
-                <tr>
-                  <SortableTh label="Name" sortKeyValue="name" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                  <SortableTh label="Datum" sortKeyValue="date" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                  <SortableTh label="Standort" sortKeyValue="location" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                  <SortableTh label="Firma" sortKeyValue="company" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                  <SortableTh label="Status" sortKeyValue="status" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                  <th style={thStyle()}>Einstellungen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedEvents.map((event) => (
-                  <tr
-                    key={event.id}
-                    onClick={() => setSelectedEventId(event.id)}
-                    style={{ cursor: 'pointer' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = SURFACE_2)}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    <td style={{ ...tdStyle(), fontWeight: 600 }}>{event.name}</td>
-                    <td style={{ ...tdStyle(), color: TEXT_MUTED }}>{new Date(event.eventDate).toLocaleDateString('de-DE')}</td>
-                    <td style={{ ...tdStyle(), color: TEXT_FAINT }}>{event.location}</td>
-                    <td style={{ ...tdStyle(), color: TEXT_MUTED }}>{event.customerName}</td>
-                    <td style={tdStyle()}>
-                      <span style={pillStyle(event.status === 'Active' ? 'on' : event.status === 'Draft' ? 'warn' : 'off')}>
-                        {EVENT_STATUS_LABELS[event.status] ?? event.status}
-                      </span>
-                    </td>
-                    <td style={tdStyle()}>
-                      <EventActionsMenu
-                        event={event}
-                        onOpen={(section) => {
-                          setSelectedEventId(event.id)
-                          setSelectedEventSection(section)
-                        }}
-                        onChanged={reload}
-                      />
-                    </td>
-                  </tr>
+        )}
+        {events.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            {/* P1-04: genau ein aktives Event, darunter Vorbereitung und Archiv. */}
+            <section data-testid="events-active" style={{ ...panelStyle(), borderColor: activeEvents.length > 0 ? DEFAULT_PRIMARY : undefined }}>
+              <div style={panelHeadStyle()}>
+                <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: activeEvents.length > 0 ? DEFAULT_PRIMARY : undefined }}>Aktives Event</h2>
+              </div>
+              {activeEvents.length === 0 ? (
+                <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0 1.1rem 0.9rem', margin: 0 }}>
+                  Kein Event aktiv – Tablets, Board-Monitore und Leinwand warten. Event unten über „Status ändern“ aktivieren.
+                </p>
+              ) : (
+                renderTable(activeEvents)
+              )}
+            </section>
+            <section data-testid="events-draft" style={panelStyle()}>
+              <div style={panelHeadStyle()}>
+                <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600 }}>In Vorbereitung</h2>
+                <span style={{ fontSize: '0.75rem', color: TEXT_FAINT }}>{draftEvents.length}</span>
+              </div>
+              {draftEvents.length === 0 ? (
+                <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0 1.1rem 0.9rem', margin: 0 }}>Keine Events in Vorbereitung.</p>
+              ) : (
+                renderTable(draftEvents)
+              )}
+            </section>
+            <section data-testid="events-archive" style={panelStyle()}>
+              <button
+                type="button"
+                onClick={() => setArchiveOpen((v) => !v)}
+                aria-expanded={archiveOpen}
+                style={{ ...panelHeadStyle(), width: '100%', border: 'none', borderRadius: 0, background: 'transparent', cursor: 'pointer', color: TEXT }}
+              >
+                <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600 }}>
+                  Archiv <span style={{ opacity: 0.6, fontSize: '0.8rem' }}>{archiveOpen ? '▴' : '▾'}</span>
+                </h2>
+                <span style={{ fontSize: '0.75rem', color: TEXT_FAINT }}>{archivedEvents.length}</span>
+              </button>
+              {archiveOpen &&
+                (archivedEvents.length === 0 ? (
+                  <p style={{ color: TEXT_MUTED, fontSize: '0.85rem', padding: '0 1.1rem 0.9rem', margin: 0 }}>Archiv ist leer.</p>
+                ) : (
+                  renderTable(archivedEvents)
                 ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+            </section>
+          </div>
+        )}
       </main>
     </div>
   )

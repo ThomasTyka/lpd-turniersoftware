@@ -94,6 +94,15 @@ In der Datei stecken Einstellungen, Turnier, Spieler, Teams, Boards, Leinwand-Ei
 
 Ist der Ordner nicht erreichbar (Drive läuft nicht), steht dort ein Hinweis. Die Turnierleitung läuft trotzdem normal.
 
+### Nach dem Event: Ergebnisse ins Büro (P1-07)
+
+1. Nach dem Finale in der Event-Ansicht, Reiter „Event“, auf **„Ergebnisse in Event-Ordner speichern“** klicken.
+   - Die Datei `JJJJ-MM-TT_Eventname_Ergebnis.lpdevent` mit allen Spielständen landet im Event-Ordner.
+   - Drive lädt sie hoch, sobald der Laptop wieder online ist. Am Event braucht es kein Internet.
+2. **Im Büro:** Die Datei steht unter „Im Event-Ordner“ mit dem Hinweis **„mit Ergebnissen“**.
+   - **„Laden“** holt das komplette Event mit Rangliste, Turnierbaum und allen Spielen auf den Büro-PC.
+   - Dort **„Kunden-PDF“** öffnen und als PDF speichern, für die Rechnung.
+
 ## Backup auf den USB-Stick (P1-08, E-11, E-44, E-54)
 
 Die Software sichert nach jeder Änderung, höchstens alle 30 Sekunden, in `C:\LPD\daten-v2\backup` und behält dort die letzten 10 Stände. Der **Backup-Helfer** kopiert sie zusammen mit Logos und Welcome-Videos alle 5 Sekunden auf den Stick:

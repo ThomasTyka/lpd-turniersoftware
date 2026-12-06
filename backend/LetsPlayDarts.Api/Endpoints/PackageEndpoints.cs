@@ -17,9 +17,10 @@ namespace LetsPlayDarts.Api.Endpoints;
 /// – manifest.json (als erster Eintrag, unkomprimiert – die Turnierleitung
 ///   liest daraus Name, Datum und Stand, ohne die ganze Datei zu laden),
 /// – event.db: eine kleine SQLite-Datenbank nur mit diesem Event
-///   (Event, Turnier, Spieler, Teams, Boards, Leinwand, K.O.-Runden),
+///   (Event, Turnier, Spieler, Teams, Boards, Leinwand, K.O.-Runden; in der
+///   Ergebnis-Datei (P1-07) zusätzlich alle Spiele, K.O.-Spiele und Aufnahmen),
 /// – files/…: Logo (Original und aufbereitet) und Welcome-Video.
-/// Spielstände, Geräte und Protokolle bleiben auf dem Laptop.
+/// Geräte und Protokolle bleiben immer auf dem Laptop.
 /// Beim Laden werden die Zeilen 1:1 übernommen (gleiche Kennungen), so
 /// erkennt ein zweites Laden dasselbe Event und überschreibt nach Rückfrage.
 /// </summary>
@@ -44,6 +45,18 @@ public static partial class PackageEndpoints
         ("KoRounds", "TournamentId IN (SELECT Id FROM main.Tournaments WHERE upper(EventId) = @id)"),
     ];
 
+    /// <summary>P1-07: zusätzlich in der Ergebnis-Datei – alle Spielstände (Vorrunde, K.O., Shootouts).</summary>
+    private static readonly (string Table, string Where)[] ResultTables =
+    [
+        ("KoGames", "TournamentId IN (SELECT Id FROM main.Tournaments WHERE upper(EventId) = @id)"),
+        ("KoSlot", "KoGameId IN (SELECT Id FROM main.KoGames WHERE TournamentId IN (SELECT Id FROM main.Tournaments WHERE upper(EventId) = @id))"),
+        ("Games", "TournamentId IN (SELECT Id FROM main.Tournaments WHERE upper(EventId) = @id)"),
+        ("GameEntry", "GameId IN (SELECT Id FROM main.Games WHERE TournamentId IN (SELECT Id FROM main.Tournaments WHERE upper(EventId) = @id))"),
+    ];
+
+    /// <summary>Beim Laden: Tabellen in Einfüge-Reihenfolge (fehlen sie in der Datei, werden sie übersprungen).</summary>
+    private static readonly (string Table, string Where)[] AllTables = [.. PackageTables, .. ResultTables];
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static void MapPackageEndpoints(this WebApplication app)
@@ -51,7 +64,8 @@ public static partial class PackageEndpoints
         var events = app.MapGroup("/api/events").RequireAuthorization();
 
         // Exportieren: liefert die Datei und merkt sich den Stand am Event.
-        events.MapPost("/{id:guid}/package", async (Guid id, DartsDbContext db, IConfiguration config) =>
+        // results=true (P1-07): Ergebnis-Datei mit allen Spielständen fürs Büro.
+        events.MapPost("/{id:guid}/package", async (Guid id, bool? results, DartsDbContext db, IConfiguration config) =>
         {
             var ev = await db.Events.FindAsync(id);
             if (ev is null) return Results.NotFound();
@@ -61,9 +75,10 @@ public static partial class PackageEndpoints
             await db.SaveChangesAsync();
 
             var uploadRoot = config["Storage:UploadRoot"] ?? "uploads";
-            var path = await CreatePackageAsync(db, id, uploadRoot, stand);
+            var withResults = results == true;
+            var path = await CreatePackageAsync(db, id, uploadRoot, stand, withResults);
             var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.DeleteOnClose);
-            return Results.File(stream, "application/octet-stream", PackageFileName(ev.EventDate, ev.Name));
+            return Results.File(stream, "application/octet-stream", PackageFileName(ev.EventDate, ev.Name, withResults));
         });
 
         // Laden: Datei als Body. Gibt es das Event schon, nur mit overwrite=true (Rückfrage).
@@ -87,21 +102,23 @@ public static partial class PackageEndpoints
         }).DisableAntiforgery();
     }
 
-    public static string PackageFileName(DateTime eventDate, string name)
+    public static string PackageFileName(DateTime eventDate, string name, bool withResults = false)
     {
         var safe = UnsafeChars().Replace(name.Trim(), "-").Trim('-');
         if (safe.Length == 0) safe = "Event";
-        return $"{eventDate:yyyy-MM-dd}_{safe}.lpdevent";
+        return $"{eventDate:yyyy-MM-dd}_{safe}{(withResults ? "_Ergebnis" : "")}.lpdevent";
     }
 
     [GeneratedRegex(@"[^\p{L}\p{N}]+")]
     private static partial Regex UnsafeChars();
 
     /// <summary>Schreibt das Paket in eine temporäre Datei und gibt deren Pfad zurück.</summary>
-    public static async Task<string> CreatePackageAsync(DartsDbContext db, Guid eventId, string uploadRoot, DateTime stand)
+    public static async Task<string> CreatePackageAsync(DartsDbContext db, Guid eventId, string uploadRoot, DateTime stand, bool withResults = false)
     {
         var ev = await db.Events.AsNoTracking().FirstAsync(e => e.Id == eventId);
         var playerCount = await db.Players.CountAsync(p => EF.Property<Guid>(p, "EventId") == eventId);
+        var tournamentIds = await GameClosing.TournamentIdsOfEventAsync(db, eventId);
+        var gameCount = withResults ? await db.Games.CountAsync(g => tournamentIds.Contains(g.TournamentId)) : 0;
         var schema = (await db.Database.GetAppliedMigrationsAsync()).LastOrDefault();
 
         var tempDb = Path.Combine(Path.GetTempPath(), $"lpd-export-{Guid.NewGuid():N}.db");
@@ -116,7 +133,7 @@ public static partial class PackageEndpoints
                 await ExecAsync(conn, "ATTACH DATABASE @p AS pkg", ("@p", tempDb));
                 try
                 {
-                    foreach (var (table, where) in PackageTables)
+                    foreach (var (table, where) in withResults ? AllTables : PackageTables)
                         await ExecAsync(conn, $"CREATE TABLE pkg.\"{table}\" AS SELECT * FROM main.\"{table}\" WHERE {where}", ("@id", IdText(eventId)));
                 }
                 finally
@@ -130,7 +147,7 @@ public static partial class PackageEndpoints
             }
 
             var manifest = new PackageManifest(Format, FormatVersion, ev.Id, ev.Name, ev.CustomerName, ev.EventDate, ev.Location,
-                UtcTime.Of(stand), playerCount, ev.WelcomeVideoPath is not null, ev.LogoPath is not null, schema);
+                UtcTime.Of(stand), playerCount, ev.WelcomeVideoPath is not null, ev.LogoPath is not null, schema, withResults, gameCount);
 
             await using (var zipFile = File.Create(tempZip))
             using (var zip = new ZipArchive(zipFile, ZipArchiveMode.Create))
@@ -185,7 +202,7 @@ public static partial class PackageEndpoints
             {
                 var tournamentIds = await GameClosing.TournamentIdsOfEventAsync(db, existing.Id);
                 var games = await db.Games.CountAsync(g => tournamentIds.Contains(g.TournamentId));
-                return Results.Conflict(new PackageConflictDto(existing.Id, existing.Name, UtcTime.Of(existing.PackageStand), manifest.ExportedAt, games));
+                return Results.Conflict(new PackageConflictDto(existing.Id, existing.Name, UtcTime.Of(existing.PackageStand), manifest.ExportedAt, games, manifest.WithResults, manifest.GameCount));
             }
 
             dbEntry.ExtractToFile(tempDb, overwrite: true);
@@ -215,7 +232,7 @@ public static partial class PackageEndpoints
                     var id = IdText(manifest.EventId);
                     if (existing is not null)
                         await DeleteEventRowsAsync(conn, tx, id);
-                    foreach (var (table, _) in PackageTables)
+                    foreach (var (table, _) in AllTables)
                     {
                         var columns = (await ColumnsAsync(conn, tx, "main", table)).Intersect(await ColumnsAsync(conn, tx, "pkg", table)).ToList();
                         if (columns.Count == 0) continue;
@@ -350,9 +367,12 @@ public record PackageManifest(
     int PlayerCount,
     bool HasWelcomeVideo,
     bool HasLogo,
-    string? Schema);
+    string? Schema,
+    bool WithResults = false,
+    int GameCount = 0);
 
-/// <param name="GameCount">Spiele, die auf diesem Laptop schon zum Event gehören (gehen beim Überschreiben verloren).</param>
-public record PackageConflictDto(Guid EventId, string Name, DateTime? ExistingStand, DateTime FileStand, int GameCount);
+/// <param name="GameCount">Spiele, die auf diesem Laptop schon zum Event gehören (beim Überschreiben ersetzt).</param>
+/// <param name="FileWithResults">Ergebnis-Datei: bringt <paramref name="FileGameCount"/> Spiele mit.</param>
+public record PackageConflictDto(Guid EventId, string Name, DateTime? ExistingStand, DateTime FileStand, int GameCount, bool FileWithResults = false, int FileGameCount = 0);
 
 public record PackageImportResultDto(Guid EventId, string Name, DateTime? Stand, bool Replaced);

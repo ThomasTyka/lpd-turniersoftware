@@ -538,13 +538,26 @@ export class PackageConflictError extends Error {
   existingStand: string | null
   fileStand: string
   gameCount: number
-  constructor(body: { eventId: string; name: string; existingStand: string | null; fileStand: string; gameCount: number }) {
+  /** P1-07: Ergebnis-Datei – bringt fileGameCount Spiele mit. */
+  fileWithResults: boolean
+  fileGameCount: number
+  constructor(body: {
+    eventId: string
+    name: string
+    existingStand: string | null
+    fileStand: string
+    gameCount: number
+    fileWithResults?: boolean
+    fileGameCount?: number
+  }) {
     super(`„${body.name}“ ist schon auf diesem Laptop.`)
     this.eventId = body.eventId
     this.eventName = body.name
     this.existingStand = body.existingStand
     this.fileStand = body.fileStand
     this.gameCount = body.gameCount
+    this.fileWithResults = body.fileWithResults ?? false
+    this.fileGameCount = body.fileGameCount ?? 0
   }
 }
 
@@ -721,9 +734,9 @@ export const api = {
   logoUrl: (eventId: string, version?: string | null) =>
     version ? `${API_BASE_URL}/api/events/${eventId}/logo?v=${encodeURIComponent(version)}` : `${API_BASE_URL}/api/events/${eventId}/logo`,
   /** P1-05: Event-Datei erzeugen; die Antwort wird direkt in den Event-Ordner geschrieben. */
-  exportPackage: async (eventId: string) => {
+  exportPackage: async (eventId: string, results = false) => {
     const token = getToken()
-    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/package`, {
+    const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/package${results ? '?results=true' : ''}`, {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })

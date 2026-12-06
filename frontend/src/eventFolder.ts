@@ -19,6 +19,9 @@ export interface PackageManifest {
   playerCount: number
   hasWelcomeVideo: boolean
   hasLogo: boolean
+  /** P1-07: Ergebnis-Datei mit allen Spielständen. */
+  withResults?: boolean
+  gameCount?: number
 }
 
 export interface FolderPackage {

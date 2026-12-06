@@ -129,9 +129,15 @@ export function EventFolderPanel({ events, onLoaded }: { events: EventSummary[];
                 <tr key={r.fileName} data-testid="folder-row">
                   <td style={{ ...tdStyle(), fontWeight: 600 }}>
                     {r.manifest.name}
+                    {r.manifest.withResults && (
+                      <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', fontWeight: 700, color: '#f4c52d', border: '1px solid #f4c52d', borderRadius: 4, padding: '0 0.3rem' }}>
+                        mit Ergebnissen
+                      </span>
+                    )}
                     <div style={{ fontSize: '0.72rem', color: TEXT_FAINT, fontWeight: 400 }}>
                       {r.fileName} · {formatSize(r.size)}
                       {r.manifest.hasWelcomeVideo ? ' · mit Welcome-Video' : ''}
+                      {r.manifest.withResults ? ` · ${r.manifest.gameCount ?? 0} Spiele` : ''}
                     </div>
                   </td>
                   <td style={{ ...tdStyle(), color: TEXT_MUTED }}>{new Date(r.manifest.eventDate).toLocaleDateString('de-DE')}</td>
@@ -190,9 +196,10 @@ function OverwriteDialog({ info, busy, onCancel, onConfirm }: { info: PackageCon
           <strong>{formatStand(info.fileStand)}</strong> überschreiben?
         </p>
         <p style={{ margin: '0 0 1rem', color: TEXT_MUTED, fontSize: '0.85rem', lineHeight: 1.45 }}>
-          Einstellungen, Spieler, Teams, Boards, Logo und Welcome-Video kommen aus der Datei. Gekoppelte Tablets bleiben gekoppelt.
+          Einstellungen, Spieler, Teams, Boards, Logo und Welcome-Video kommen aus der Datei
+          {info.fileWithResults ? <>, dazu alle Spielstände ({info.fileGameCount} Spiele)</> : null}. Gekoppelte Tablets bleiben gekoppelt.
         </p>
-        {info.gameCount > 0 && (
+        {info.gameCount > 0 && !info.fileWithResults && (
           <p role="alert" style={{ margin: '0 0 1rem', padding: '0.6rem 0.8rem', border: `1px solid ${DANGER}`, borderRadius: 6, color: DANGER, fontSize: '0.88rem', lineHeight: 1.45 }}>
             Achtung: Auf diesem Laptop wurden schon <strong>{info.gameCount} Spiele</strong> zu diesem Event gespielt. Sie gehen beim Überschreiben verloren.
           </p>
@@ -203,8 +210,8 @@ function OverwriteDialog({ info, busy, onCancel, onConfirm }: { info: PackageCon
           </button>
           <button
             type="button"
-            className={info.gameCount > 0 ? undefined : 'primary'}
-            style={info.gameCount > 0 ? { ...buttonStyle('', 'secondary'), borderColor: DANGER, color: DANGER } : undefined}
+            className={info.gameCount > 0 && !info.fileWithResults ? undefined : 'primary'}
+            style={info.gameCount > 0 && !info.fileWithResults ? { ...buttonStyle('', 'secondary'), borderColor: DANGER, color: DANGER } : undefined}
             onClick={onConfirm}
             disabled={busy}
           >
@@ -220,7 +227,18 @@ function OverwriteDialog({ info, busy, onCancel, onConfirm }: { info: PackageCon
  * Event-Ansicht: „In Event-Ordner exportieren“ (P1-05). Schreibt die Datei
  * direkt in den Ordner (Drive lädt hoch) und zeigt den Stand.
  */
-export function ExportToFolderButton({ eventId, packageStand, onExported }: { eventId: string; packageStand: string | null | undefined; onExported: () => void }) {
+export function ExportToFolderButton({
+  eventId,
+  packageStand,
+  onExported,
+  results = false,
+}: {
+  eventId: string
+  packageStand: string | null | undefined
+  onExported: () => void
+  /** P1-07: Ergebnis-Datei mit allen Spielständen (nach dem Event, fürs Büro). */
+  results?: boolean
+}) {
   const ef = useEventFolder()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -235,7 +253,7 @@ export function ExportToFolderButton({ eventId, packageStand, onExported }: { ev
     try {
       const folder = await ef.ensure()
       if (!folder) return
-      const response = await api.exportPackage(eventId)
+      const response = await api.exportPackage(eventId, results)
       const fileName = /filename\*=UTF-8''([^;]+)/i.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
       const name = fileName ? decodeURIComponent(fileName) : `${eventId}.lpdevent`
       await writePackage(folder, name, response)
@@ -249,10 +267,10 @@ export function ExportToFolderButton({ eventId, packageStand, onExported }: { ev
   }
 
   return (
-    <div data-testid="export-to-folder" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.8rem' }}>
-      <span style={{ color: TEXT_MUTED }}>Event-Datei · Stand {formatStand(packageStand)}</span>
+    <div data-testid={results ? 'results-to-folder' : 'export-to-folder'} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.8rem' }}>
+      <span style={{ color: TEXT_MUTED }}>{results ? 'Nach dem Event: alle Spielstände fürs Büro' : `Event-Datei · Stand ${formatStand(packageStand)}`}</span>
       <button type="button" onClick={run} disabled={busy || ef.state === 'loading'} style={buttonStyle('', 'secondary')}>
-        {busy ? 'Wird exportiert…' : ef.folder ? 'In Event-Ordner exportieren' : 'Event-Ordner wählen und exportieren'}
+        {busy ? 'Wird gespeichert…' : results ? 'Ergebnisse in Event-Ordner speichern' : ef.folder ? 'In Event-Ordner exportieren' : 'Event-Ordner wählen und exportieren'}
       </button>
       {done && <span style={{ color: SUCCESS }}>{done}</span>}
       {error && (

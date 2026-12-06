@@ -216,4 +216,42 @@ public class BetriebTests(TestApp app) : IClassFixture<TestApp>
         Assert.True(File.Exists(Path.Combine(store.BackupDir, BackupStore.RestoreRequestFile)));
         Assert.Equal("waiting", (await Regie().GetFromJsonAsync<JsonElement>("/api/backup")).GetProperty("restore").GetProperty("state").GetString());
     }
+
+    [Fact]
+    public async Task Ergebnis_Datei_bringt_alle_Spielstaende_ins_Buero()
+    {
+        var f = await app.SeedGameAsync(playerCount: 2, rounds: 3);
+        foreach (var (player, score) in new[] { (f.PlayerIds[0], 100), (f.PlayerIds[1], 140), (f.PlayerIds[0], 60) })
+            Assert.Equal(HttpStatusCode.OK, (await Regie().PostAsJsonAsync($"/api/tournaments/{f.TournamentId}/games/{f.GameId}/turns", new { playerId = player, score })).StatusCode);
+
+        var r = await Regie().PostAsync($"/api/events/{f.EventId}/package?results=true", null);
+        r.EnsureSuccessStatusCode();
+        Assert.EndsWith("_Ergebnis.lpdevent", r.Content.Headers.ContentDisposition?.FileNameStar ?? r.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+        var file = await r.Content.ReadAsByteArrayAsync();
+        var nameLen = BitConverter.ToUInt16(file, 26);
+        var manifest = JsonDocument.Parse(file.AsMemory(30 + nameLen + BitConverter.ToUInt16(file, 28), (int)BitConverter.ToUInt32(file, 18))).RootElement;
+        Assert.True(manifest.GetProperty("withResults").GetBoolean());
+        Assert.Equal(1, manifest.GetProperty("gameCount").GetInt32());
+
+        // Rückfrage nennt, dass die Datei Spiele mitbringt.
+        var conflict = await ImportAsync(file);
+        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        var c = await conflict.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(c.GetProperty("fileWithResults").GetBoolean());
+        Assert.Equal(1, c.GetProperty("fileGameCount").GetInt32());
+
+        // Im Büro (hier: Event gelöscht) laden → Spiel mit allen Aufnahmen wieder da.
+        Assert.Equal(HttpStatusCode.NoContent, (await Regie().DeleteAsync($"/api/events/{f.EventId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ImportAsync(file)).StatusCode);
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<LetsPlayDarts.Infrastructure.DartsDbContext>();
+        var game = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Games.Where(g => g.Id == f.GameId));
+        Assert.Equal([100, 60], game.Entries.Single(e => e.PlayerId == f.PlayerIds[0]).RoundScores);
+        Assert.Equal([140], game.Entries.Single(e => e.PlayerId == f.PlayerIds[1]).RoundScores);
+
+        // Normale Event-Datei bleibt ohne Spiele.
+        var plain = await ExportAsync(f.EventId);
+        var plainManifest = JsonDocument.Parse(plain.AsMemory(30 + BitConverter.ToUInt16(plain, 26) + BitConverter.ToUInt16(plain, 28), (int)BitConverter.ToUInt32(plain, 18))).RootElement;
+        Assert.False(plainManifest.GetProperty("withResults").GetBoolean());
+    }
 }

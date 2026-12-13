@@ -177,6 +177,7 @@ Stand 06.12.2026 (Clips und Rekorde umgesetzt, Abnahme offen; Paket 6 gepusht; B
 | P6-12 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Innenseiten hell mit Kopfzeile (Kundenlogo · Eventname + „Was für ein Abend!“ · LPD-Logo dunkel) und Fußzeile (LPD-Streifen, drei Farbpunkte, „Let’s Play Darts“, „Emotions for all“ rot kursiv, letsplaydarts.de, Seitenzahl im goldenen Kästchen). |
 | P6-13 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. „Der Weg zum Pokal“ (Gruppenkarten mit Punkten, 1-gegen-1-Karten mit Satzstand und Einzelsätzen, Gewinner oben mit 🏆, Final hervorgehoben, Ablauf-Satz aus den K.O.-Einstellungen) · „Die großen Momente“ (6 Kacheln, höchstes Ergebnis, höchster Wurf, alle 180er mit Board und Uhrzeit) · „Alle Heldinnen und Helden“ (gelbe Finalplätze, rote Finallinie mit Hinweiszeile, 34 Zeilen je Seite) · „Jeder Wurf zählt“ (alphabetisch nach Nachname, Spielreihenfolge, gewertete gold, mehrzeilig, Umbruch nach Platzbedarf). Geprüft mit 18 und 30 Spielern (bis 19 Spiele pro Spieler). |
 | P6-14 | erledigt | Umgesetzt 06.12.2026, Abnahme durch Thomas offen. Tablet-Würfe seit E-20 mit Zeit und Board; neu auch Eingaben aus der Turnierleitung. Anzeige in der 180er-Liste und beim höchsten Wurf (ohne Eintrag: Spielbeginn). |
+| P6-20 | offen | Neu 13.12.2026 (E-59): Google-Bewertungs-QR als Abschluss-Ansicht der Leinwand. Google-Bewertungslink von Thomas steht noch aus. |
 
 ## Entscheidungen 15.11.2026 (E-xx)
 
